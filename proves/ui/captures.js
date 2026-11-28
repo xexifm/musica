@@ -43,6 +43,11 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
     await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
   }
+  // la llista de posada a punt (primer cop)
+  await pg.evaluate(() => { S.ini.falta = ["sockseek", "soulseek"]; S.ini.config.spotify.refresh_token_posat = false; mostra("inici"); });
+  await espera(1200);
+  await pg.screenshot({ path: path.join(SORTIDA, "inici-posada.png") });
+  await pg.evaluate(() => { S.ini.falta = []; S.ini.config.spotify.refresh_token_posat = true; });
   // proposta de reorganitzar les carpetes antigues
   await pg.evaluate(() => proposaReorganitzar());
   await espera(800);

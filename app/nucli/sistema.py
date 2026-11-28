@@ -456,6 +456,11 @@ def prepara_finestra(intents=40):
         return False
     import time
     try:
+        import pythoncom
+        pythoncom.CoInitialize()        # som en un fil a part: el COM s'ha d'iniciar
+    except Exception:
+        pass
+    try:
         actualitza_accessos()
     except Exception:
         pass

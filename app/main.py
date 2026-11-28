@@ -123,12 +123,29 @@ def obre_finestra(debug=False):
         finestra.events.shown += lambda: threading.Thread(target=sistema.prepara_finestra, daemon=True).start()
     except Exception:
         pass
+    _neteja_temporals()
     try:
         webview.start(debug=debug, http_server=True, private_mode=False,
                       storage_path=config.ruta_dades("webview", "x").rsplit(os.sep, 1)[0])
     finally:
+        from nucli.feines import GESTOR
+        GESTOR.atura_tot()
         _esborra_pid()
     return 0
+
+
+def _neteja_temporals():
+    """Si l'ultima vegada el programa es va tancar de cop, hi poden haver quedat
+       .conf temporals del sockseek (amb la contrasenya): fora."""
+    d = os.path.join(config.carpeta_dades(), "tmp")
+    if not os.path.isdir(d):
+        return
+    for n in os.listdir(d):
+        if n.startswith(("sockseek_", "musica_")):
+            try:
+                os.remove(os.path.join(d, n))
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

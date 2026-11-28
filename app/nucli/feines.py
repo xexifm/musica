@@ -23,6 +23,21 @@ class Aturada(Exception):
     """L'usuari ha premut Aturar."""
 
 
+def missatge_error(e):
+    """El text que veu l'usuari. Els nostres errors (RuntimeError, Spotify,
+       fitxers) ja s'expliquen sols; la resta son errors del programa."""
+    from .spotify import ErrorSpotify
+    if isinstance(e, (RuntimeError, ErrorSpotify)):
+        return str(e)
+    if isinstance(e, PermissionError):
+        return "No tinc permis per tocar %s. Potser el tens obert en un altre programa." % (e.filename or "un fitxer")
+    if isinstance(e, FileNotFoundError):
+        return "No trobo %s. Potser l'has mogut o esborrat." % (e.filename or "un fitxer")
+    if isinstance(e, OSError):
+        return "Problema amb un fitxer o la xarxa: %s" % e
+    return "Error inesperat del programa (%s: %s). Tens el detall a Reports." % (type(e).__name__, e)
+
+
 class Feina:
     def __init__(self, tipus, titol):
         self.id = "%s-%d" % (tipus, int(time.time() * 1000))
@@ -144,11 +159,16 @@ class Gestor:
                 f.say("")
                 f.say("   Aturat a peticio teva.")
             except Exception as e:
-                f.estat = "error"
-                f.error = "%s: %s" % (type(e).__name__, e)
+                f.error = missatge_error(e)
                 f.say("")
-                f.say("   !! " + str(e))
+                f.say("   !! " + f.error)
                 f.say(traceback.format_exc())
+                if not f.report:
+                    try:
+                        escriu_report(f, f.titol + " (error)", [("Error", f.error)], [])
+                    except Exception:
+                        pass
+                f.estat = "error"        # l'ultim: la finestra ja hi trobara el report
             finally:
                 f.fi = time.time()
                 for cb in list(self.en_acabar):
@@ -171,7 +191,7 @@ class Gestor:
             f.estat = "aturada"
         except Exception as e:
             f.estat = "error"
-            f.error = "%s: %s" % (type(e).__name__, e)
+            f.error = missatge_error(e)
             f.say("!! " + f.error)
             f.say(traceback.format_exc())
         f.fi = time.time()
@@ -179,6 +199,18 @@ class Gestor:
 
     def troba(self, fid):
         return self.anteriors.get(fid)
+
+    def atura_tot(self, espera=8.0):
+        """En tancar la finestra: atura la feina en marxa i espera que plegui
+           (aixi el sockseek no es queda baixant amagat i el .conf temporal
+           amb la contrasenya s'esborra)."""
+        f = self.actual
+        if f is None or f.estat != "corrent":
+            return
+        f.aturar()
+        fi = time.time() + espera
+        while f.estat == "corrent" and time.time() < fi:
+            time.sleep(0.2)
 
 
 GESTOR = Gestor()

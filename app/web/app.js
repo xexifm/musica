@@ -35,12 +35,13 @@ const q = (v) => h(JSON.stringify(v));
 const ENERGIES = ["+0", "+1", "+2", "+3", "+4"];
 
 /* ------------------------------------------------------------------ avisos */
-function toast(text, tipus = "") {
+function toast(text, tipus = "", enClicar = null) {
   const d = document.createElement("div");
-  d.className = "toast " + tipus;
+  d.className = "toast " + tipus + (enClicar ? " clicable" : "");
   d.innerHTML = text;
+  d.onclick = () => { if (enClicar) enClicar(); d.remove(); };
   $("#toasts").appendChild(d);
-  setTimeout(() => d.remove(), tipus === "err" ? 9000 : 4500);
+  setTimeout(() => d.remove(), tipus === "err" || enClicar ? 9000 : 4500);
 }
 function modal(html, { tanca = true, ample = false } = {}) {
   const c = $("#modal-caixa");
@@ -51,6 +52,9 @@ function modal(html, { tanca = true, ample = false } = {}) {
   return c;
 }
 function tancaModal() { $("#modal").hidden = true; $("#modal-caixa").innerHTML = ""; }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#modal").hidden && $("#modal").onclick) tancaModal();
+});
 function pregunta(titol, text, botons) {
   return new Promise((res) => {
     const m = modal(`<h2>${titol}</h2><div class="suau">${text}</div>
@@ -81,9 +85,14 @@ async function feina(tipus, params = {}, { silenci = false } = {}) {
     if (S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) pintaConsola(log, e);
     if (e.estat !== "corrent") {
       e.logComplet = log;
-      if (principal) { acabaActivitat(e); S.historial.unshift(e); S.historial = S.historial.slice(0, 10); }
-      if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error), "err");
-      if (e.estat === "aturada" && !silenci) toast("Aturat.", "avis");
+      if (principal) {
+        acabaActivitat(e); S.historial.unshift(e); S.historial = S.historial.slice(0, 10);
+        if (S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) VISTES.activitat();
+      }
+      const veure = principal ? () => { S.feinaAct = e; mostra("activitat"); } : null;
+      if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
+      else if (e.estat === "aturada" && !silenci) toast("Aturat.", "avis");
+      else if (e.estat === "fet" && principal && S.vista !== "activitat") toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
       return e;
     }
   }
@@ -247,19 +256,48 @@ $$("#nav a, #act").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));
 VISTES.inici = async () => {
   const hora = new Date().getHours();
   const salut = hora < 6 ? "Bona nit" : hora < 14 ? "Bon dia" : hora < 21 ? "Bona tarda" : "Bona nit";
-  const falta = S.ini.falta;
   vista().innerHTML = `
-    <div class="cap"><div><h1>${salut}</h1><p>Com està la col·lecció.</p></div>
+    <div class="cap"><div><h1>${salut}</h1><p>Què toca fer avui i com està la col·lecció.</p></div>
       <div class="accions"><button class="btn" id="b-refresca">${ico("refresca")}Actualitzar</button></div></div>
-    ${falta.length ? `<div class="avis-caixa mb fila"><div><b>Encara falta configurar:</b> ${falta.map(nomFalta).join(", ")}.</div><span class="espai"></span><button class="btn prim" id="b-assistent">Acabar de configurar</button></div>` : ""}
+    ${posadaAPunt()}
     ${S.ini.estructura_antiga ? `<div class="info-caixa mb fila"><div><b>Encara fas servir les carpetes antigues</b> (MUSICA, _NOU, _MILLORS...). Et proposo passar a <b>1 Noves · 2 Per revisar · 3 Col·lecció</b>.</div><span class="espai"></span><button class="btn prim" id="b-reorg">Veure la proposta</button></div>` : ""}
     <div id="tauler"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
   $("#b-refresca").onclick = () => carregaTauler(true);
-  if ($("#b-assistent")) $("#b-assistent").onclick = assistent;
+  lligaPosadaAPunt();
   if ($("#b-reorg")) $("#b-reorg").onclick = proposaReorganitzar;
   carregaTauler(false);
 };
 function nomFalta(f) { return { carpeta_musica: "la carpeta de música", sockseek: "el sockseek", soulseek: "l'usuari de Soulseek", spotify: "les credencials d'Spotify" }[f] || f; }
+
+/* Llista per acabar de posar a punt el programa (nomes surt si falta alguna cosa) */
+function passosPosada() {
+  const f = new Set(S.ini.falta), c = S.ini.config;
+  return [
+    { id: "carpeta_musica", fet: !f.has("carpeta_musica"), text: "Tria la carpeta de música", boto: "Triar", fes: assistent },
+    { id: "sockseek", fet: !f.has("sockseek"), text: "Baixa el sockseek (el programa que es connecta a Soulseek)", boto: "Baixar-lo", fes: async () => { const e = await feina("baixa_sockseek", { _titol: "Baixant sockseek" }); if (e && e.estat === "fet") { S.ini = await api().estat_inicial(); mostra("inici"); } } },
+    { id: "soulseek", fet: !f.has("soulseek"), text: "Posa l'usuari i la contrasenya de Soulseek", boto: "Posar-los", fes: () => mostra("config", "soulseek") },
+    { id: "spotify", fet: !f.has("spotify"), text: "Posa les credencials d'Spotify (hi ha els passos)", boto: "Posar-les", fes: () => mostra("config", "spotify") },
+    { id: "connecta", fet: !!c.spotify.refresh_token_posat, text: "Connecta el teu compte d'Spotify", boto: "Connectar", fes: connectaSpotify, despres: "spotify" },
+  ];
+}
+function posadaAPunt() {
+  const p = passosPosada();
+  if (p.every((x) => x.fet)) return "";
+  const fets = p.filter((x) => x.fet).length;
+  return `<div class="targeta mb posada"><div class="fila mb"><h2 style="margin:0">Posem-ho a punt</h2><span class="etiqueta lila">${fets} de ${p.length}</span><span class="espai"></span>${S.ini.importat ? "" : `<button class="btn fantasma" id="pp-antic">Importar del ! MUSICA.bat</button>`}</div>
+    <div class="pista mb"><i style="width:${(100 * fets) / p.length}%"></i></div>
+    ${p.map((x) => `<div class="pas-posada ${x.fet ? "fet" : ""}"><span class="check">${x.fet ? ico("check") : ""}</span><span>${x.text}</span><span class="espai"></span>${x.fet ? "" : `<button class="btn ${p.find((y) => !y.fet) === x ? "prim" : ""}" data-pas="${x.id}" ${x.despres && p.some((y) => y.id === x.despres && !y.fet) ? "disabled" : ""}>${x.boto}</button>`}</div>`).join("")}</div>`;
+}
+function lligaPosadaAPunt() {
+  const p = passosPosada();
+  $$("[data-pas]").forEach((b) => (b.onclick = () => p.find((x) => x.id === b.dataset.pas).fes()));
+  if ($("#pp-antic")) $("#pp-antic").onclick = assistent;
+}
+async function connectaSpotify() {
+  toast("T'he obert el navegador: dona-li a «Agree».");
+  const f = await feina("connecta_spotify", { _titol: "Connectant Spotify" });
+  if (f && f.estat === "fet") { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.ini = await api().estat_inicial(); S.llistes = null; mostra(S.vista); }
+}
 
 async function carregaTauler(forca) {
   if (!S.ini.carpetes.base && !S.ini.carpetes.coleccio) { $("#tauler").innerHTML = ""; return; }
@@ -271,36 +309,54 @@ async function carregaTauler(forca) {
   }
   if (S.vista !== "inici") return;
   const t = S.tauler, comp = await api().ultima_comparacio();
-  const llistesOk = comp ? comp.llistes.filter((l) => l.falten === 0).length : null;
   const f = Object.fromEntries(t.flux.map((x) => [x.clau, x]));
   const pas = (x, cls = "") => `<div class="pas ${cls}" data-carpeta="${x.clau}" title="Obrir ${h(x.path)}"><b>${num(x.n)}</b><small>${h(x.nom)}</small></div>`;
   const en = ENERGIES.map((k) => [k, (t.col.energies.find((x) => x[0] === k) || [k, 0])[1]]);
   const senseEn = (t.col.energies.find((x) => x[0] === "(buida)") || [0, 0])[1];
   if (senseEn) en.push(["(sense energia)", senseEn]);
+  const falten = comp ? comp.llistes.reduce((a, l) => a + (l.falten || 0), 0) : null;
+  const fa = comp ? haFet(comp.quan) : "";
+  const dubt = t.col.dubtoses + t.nou.dubtoses, sense = t.col.sense_khz + t.nou.sense_khz;
+  let primerPendent = true;     // nomes el primer pas pendent porta el boto destacat
+  const pasFeina = (n, titol, xifra, desc, boto, vista, ok) => {
+    const prim = !ok && primerPendent;
+    if (!ok) primerPendent = false;
+    return `<div class="targeta pas-feina ${ok ? "ok" : ""}">
+      <div class="num-pas">${ok ? ico("check") : n}</div><div class="cos-pas"><div class="apagat petit">${titol}</div>
+      <div class="xifra">${xifra}</div><div class="suau petit">${desc}</div></div>
+      <button class="btn ${prim ? "prim" : ok ? "fantasma" : ""}" data-anar="${vista}">${boto}</button></div>`;
+  };
   $("#tauler").innerHTML = `
+    <div class="reixa c3 mb">
+      ${pasFeina(1, "DESCARREGAR", falten == null ? "–" : num(falten), falten == null ? "Encara no has mirat què et falta de les llistes." : falten ? `cançons et falten de les llistes (mirat ${fa})` : `No et falta res de les llistes (mirat ${fa}).`, falten ? `${ico("baixa")}Veure i baixar` : `${ico("llistes")}Mirar ara`, "llistes", falten === 0)}
+      ${pasFeina(2, "COMPROVAR", num(dubt), dubt ? `amb la qualitat dubtosa${sense ? ` · ${num(sense)} encara sense mirar` : ""}` : sense ? `cap de dubtosa, però n'hi ha ${num(sense)} sense mirar` : "Tot sona com ha de sonar.", `${ico("qualitat")}Comprovar`, "qualitat", !dubt && !sense)}
+      ${pasFeina(3, "ORDENAR", num(t.n_llestes + t.n_pendents), t.n_llestes + t.n_pendents ? `noves a ${h(S.ini.noms.noves)}: <b>${num(t.n_llestes)}</b> llestes per moure, ${num(t.n_pendents)} per completar` : "No hi ha res pendent d'ordenar.", `${ico("moure")}Ordenar`, "moure", !(t.n_llestes + t.n_pendents))}
+    </div>
     <div class="targeta mb"><div class="fila mb"><h2 style="margin:0">Les carpetes</h2><span class="espai"></span><span class="apagat petit">Clica una carpeta per obrir-la</span><button class="ico cfg" title="Configuració de les carpetes" data-cfg="carpetes">${ico("config")}</button></div>
       <div class="flux">
         <div class="grup-pas">${pas(f.noves)}${pas(f.remixos)}</div><div class="fl">${ico("fletxa")}</div>
         <div class="grup-pas">${pas(f.millors)}${pas(f.rebutjats)}</div><div class="fl">${ico("fletxa")}</div>
         <div class="grup-pas">${pas(f.coleccio, "col")}</div>
       </div></div>
-    <div class="reixa c4 mb">
-      ${kpi(num(t.n_llestes), "llestes per moure a la col·lecció", `<button class="btn fantasma petit" data-anar="moure">${ico("moure")}Moure</button>`)}
-      ${kpi(num(t.n_pendents), "noves per completar (etiquetes)", `<button class="btn fantasma petit" data-anar="moure">${ico("tag")}Completar</button>`)}
-      ${kpi(num(t.col.dubtoses + t.nou.dubtoses), "amb qualitat dubtosa", `<button class="btn fantasma petit" data-anar="qualitat">${ico("qualitat")}Revisar</button><span class="apagat petit">${num(t.col.sense_khz + t.nou.sense_khz)} sense mirar</span>`)}
-      ${kpi(comp ? `${llistesOk}/${comp.llistes.length}` : "–", "llistes d'Spotify completes", `<button class="btn fantasma petit" data-anar="llistes">${ico("llistes")}Llistes</button>`)}
-    </div>
     <div class="reixa c3 mb">
       <div class="targeta"><h2>Energia</h2>${barres(en, Math.max(1, ...en.map((x) => x[1])))}</div>
       <div class="targeta"><h2>Gèneres</h2>${barres(t.col.generes.slice(0, 9), Math.max(1, ...t.col.generes.map((g) => g[1])))}</div>
       <div class="targeta"><h2>Dècades</h2>${barres(t.col.decades.slice(0, 9), Math.max(1, ...t.col.decades.map((x) => x[1])))}</div>
     </div>
     <div class="targeta"><h2>Últimes baixades</h2>
-      ${t.ultimes.length ? `<table class="taula"><tbody>${t.ultimes.map((p) => `<tr><td><div class="canco"><div class="txt"><div class="t">${h(p.titol || p.nom)}</div><div class="a">${h(p.artista)}</div></div></div></td><td class="num apagat">${new Date(p.quan * 1000).toLocaleDateString("ca-ES")}</td><td class="num">${p.br ? p.br + " kbps" : ""}</td><td>${khzBarra(p.khz, t.khz_minim)}</td><td class="acc">${botonsFitxer(p.path)}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Encara no hi ha res a ${h(S.ini.noms.noves)}.</p>`}
+      ${t.ultimes.length ? `<table class="taula"><tbody>${t.ultimes.map((p) => `<tr><td><div class="canco"><div class="txt"><div class="t">${h(p.titol || p.nom)}</div><div class="a">${h(p.artista)}</div></div></div></td><td class="num apagat">${haFet(p.quan)}</td><td class="num">${p.br ? p.br + " kbps" : ""}</td><td>${khzBarra(p.khz, t.khz_minim)}</td><td class="acc">${botonsFitxer(p.path)}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Encara no hi ha res a ${h(S.ini.noms.noves)}. Comença per <a href="#" data-anar="llistes">Llistes</a>.</p>`}
     </div>`;
-  $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = () => mostra(b.dataset.anar)));
+  $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); mostra(b.dataset.anar); }));
 }
-function kpi(v, e, peu = "") { return `<div class="targeta kpi"><div class="valor">${v}</div><div class="etiq">${e}</div><div class="peu-kpi">${peu}</div></div>`; }
+function haFet(seg) {
+  const d = Date.now() / 1000 - seg;
+  if (d < 90) return "ara mateix";
+  if (d < 3600) return `fa ${Math.round(d / 60)} min`;
+  if (d < 86400) return `fa ${Math.round(d / 3600)} h`;
+  if (d < 2 * 86400) return "ahir";
+  if (d < 30 * 86400) return `fa ${Math.round(d / 86400)} dies`;
+  return new Date(seg * 1000).toLocaleDateString("ca-ES");
+}
 
 /* ================================================================== LLISTES */
 VISTES.llistes = async () => {
@@ -328,6 +384,7 @@ async function carregaLlistes(forca) {
   }
   pintaPortades();
   if (S.comparacio) pintaComparacio();
+  else if (S.seleccio.size && !S.jaComparat && S.ini.carpetes.coleccio) { S.jaComparat = true; compara(); }
 }
 
 const llistesVisibles = () => S.llistes.filter((l) => !S.nomesPreferides || S.preferides.has(l.id));
@@ -341,7 +398,7 @@ function pintaPortades() {
     <div class="fila mb"><div class="segment"><button class="${S.nomesPreferides ? "" : "on"}" data-pref="0">Totes (${S.llistes.length})</button><button class="${S.nomesPreferides ? "on" : ""}" data-pref="1">${ico("estrella")}Preferides (${S.preferides.size})</button></div>
       <span class="espai"></span>${botonsMarca("llistes")}</div>
     ${vis.length ? "" : `<div class="targeta suau">Encara no tens cap llista preferida. Clica l'estrella d'una llista per marcar-la.</div>`}
-    <div class="portades">${vis.map((l) => {
+    <div class="portades ${S.comparacio ? "compactes" : ""}">${vis.map((l) => {
       const c = comp[l.id];
       const pend = c ? c.falten.filter((t) => !t.ignorada && !t.repetida).length : 0;
       const img = l.liked ? `<div class="img cor">${ico("cor")}</div>` : l.imatge ? `<div class="img" style="background-image:url(&quot;${h(l.imatge)}&quot;)"></div>` : `<div class="img buida">${ico("llistes")}</div>`;
@@ -398,36 +455,52 @@ async function compara() {
   S.comparacio.llistes.forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida) S.triades.add(t.clau); }));
   pintaPortades();
   pintaComparacio();
+  const c = $("#comparacio");
+  if (c && S.vista === "llistes") c.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function pintaComparacio() {
   if (S.vista !== "llistes" || !S.comparacio || !$("#comparacio")) return;
-  // nomes les llistes que encara estan marcades
+  // nomes les llistes que encara estan marcades; una canco que es a dues llistes
+  // surt nomes a la primera de les marcades (es calcula aqui perque depen de quines ho estan)
   const ll = S.comparacio.llistes.filter((l) => S.seleccio.has(l.id));
-  const falten = (l) => l.falten.filter((t) => !t.repetida && (S.mostraIgnorades || !t.ignorada));
-  const totes = ll.flatMap((l) => l.falten.filter((t) => !t.repetida));
+  const primera = {};
+  ll.forEach((l) => l.falten.forEach((t) => { if (!(t.clau in primera)) primera[t.clau] = l.id; }));
+  const ftxt = (S.filtreFalten || "").toLowerCase();
+  const passa = (t) => !ftxt || (t.title + " " + (t.artists || []).join(" ")).toLowerCase().includes(ftxt);
+  const unica = (l) => l.falten.filter((t) => primera[t.clau] === l.id);
+  const falten = (l) => unica(l).filter((t) => (S.mostraIgnorades || !t.ignorada) && passa(t));
+  const totes = ll.flatMap(unica);
   const perClau = Object.fromEntries(totes.map((t) => [t.clau, t]));
-  const clausVisibles = new Set(totes.filter((t) => !t.ignorada).map((t) => t.clau));
-  [...S.triades].forEach((k) => { if (!clausVisibles.has(k)) S.triades.delete(k); });
+  const clausVisibles = new Set(totes.filter((t) => !t.ignorada && passa(t)).map((t) => t.clau));
+  const disponibles = new Set(totes.filter((t) => !t.ignorada).map((t) => t.clau));
+  [...S.triades].forEach((k) => { if (!disponibles.has(k)) S.triades.delete(k); });   // el filtre no desmarca res
   const nFalten = totes.filter((t) => !t.ignorada).length;
+  const lesTens = (l) => (l.les_tens || []).filter(passa);
   const filaTens = (t) => `<tr><td style="width:34px"></td><td>${canco(t, ` · <span style="color:var(--ok)">ja la tens</span>: ${h(t.nom)}`)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td><td class="acc">${botonsFitxer(t.path)}</td></tr>`;
   const filaFalta = (t) => `<tr class="${t.ignorada ? "ignorada" : ""}"><td style="width:34px"><input type="checkbox" data-clau="${h(t.clau)}" ${S.triades.has(t.clau) ? "checked" : ""} ${t.ignorada ? "disabled" : ""}></td>
     <td>${canco(t)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
     <td class="acc"><button class="btn fantasma petit" data-ign="${h(t.clau)}" title="${t.ignorada ? "Tornar-la a proposar" : "No me la tornis a proposar"}">${ico("amaga")}${t.ignorada ? "Recuperar" : "Ignorar"}</button></td></tr>`;
   $("#comparacio").innerHTML = ll.length ? `
-    <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2><span class="espai"></span>
-      <label class="fila petit suau"><input type="checkbox" id="c-tens" ${S.mostraTens ? "checked" : ""}>Mostra també les que ja tinc</label>
-      <label class="fila petit suau"><input type="checkbox" id="c-ign" ${S.mostraIgnorades ? "checked" : ""}>Mostra les ignorades</label>
+    <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2>
+      <input type="text" id="c-filtre" placeholder="Filtra per títol o artista" value="${h(S.filtreFalten || "")}" style="width:210px"><span class="espai"></span>
+      <label class="fila petit suau"><input type="checkbox" id="c-tens" ${S.mostraTens ? "checked" : ""}>Les que ja tinc</label>
+      <label class="fila petit suau"><input type="checkbox" id="c-ign" ${S.mostraIgnorades ? "checked" : ""}>Ignorades</label>
       ${botonsMarca("falten")}</div>
-    ${ll.filter((l) => falten(l).length || l.avis || S.mostraTens).map((l) => `
+    ${ll.filter((l) => falten(l).length || l.avis || (S.mostraTens && lesTens(l).length)).map((l) => `
       <details class="grup" open><summary><b>${h(l.nom)}</b><span class="suau petit">${num(l.tens)} de ${num(l.total)}</span><div class="pista"><i style="width:${l.total ? (100 * l.tens) / l.total : 0}%"></i></div>${l.avis ? `<span class="etiqueta avis" title="${h(l.avis)}">${h(l.avis.slice(0, 60))}</span>` : ""}<span class="espai"></span><span class="etiqueta">${falten(l).length} per baixar</span></summary>
-      <div class="dins"><table class="taula"><tbody>${falten(l).map(filaFalta).join("")}${S.mostraTens ? (l.les_tens || []).map(filaTens).join("") : ""}</tbody></table></div></details>`).join("")}
+      <div class="dins"><table class="taula"><tbody>${falten(l).map(filaFalta).join("")}${S.mostraTens ? lesTens(l).map(filaTens).join("") : ""}</tbody></table></div></details>`).join("")}
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="n-triades">${S.triades.size}</b> cançons triades</span>
       <label class="fila petit suau" title="Si Soulseek no la troba, prova les descàrregues gratuïtes de SoundCloud"><input type="checkbox" id="c-sc" ${S.ini.config.fonts.soundcloud ? "checked" : ""}>També SoundCloud</label>
       <span class="espai"></span><button class="btn prim gran" id="c-baixa">${ico("baixa")}Baixar les triades</button></div>` : "";
   if (!ll.length) return;
   $$("input[data-clau]").forEach((x) => (x.onchange = () => { x.checked ? S.triades.add(x.dataset.clau) : S.triades.delete(x.dataset.clau); $("#n-triades").textContent = S.triades.size; }));
   $("#c-ign").onchange = (e) => { S.mostraIgnorades = e.target.checked; pintaComparacio(); };
+  $("#c-filtre").oninput = (e) => {
+    S.filtreFalten = e.target.value;
+    clearTimeout(S._cf);
+    S._cf = setTimeout(() => { pintaComparacio(); const x = $("#c-filtre"); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 250);
+  };
   $("#c-tens").onchange = (e) => { S.mostraTens = e.target.checked; pintaComparacio(); };
   lligaMarca("falten", () => [...clausVisibles], S.triades, pintaComparacio);
   $$("[data-ign]").forEach((b) => (b.onclick = async () => {
@@ -540,12 +613,21 @@ function pintaSoulseek() {
 VISTES.activitat = () => {
   const f = S.feinaAct;
   const darrera = S.historial.find((x) => f && x.id === f.id) || null;
+  const altres = S.historial.filter((x) => !f || x.id !== f.id);
+  const estatTxt = { fet: "Fet", error: "Error", aturada: "Aturat" };
   vista().innerHTML = capEina("Activitat", "El que està fent el programa ara mateix i el resultat de l'última feina.", "", `<button class="btn" onclick="mostra('reports')">${ico("reports")}Reports</button>`) +
-    (f ? `<div class="targeta"><div class="fila mb"><div class="vinil petit ${darrera ? "" : "gira"}"><span></span></div><div><b>${h(f.titol)}</b><div class="suau petit" id="a-estat"></div></div><span class="espai"></span>${darrera ? "" : `<button class="btn perill" onclick="api().atura('${f.id}')">Aturar</button>`}</div>
-      <div class="consola" id="consola"></div></div><div id="a-resultat" class="mt"></div>` :
-      `<div class="targeta buit-gran"><div class="vinil"><span></span></div>Ara mateix no hi ha res en marxa.</div>`);
+    (f ? `<div class="targeta"><div class="fila mb"><div class="vinil petit ${darrera ? "" : "gira"}"><span></span></div><div><b>${h(f.titol)}</b><div class="suau petit" id="a-estat"></div></div><span class="espai"></span>
+        ${darrera && darrera.report ? `<button class="btn fantasma" data-obre-report='${q(darrera.report)}'>${ico("reports")}Report</button>` : ""}
+        ${darrera ? "" : `<button class="btn perill" onclick="api().atura('${f.id}')">Aturar</button>`}</div>
+      ${darrera && darrera.estat === "error" ? `<div class="avis-caixa mb">${h(darrera.error)}</div>` : ""}
+      <details class="desplegable" ${darrera ? "" : "open"}><summary>Registre${darrera ? " (el que ha anat passant)" : ""}</summary><div class="consola mt" id="consola"></div></details></div>
+      <div id="a-resultat" class="mt"></div>` :
+      `<div class="targeta buit-gran"><div class="vinil"><span></span></div>Ara mateix no hi ha res en marxa.</div>`) +
+    (altres.length ? `<div class="targeta mt"><h2>Feines anteriors</h2><table class="taula"><tbody>${altres.map((x, i) => `<tr><td><b>${h(x.titol)}</b></td><td><span class="etiqueta ${x.estat === "fet" ? "ok" : x.estat === "error" ? "err" : "avis"}">${estatTxt[x.estat] || x.estat}</span></td><td class="num apagat">${mmss(x.segons)}</td><td class="acc"><button class="btn fantasma petit" data-hist="${i}">Veure</button></td></tr>`).join("")}</tbody></table></div>` : "");
   if (f) pintaConsola(darrera ? darrera.logComplet : f.log, darrera);
   if (darrera) pintaResultat(darrera);
+  $$("[data-hist]").forEach((b) => (b.onclick = () => { S.feinaAct = altres[+b.dataset.hist]; mostra("activitat"); }));
+  $$("[data-obre-report]").forEach((b) => (b.onclick = () => api().obre(JSON.parse(b.dataset.obreReport))));
 };
 function pintaConsola(log, e) {
   const c = $("#consola");
@@ -795,6 +877,7 @@ function pintaMoure() {
   $$("input[data-sel]").forEach((x) => (x.onchange = () => { const p = JSON.parse(x.dataset.sel); x.checked ? S.moureTriades.add(p) : S.moureTriades.delete(p); }));
   $$(".ed").forEach((x) => (x.onchange = () => {
     const p = JSON.parse(x.dataset.p), c = x.dataset.c, f = M.files.find((y) => y.path === p);
+    if (c === "any" && x.value && !/^\d{4}$/.test(x.value.trim())) { toast("L'any ha de ser de 4 xifres (p. ex. 1998).", "avis"); x.value = f.any || ""; return; }
     E[p] = E[p] || {};
     if ((x.value || "") === (f[c] || "")) delete E[p][c]; else E[p][c] = x.value;
     if (!Object.keys(E[p]).length) delete E[p];
@@ -806,6 +889,7 @@ function pintaMoure() {
   $("#mv-aplica").onclick = () => {
     const en = $("#mv-en").value, gen = $("#mv-gen").value.trim(), any = $("#mv-any").value.trim();
     if (!en && !gen && !any) return toast("Tria què vols posar.", "avis");
+    if (any && !/^\d{4}$/.test(any)) return toast("L'any ha de ser de 4 xifres (p. ex. 1998).", "avis");
     if (!S.moureTriades.size) return toast("Marca alguna cançó.", "avis");
     S.moureTriades.forEach((p) => { E[p] = E[p] || {}; if (en) E[p].energia = en; if (gen) E[p].genere = gen; if (any) E[p].any = any; });
     pintaMoure();
@@ -901,7 +985,8 @@ VISTES.config = async (anar) => {
   const arbre = k.base ? `${h(k.base)}\\\n├─ ${h(n.noves)}\\          ← el que es baixa\n│   └─ ${h(n.remixos)}\\\n├─ ${h(n.revisar)}\\\n│   ├─ ${h(n.millors)}\\\n│   └─ ${h(n.rebutjats)}\\\n├─ ${h(n.coleccio)}\\       ← la bona, per punxar\n└─ rekordbox.xml` : "";
   vista().innerHTML = `
     <div class="cap"><div><h1>Configuració</h1><p>Tot el que depèn d'aquest ordinador. Es desa a <span class="mono">${h(S.ini.dades)}</span>, fora del programa: les actualitzacions no ho toquen.</p></div>
-      <div class="accions"><button class="btn prim" id="cf-desa">${ico("check")}Desar</button></div></div>
+      <div class="accions"><span class="desat" id="cf-estat">${ico("check")}Els canvis es desen sols</span></div></div>
+    <div class="index-cfg"><a class="pastilla" data-sec="carpetes">Carpetes</a><a class="pastilla" data-sec="soulseek">Soulseek</a><a class="pastilla" data-sec="spotify">Spotify</a><a class="pastilla" data-sec="qualitat">Qualitat</a><a class="pastilla" data-sec="etiquetes">Etiquetes</a><a class="pastilla" data-sec="moure">Moure</a><a class="pastilla" data-sec="rekordbox">rekordbox</a><a class="pastilla" data-sec="programada">Baixada programada</a><a class="pastilla" data-sec="ignorades">Ignorades</a><a class="pastilla" data-sec="programa">Programa</a></div>
 
     <div class="targeta" id="sec-carpetes"><h2>Carpetes</h2>
       <div class="formulari"><span class="etiq">Carpeta de música</span>${ruta("carpetes", "base", "Tria la teva carpeta MUSICA")}
@@ -983,7 +1068,7 @@ VISTES.config = async (anar) => {
       <span class="ajuda">Baixa sola el que falta de les llistes marcades (menys les ignorades) i t'avisa amb una notificació. L'ordinador ha d'estar encès (si no, ho fa en engegar-lo).</span>
       <span></span><div class="fila"><button class="btn prim" id="pg-desa">Desar la programació</button><span class="suau petit" id="pg-estat"></span></div></div></div>
 
-    <div class="targeta"><div class="fila mb"><h2 style="margin:0">Cançons ignorades (${ign.length})</h2><span class="espai"></span></div>${ign.length ? `<table class="taula"><tbody>${ign.slice(0, 200).map((x) => `<tr><td><b>${h(x.titol)}</b> <span class="suau">${h((x.artistes || []).join(", "))}</span></td><td class="apagat petit">${h(x.quan)}</td><td class="acc"><button class="btn fantasma petit" data-desig="${h(x.clau)}">Recuperar</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap. A «Llistes», el botó Ignorar fa que una cançó no te la torni a proposar.</p>`}</div>
+    <div class="targeta" id="sec-ignorades"><div class="fila mb"><h2 style="margin:0">Cançons ignorades (${ign.length})</h2><span class="espai"></span></div>${ign.length ? `<table class="taula"><tbody>${ign.slice(0, 200).map((x) => `<tr><td><b>${h(x.titol)}</b> <span class="suau">${h((x.artistes || []).join(", "))}</span></td><td class="apagat petit">${h(x.quan)}</td><td class="acc"><button class="btn fantasma petit" data-desig="${h(x.clau)}">Recuperar</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap. A «Llistes», el botó Ignorar fa que una cançó no te la torni a proposar.</p>`}</div>
 
     <div class="targeta" id="sec-programa"><h2>Programa</h2>
       <p class="suau">Versió <b style="color:var(--text)">${h(S.ini.versio.commit || "?")}</b> · ${h(S.ini.versio.data || "")} · branca ${h(S.ini.versio.branca || "?")}<br><span class="apagat petit">${h(S.ini.versio.missatge || "")}</span></p>
@@ -993,9 +1078,22 @@ VISTES.config = async (anar) => {
   $$("[data-tria]").forEach((b) => (b.onclick = async () => {
     const inp = $(`input[data-k="${b.dataset.tria}"]`);
     const r = b.dataset.fitxer ? await api().tria_fitxer(inp.value || inp.placeholder) : await api().tria_carpeta(inp.value || inp.placeholder);
-    if (r) inp.value = r;
+    if (r) { inp.value = r; inp.dispatchEvent(new Event("change")); }
   }));
-  $("#cf-desa").onclick = () => desaConfig();
+  // desat automatic: cada canvi es desa sol (els secrets, en sortir del camp)
+  const desaAra = async (x) => {
+    clearTimeout(S._cfg);
+    S._cfg = setTimeout(async () => {
+      await desaConfig(true);
+      const e = $("#cf-estat");
+      if (e) { e.classList.add("fet"); e.innerHTML = `${ico("check")}Desat`; setTimeout(() => { e.classList.remove("fet"); e.innerHTML = `${ico("check")}Els canvis es desen sols`; }, 1800); }
+      if (x && x.type === "password" && x.value) { x.value = ""; x.placeholder = "•••••••• (desada i xifrada)"; }
+      if (x && x.dataset.k === "carpetes.base") mostra("config", "carpetes");
+    }, x && x.type === "text" ? 500 : 150);
+  };
+  $$("[data-k]").forEach((x) => x.addEventListener("change", () => desaAra(x)));
+  $$("#mv-obl .pastilla").forEach((x) => x.addEventListener("click", () => desaAra(null)));
+  $$("[data-sec]").forEach((x) => (x.onclick = () => { const t = $("#sec-" + x.dataset.sec); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }));
   $("#cf-importa").onclick = assistent;
   if ($("#cf-reorg")) $("#cf-reorg").onclick = proposaReorganitzar;
   if ($("#cf-crea")) $("#cf-crea").onclick = async () => { await api().crea_estructura(); toast("Carpetes creades.", "ok"); };
@@ -1049,7 +1147,7 @@ async function desaConfig(silenci) {
     const [sec, cl] = x.dataset.k.split(".");
     canvis[sec] = canvis[sec] || {};
     let v = x.type === "checkbox" ? x.checked : x.value;
-    if (x.type === "number") v = x.step && x.step !== "1" ? parseFloat(v) : parseInt(v, 10);
+    if (x.type === "number") { v = x.step && x.step !== "1" ? parseFloat(v) : parseInt(v, 10); if (isNaN(v)) return; }
     if (x.type === "password" && !v) return;
     canvis[sec][cl] = v;
   });

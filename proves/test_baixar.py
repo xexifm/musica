@@ -76,3 +76,41 @@ def test_compara_amb_llistes(entorn, monkeypatch):
     assert l["tens"] == 1 and r["total_falten"] == 1
     assert [t["title"] for t in l["falten"] if not t["ignorada"]] == ["Nova"]
     assert l["les_tens"][0]["path"] == p
+
+
+def test_sockseek_que_no_pot_entrar_ho_diu_clar(entorn, monkeypatch):
+    monkeypatch.setenv("FALS_FALLA", "1")
+    with pytest.raises(RuntimeError) as e:
+        accions.baixar(Feina("baixar", "prova"), [{"title": "X", "artists": ["Y"], "dur": 1}],
+                       {"soundcloud": False})
+    assert "contrasenya" in str(e.value) and "INVALIDPASS" in str(e.value)
+
+
+def test_errors_amables_i_report(entorn):
+    import time
+    from nucli.feines import Gestor, missatge_error
+    assert missatge_error(RuntimeError("Falta X")) == "Falta X"
+    assert "inesperat" in missatge_error(KeyError("musica"))
+    g = Gestor()
+
+    def peta(f):
+        raise KeyError("musica")
+    f = g.comenca("prova", "Prova", peta)
+    while f.estat == "corrent":
+        time.sleep(0.05)
+    assert f.estat == "error" and "inesperat" in f.error and os.path.isfile(f.report)
+
+
+def test_atura_tot_atura_la_feina():
+    import time
+    from nucli.feines import Gestor
+
+    def llarga(f):
+        while True:
+            f.comprova()
+            time.sleep(0.05)
+    g = Gestor()
+    f = g.comenca("llarga", "Llarga", llarga)
+    time.sleep(0.1)
+    g.atura_tot(espera=3)
+    assert f.estat == "aturada"

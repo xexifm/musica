@@ -396,6 +396,13 @@ def baixar(f, tracks, opcions=None):
                 fil.join(2)
             passa_les_llestes(final=True)
             f.comprova()
+            codi, sortida = res.get("r") or (None, "")
+            if codi not in (0, None) and not b.fets and not b.rebutjats:
+                ultimes = [l for l in (sortida or "").splitlines() if l.strip()][-3:]
+                raise RuntimeError(
+                    "El sockseek s'ha aturat sense baixar res (codi %s). Normalment es l'usuari o la "
+                    "contrasenya de Soulseek, o un altre programa connectat amb el mateix usuari.%s"
+                    % (codi, ("\nEl que ha dit: " + " | ".join(ultimes)) if ultimes else ""))
 
             # --- les tallades: provar altres fonts ---
             if b.esp is not None and b.reintentar:

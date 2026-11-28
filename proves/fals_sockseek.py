@@ -20,6 +20,9 @@ out = a[a.index("-o") + 1] if "-o" in a else "."
 conf = a[a.index("-c") + 1] if "-c" in a else ""
 assert conf and "password = secret" in open(conf, encoding="utf-8").read(), "el .conf temporal no porta la contrasenya"
 bo, tallat = os.environ["FALS_BO"], os.environ["FALS_TALLAT"]
+if os.environ.get("FALS_FALLA"):
+    print("Login failed: INVALIDPASS")
+    sys.exit(3)
 
 if "--print" in a:
     print("log que no es json")

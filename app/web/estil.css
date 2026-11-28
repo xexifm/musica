@@ -340,7 +340,10 @@ tr.sonant td { background: rgba(255, 79, 216, .08) !important; }
 /* toasts i modal */
 #toasts { position: fixed; top: 18px; right: 18px; z-index: 50; display: grid; gap: 10px; }
 .toast { background: var(--sup2); border: 1px solid var(--vora2); border-left: 4px solid var(--lila); padding: 11px 16px; border-radius: 12px; box-shadow: var(--ombra); max-width: 420px; animation: entra .25s ease; }
-.toast.ok { border-left-color: var(--ok); } .toast.err { border-left-color: var(--err); } .toast.avis { border-left-color: var(--avis); }
+.toast.ok { border-left-color: var(--ok); }
+.toast.clicable { cursor: pointer; } .toast.clicable:hover { background: var(--sup3); }
+:focus-visible { outline: 2px solid var(--cia); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; } .toast.err { border-left-color: var(--err); } .toast.avis { border-left-color: var(--avis); }
 @keyframes entra { from { opacity: 0; transform: translateY(-8px); } }
 #modal { position: fixed; inset: 0; background: rgba(5, 3, 10, .7); backdrop-filter: blur(4px); z-index: 40; display: grid; place-items: center; padding: 24px; }
 .modal-caixa { background: var(--sup); border: 1px solid var(--vora2); border-radius: 18px; padding: 24px 26px; width: min(620px, 100%); max-height: 88vh; overflow: auto; box-shadow: var(--ombra); }
@@ -362,3 +365,35 @@ tr.sonant td { background: rgba(255, 79, 216, .08) !important; }
 .reports .llista a:hover { background: rgba(255, 255, 255, .04); color: var(--text); }
 .reports .llista a.actiu { background: rgba(155, 123, 255, .18); color: var(--text); }
 .reports .visor { overflow: auto; }
+
+/* inici: que toca fer */
+.pas-feina { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: start; position: relative; overflow: hidden; }
+.pas-feina .num-pas { width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #140d1f; font-weight: 800; display: grid; place-items: center; grid-row: span 2; }
+.pas-feina.ok .num-pas { background: rgba(74, 222, 128, .2); color: var(--ok); }
+.pas-feina .num-pas svg { width: 16px; height: 16px; }
+.pas-feina .xifra { font-size: 32px; font-weight: 700; letter-spacing: -.5px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pas-feina .btn { grid-column: 2; justify-self: start; margin-top: 8px; }
+.posada .pas-posada { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--vora); }
+.posada .pas-posada.fet { color: var(--apagat); }
+.posada .check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--vora2); display: grid; place-items: center; flex: none; }
+.posada .pas-posada.fet .check { background: var(--ok); border-color: var(--ok); color: #0e0b16; }
+.posada .check svg { width: 13px; height: 13px; }
+
+/* configuracio: index i desat automatic */
+.index-cfg { position: sticky; top: -26px; z-index: 6; display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 0 12px; margin: -6px 0 10px; background: linear-gradient(180deg, var(--fons) 80%, rgba(14, 11, 22, 0)); }
+.index-cfg .pastilla { text-decoration: none; font-size: 13px; }
+.index-cfg .pastilla:hover { color: var(--text); border-color: var(--lila); }
+.desat { display: inline-flex; align-items: center; gap: 6px; color: var(--apagat); font-size: 13px; transition: color .2s; }
+.desat svg { width: 15px; height: 15px; }
+.desat.fet { color: var(--ok); }
+[id^="sec-"] { scroll-margin-top: 60px; }
+
+/* llistes: portades petites quan ja hi ha el resultat a sota */
+.portades.compactes { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.portades.compactes .portada { padding: 8px; }
+.portades.compactes .portada .img { margin-bottom: 6px; }
+.portades.compactes .portada .nom { font-size: 13px; }
+.portades.compactes .portada .de { font-size: 11.5px; }
+.portades.compactes .portada .marc { top: 13px; right: 13px; width: 22px; height: 22px; }
+.portades.compactes .portada .estrella { top: 13px; left: 13px; width: 24px; height: 24px; }
+#comparacio { scroll-margin-top: 10px; }

@@ -77,6 +77,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    va quedar en blanc i sense obrir res.)
 12. Amb pythonw no hi ha consola: els errors van a
    `%LOCALAPPDATA%\Musica\errors.log` (`main._registre_errors`).
+13. **Errors per a l'usuari**: les accions llancen `RuntimeError("frase que
+   s'entengui")`; `feines.missatge_error` ho passa tal qual i converteix la resta
+   (KeyError...) en "Error inesperat... detall a Reports". Una feina que peta
+   sempre deixa report.
+14. **En tancar la finestra** `GESTOR.atura_tot()` atura la feina (mata el
+   sockseek) i espera que plegui; en obrir, `main._neteja_temporals` esborra
+   .conf temporals que hagin quedat d'un tancament de cop.
+15. **Configuracio**: es desa sola en canviar un camp (no hi ha boto Desar).
+   La baixada programada te el seu boto perque registra una tasca de Windows.
 
 ## Coses externes que canvien
 
