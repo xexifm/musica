@@ -68,10 +68,12 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
   prepara les llibreries, crea l'accés directe i l'obre. El primer cop
   t'ofereix **importar el sistema antic** (carpetes, Soulseek, Spotify amb el
   permís ja donat, les llistes i el sockseek).
-- **Barra de tasques:** clic dret a l'accés directe de l'escriptori › *Ancora a
-  la barra de tasques* (o clic dret a la icona de la finestra oberta ›
-  *Ancora*). Surt el vinil i s'obre el programa, no el Python. Si abans havies
-  ancorat el Python, treu-lo.
+- **Barra de tasques:** amb el programa obert, clic dret a la seva icona de la
+  barra › *Ancora a la barra de tasques* (o clic dret a l'accés directe ›
+  *Ancora*). Surt el vinil i s'obre el programa, no el Python. L'accés directe
+  i el botó ancorat no apunten a la carpeta del programa sinó a un llançador a
+  `%LOCALAPPDATA%\Musica` que el programa refà cada cop que s'obre: si mous
+  la carpeta del programa, obre'l un cop amb `Musica.bat` i tot torna a anar.
 - **Actualitzar:** Configuració › Programa › *Buscar actualitzacions*, o doble
   clic a `Actualitzar.bat`. La configuració no es toca.
 
@@ -168,7 +170,9 @@ Soulseek amb el mateix usuari, un dels dos queda fora.
 |---|---|
 | Error en preparar el programa | Sense Internet, o un Python molt nou. Instal·la el 3.12 (`winget install -e --id Python.Python.3.12`), esborra `%LOCALAPPDATA%\Musica\entorn` i torna a obrir `Musica.bat`. |
 | La finestra surt en blanc | Falta el WebView2 de Microsoft (ve amb el Windows 10/11 actualitzat). |
-| A la barra surt el Python | Tanca el programa, torna'l a obrir i ancora'l de nou (treu abans el Python ancorat). |
+| A la barra surt el Python, o una icona en blanc que no obre res | Clic dret › Desancora. Obre el programa amb `Musica.bat` (un cop n'hi ha prou) i torna'l a ancorar. |
+| He mogut la carpeta del programa | Obre'l un cop amb `Musica.bat` de la carpeta nova: l'accés directe i el botó ancorat s'actualitzen sols. |
+| El programa no s'obre i no diu res | Mira `%LOCALAPPDATA%\Musica\errors.log`. |
 | INVALID_CLIENT / redirect_uri_mismatch | El Client ID d'Spotify, o la Redirect URI de l'app (ha de ser la de Configuració). |
 | 403 en una llista | No és teva: es llegeix la pàgina pública (100 cançons com a molt). |
 | No baixa res | Usuari o contrasenya de Soulseek, o un altre programa connectat amb el mateix usuari. Mira el report. |

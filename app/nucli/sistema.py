@@ -134,6 +134,75 @@ def icona():
     return os.path.join(config.ARREL_PROGRAMA, "suport", "musica.ico")
 
 
+# ---------------------------------------------------------------------------
+#  Llancador estable (no depen d'on sigui la carpeta del programa)
+#
+#  L'acces directe, el boto ancorat a la barra i la tasca programada no
+#  apunten mai al programa directament (si mous la carpeta del programa es
+#  trencarien: icona en blanc i no s'obre res). Apunten a:
+#      %LOCALAPPDATA%\Musica\Musica.vbs   <- obre el programa
+#      %LOCALAPPDATA%\Musica\musica.ico   <- la icona del vinil
+#  que el programa torna a escriure CADA COP que s'obre, amb la ruta d'on es ara.
+# ---------------------------------------------------------------------------
+def wscript():
+    return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "wscript.exe")
+
+
+def ruta_llancador():
+    return os.path.join(config.carpeta_dades(), "Musica.vbs")
+
+
+def ruta_icona_estable():
+    return os.path.join(config.carpeta_dades(), "musica.ico")
+
+
+def text_llancador(pyw, main):
+    """El .vbs que obre el programa (i passa els arguments, p. ex. --auto)."""
+    cmd = '"""%s"" ""%s"""' % (pyw.replace('"', ""), main.replace('"', ""))
+    return "\r\n".join([
+        "' Musica: obre el programa. Aquest fitxer el torna a escriure el programa",
+        "' cada cop que s'obre, aixi funciona encara que moguis la seva carpeta.",
+        "Dim sh, fs, args, i",
+        'Set sh = CreateObject("WScript.Shell")',
+        'Set fs = CreateObject("Scripting.FileSystemObject")',
+        'If Not fs.FileExists("%s") Or Not fs.FileExists("%s") Then' % (main.replace('"', ""), pyw.replace('"', "")),
+        '  MsgBox "No trobo el programa Musica on era:" & vbCrLf & "%s" & vbCrLf & vbCrLf & '
+        '"Si has mogut la carpeta del programa, obre-lo un cop amb Musica.bat de la carpeta nova '
+        'i tot tornara a funcionar.", 48, "Musica"' % main.replace('"', ""),
+        "  WScript.Quit 1",
+        "End If",
+        'args = ""',
+        "For i = 0 To WScript.Arguments.Count - 1",
+        '  args = args & " """ & WScript.Arguments(i) & """"',
+        "Next",
+        "sh.Run %s & args, 1, False" % cmd,
+        "",
+    ])
+
+
+def prepara_llancador():
+    """Escriu el .vbs i copia la icona a la carpeta de dades. Torna (vbs, ico)."""
+    vbs, ico = ruta_llancador(), ruta_icona_estable()
+    text = text_llancador(pythonw(), main_py())
+    try:
+        actual = open(vbs, encoding="utf-16").read() if os.path.exists(vbs) else ""
+    except Exception:
+        actual = ""
+    if actual.replace("\r\n", "\n") != text.replace("\r\n", "\n"):
+        with open(vbs, "w", encoding="utf-16", newline="") as fh:     # UTF-16: rutes amb accents
+            fh.write(text)
+    try:
+        if not os.path.exists(ico) or os.path.getsize(ico) != os.path.getsize(icona()):
+            shutil.copyfile(icona(), ico)
+    except Exception:
+        pass
+    return vbs, ico
+
+
+def ordre_llancador(args=""):
+    return '"%s" "%s"%s' % (wscript(), ruta_llancador(), (" " + args) if args else "")
+
+
 def _ps(script, timeout=60):
     return run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                 "-Command", script], timeout=timeout)
@@ -168,7 +237,8 @@ def programa_tasca(hora, dies):
         "Register-ScheduledTask -TaskName %s -Action $a -Trigger $t -Settings $s "
         "-Description 'Baixa el que et falta de les llistes marcades (programa Musica)' -Force | Out-Null;"
         "'OK'"
-    ) % (_q(pythonw()), _q('"%s" --auto' % main_py()), _q(config.ARREL_PROGRAMA), disparador, _q(NOM_TASCA))
+    ) % (_q(wscript()), _q('"%s" --auto' % prepara_llancador()[0]), _q(config.carpeta_dades()),
+         disparador, _q(NOM_TASCA))
     r = _ps(script)
     ok = "OK" in (r.stdout or "")
     return ok, "" if ok else (r.stdout or "").strip()[-400:]
@@ -238,14 +308,15 @@ def ruta_acces(on):
     return os.path.join(base, "Musica.lnk")
 
 
-def crea_acces_directe():
+def crea_acces_directe(llocs=("escriptori", "inici")):
     """Crea l'acces directe a l'escriptori i al menu Inici, amb la icona i el
        mateix AppUserModelID que la finestra: aixi, un cop ancorat, la finestra
        oberta i la icona ancorada son el MATEIX boto de la barra."""
     if not ES_WIN:
         return False, "Nomes a Windows."
+    prepara_llancador()
     fets, errors = [], []
-    for on in ("escriptori", "inici"):
+    for on in llocs:
         lnk = ruta_acces(on)
         try:
             _crea_lnk(lnk)
@@ -255,6 +326,18 @@ def crea_acces_directe():
     return bool(fets), "; ".join(errors)
 
 
+def actualitza_accessos():
+    """En obrir el programa: refa el llancador i l'acces directe del menu Inici
+       (i el de l'escriptori, si ja hi era), perque apuntin al lloc d'ara.
+       Windows fa servir el del menu Inici (mateix AppUserModelID) quan ancores
+       la finestra a la barra."""
+    if not ES_WIN:
+        return
+    prepara_llancador()
+    llocs = ["inici"] + (["escriptori"] if os.path.exists(ruta_acces("escriptori")) else [])
+    crea_acces_directe(llocs)
+
+
 def _crea_lnk(lnk):
     import pythoncom
     from win32com.propsys import propsys, pscon
@@ -262,11 +345,11 @@ def _crea_lnk(lnk):
     os.makedirs(os.path.dirname(lnk), exist_ok=True)
     sl = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER,
                                     shell.IID_IShellLink)
-    sl.SetPath(pythonw())
-    sl.SetArguments('"%s"' % main_py())
-    sl.SetWorkingDirectory(config.ARREL_PROGRAMA)
-    sl.SetIconLocation(icona(), 0)
-    sl.SetDescription("Musica - Spotify + Soulseek")
+    sl.SetPath(wscript())
+    sl.SetArguments('"%s"' % ruta_llancador())
+    sl.SetWorkingDirectory(config.carpeta_dades())
+    sl.SetIconLocation(ruta_icona_estable(), 0)
+    sl.SetDescription("Musica")
     store = sl.QueryInterface(propsys.IID_IPropertyStore)
     store.SetValue(pscon.PKEY_AppUserModel_ID, propsys.PROPVARIANTType(config.APP_ID))
     store.Commit()
@@ -358,9 +441,9 @@ def identitat_finestra(hwnd):
     from win32com.propsys import propsys
     store = propsys.SHGetPropertyStoreForWindow(hwnd, propsys.IID_IPropertyStore)
     valors = (("System.AppUserModel.ID", config.APP_ID),
-              ("System.AppUserModel.RelaunchCommand", '"%s" "%s"' % (pythonw(), main_py())),
+              ("System.AppUserModel.RelaunchCommand", ordre_llancador()),
               ("System.AppUserModel.RelaunchDisplayNameResource", "Musica"),
-              ("System.AppUserModel.RelaunchIconResource", icona() + ",0"))
+              ("System.AppUserModel.RelaunchIconResource", ruta_icona_estable() + ",0"))
     for nom, v in valors:
         clau = propsys.PSGetPropertyKeyFromName(nom)
         store.SetValue(clau, propsys.PROPVARIANTType(v, pythoncom.VT_LPWSTR))
@@ -372,12 +455,16 @@ def prepara_finestra(intents=40):
     if not ES_WIN:
         return False
     import time
+    try:
+        actualitza_accessos()
+    except Exception:
+        pass
     for _ in range(intents):
         hwnds = finestres_meves()
         if hwnds:
             for hwnd in hwnds:
                 try:
-                    posa_icona(hwnd, icona())
+                    posa_icona(hwnd, ruta_icona_estable() if os.path.exists(ruta_icona_estable()) else icona())
                 except Exception:
                     pass
                 try:

@@ -45,7 +45,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 ## Regles
 
 1. **Cap ruta fixa.** Tot el que es de l'ordinador va a la configuracio. Les
-   carpetes buides es deriven de MUSICA (`<base>\_NOU`, `<base>\_MILLORS`...).
+   carpetes buides es deriven de la base (vegeu la regla 7).
 2. **Tot proces fill amb `sistema.popen/run`** (CREATE_NO_WINDOW): el programa
    corre amb pythonw i, si no, cada ffmpeg/git/sockseek obre una consola.
 3. **Els `.bat` en ASCII pur i CRLF** (`.gitattributes`). Amb accents es trenquen.
@@ -66,8 +66,17 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    o `biblioteca.oblida`, perque la memoria (i els kHz mesurats) segueixin.
 10. **Barra de tasques**: l'AppUserModelID del proces (`main.py`) + les
    propietats de la finestra (`sistema.identitat_finestra`: ID, RelaunchCommand,
-   icona) + el mateix ID a l'acces directe. Sense les propietats de la finestra,
-   en ancorar-la s'ancora el Python.
+   icona) + el mateix ID a l'acces directe del menu Inici (es refa a cada
+   obertura, `sistema.actualitza_accessos`). Sense les propietats de la
+   finestra, en ancorar-la s'ancora el Python.
+11. **Res que es guardi fora del programa apunta a la carpeta del programa**:
+   l'acces directe, el boto ancorat i la tasca programada criden
+   `wscript.exe %LOCALAPPDATA%\Musica\Musica.vbs` amb la icona copiada a
+   `%LOCALAPPDATA%\Musica\musica.ico`; el programa els reescriu cada cop que
+   s'obre. (Ronda 2: l'usuari va moure la carpeta del programa i el boto ancorat
+   va quedar en blanc i sense obrir res.)
+12. Amb pythonw no hi ha consola: els errors van a
+   `%LOCALAPPDATA%\Musica\errors.log` (`main._registre_errors`).
 
 ## Coses externes que canvien
 

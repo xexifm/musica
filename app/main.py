@@ -55,7 +55,26 @@ def _esborra_pid():
         pass
 
 
+def _registre_errors():
+    """Amb pythonw no hi ha consola: els errors van a errors.log (carpeta de dades)."""
+    if sys.stderr is not None and getattr(sys.stderr, "isatty", lambda: False)():
+        return
+    try:
+        p = config.ruta_dades("errors.log")
+        if os.path.exists(p) and os.path.getsize(p) > 512 * 1024:
+            os.replace(p, p + ".vell")
+        fh = open(p, "a", encoding="utf-8", buffering=1)
+        import time
+        fh.write("\n==== %s  %s\n" % (time.strftime("%d/%m/%Y %H:%M:%S"), " ".join(sys.argv)))
+        sys.stderr = fh
+        if sys.stdout is None:
+            sys.stdout = fh
+    except Exception:
+        pass
+
+
 def main(argv):
+    _registre_errors()
     _identitat_windows()
     args = list(argv)
 
@@ -113,4 +132,13 @@ def obre_finestra(debug=False):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except SystemExit:
+        raise
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        _missatge_error("Musica", "El programa no s'ha pogut obrir:\n\n%s\n\nTens el detall a:\n%s"
+                        % (traceback.format_exc(limit=3)[-600:], config.ruta_dades("errors.log")))
+        sys.exit(1)
