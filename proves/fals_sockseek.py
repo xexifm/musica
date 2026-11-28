@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Un sockseek de mentida per a les proves (fa el paper de sockseek.exe).
+  - entrada CSV:      "baixa" cada canco copiant FALS_BO (o FALS_TALLAT si el
+                      titol porta 'fake') a la carpeta -o, com 'Artista - Titol.mp3'.
+                      Les que porten 'notrobada' no es baixen.
+  - --print json-all: escriu resultats en JSON.
+  - consulta de text: baixa FALS_BO (per al reintent de les tallades).
+"""
+import csv
+import json
+import os
+import shutil
+import sys
+
+a = sys.argv[1:]
+entrada = a[0]
+out = a[a.index("-o") + 1] if "-o" in a else "."
+conf = a[a.index("-c") + 1] if "-c" in a else ""
+assert conf and "password = secret" in open(conf, encoding="utf-8").read(), "el .conf temporal no porta la contrasenya"
+bo, tallat = os.environ["FALS_BO"], os.environ["FALS_TALLAT"]
+
+if "--print" in a:
+    print("log que no es json")
+    print(json.dumps([{"User": {"Username": "pep", "UploadSpeed": 1.5, "HasFreeUploadSlot": True},
+                       "File": {"Filename": "Music\\Pep\\%s.mp3" % entrada, "Size": 9000000, "Bitrate": 320, "Length": 200}}]))
+    sys.exit(0)
+
+os.makedirs(out, exist_ok=True)
+if entrada.lower().endswith(".csv"):
+    with open(entrada, encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            if "notrobada" in r["Title"].lower():
+                print("Not found: %s - %s" % (r["Artist"], r["Title"]))
+                continue
+            orig = tallat if "fake" in r["Title"].lower() else bo
+            print("Downloading: %s - %s from 'usuari_%s'" % (r["Artist"], r["Title"], "dolent" if orig == tallat else "bo"))
+            shutil.copy(orig, os.path.join(out, "%s - %s.mp3" % (r["Artist"], r["Title"])))
+            print("Succeeded")
+else:
+    print("Downloading: %s from 'usuari_bo'" % entrada)
+    shutil.copy(bo, os.path.join(out, "%s.mp3" % entrada))

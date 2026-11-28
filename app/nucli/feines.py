@@ -1,0 +1,247 @@
+# -*- coding: utf-8 -*-
+"""
+Feines en segon pla.
+
+Tot el que triga (llegir Spotify, baixar, mirar la qualitat...) corre en un
+fil a part com a 'Feina'. La finestra pregunta cada mig segon com va
+(registre, progres, resultat) i pot aturar-la. Nomes hi pot haver UNA feina
+alhora: Soulseek nomes admet una sessio per usuari i, a mes, dues feines
+tocant les mateixes carpetes alhora es buscar-se problemes.
+
+Cada feina acaba escrivint un report a %LOCALAPPDATA%\\Musica\\reports.
+"""
+import os
+import subprocess
+import threading
+import time
+import traceback
+
+from . import config
+
+
+class Aturada(Exception):
+    """L'usuari ha premut Aturar."""
+
+
+class Feina:
+    def __init__(self, tipus, titol):
+        self.id = "%s-%d" % (tipus, int(time.time() * 1000))
+        self.tipus = tipus
+        self.titol = titol
+        self.estat = "corrent"          # corrent | fet | error | aturada
+        self.log = []
+        self.fet = 0
+        self.total = 0
+        self.text_progres = ""
+        self.resultat = None
+        self.error = ""
+        self.inici = time.time()
+        self.fi = None
+        self.report = ""
+        self._aturar = threading.Event()
+        self._processos = []
+        self._bloq = threading.Lock()
+        self.interna = {}               # dades que no viatgen a la finestra (bytes de caratules...)
+        self.exclusiva = True
+
+    # --- registre ---------------------------------------------------------
+    def say(self, msg=""):
+        with self._bloq:
+            for linia in str(msg).split("\n"):
+                self.log.append(linia)
+        if os.environ.get("MUSICA_ECO"):
+            print(msg, flush=True)
+
+    def progres(self, fet=None, total=None, text=None):
+        if fet is not None:
+            self.fet = fet
+        if total is not None:
+            self.total = total
+        if text is not None:
+            self.text_progres = text
+
+    # --- aturar -------------------------------------------------------------
+    def aturar(self):
+        self._aturar.set()
+        for p in list(self._processos):
+            try:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   creationflags=0x08000000)
+                else:
+                    p.kill()
+            except Exception:
+                pass
+
+    @property
+    def aturant(self):
+        return self._aturar.is_set()
+
+    def comprova(self):
+        if self._aturar.is_set():
+            raise Aturada()
+
+    def registra_proces(self, p):
+        self._processos.append(p)
+        if self._aturar.is_set():
+            self.aturar()
+
+    def oblida_proces(self, p):
+        try:
+            self._processos.remove(p)
+        except ValueError:
+            pass
+
+    # --- per a la finestra ----------------------------------------------------
+    def estat_dict(self, desde=0):
+        with self._bloq:
+            linies = self.log[desde:]
+            n = len(self.log)
+        return {
+            "id": self.id, "tipus": self.tipus, "titol": self.titol, "estat": self.estat,
+            "fet": self.fet, "total": self.total, "text": self.text_progres,
+            "log": linies, "log_n": n, "error": self.error,
+            "resultat": self.resultat if self.estat != "corrent" else None,
+            "segons": int((self.fi or time.time()) - self.inici),
+            "report": self.report, "exclusiva": self.exclusiva,
+        }
+
+
+class Gestor:
+    def __init__(self):
+        self.actual = None
+        self.anteriors = {}
+        self._bloq = threading.Lock()
+        self.en_acabar = []            # funcions(feina) a cridar quan acaba una feina
+
+    def ocupat(self):
+        return self.actual is not None and self.actual.estat == "corrent"
+
+    def comenca(self, tipus, titol, funcio, *args, exclusiva=True, **kw):
+        """Engega una feina. Les 'exclusives' (les que fan servir Soulseek o
+           mouen fitxers) no poden coincidir; les lleugeres (llegir, buscar a
+           Spotify...) poden anar en paral.lel."""
+        with self._bloq:
+            if exclusiva and self.ocupat():
+                raise RuntimeError("Ja hi ha una feina en marxa (%s). Espera que acabi o atura-la."
+                                   % self.actual.titol)
+            f = Feina(tipus, titol)
+            f.exclusiva = exclusiva
+            if exclusiva:
+                self.actual = f
+            self.anteriors[f.id] = f
+            # nomes en guardem unes quantes
+            for k in list(self.anteriors)[:-12]:
+                self.anteriors.pop(k, None)
+
+        def corre():
+            try:
+                f.resultat = funcio(f, *args, **kw)
+                f.estat = "aturada" if f.aturant else "fet"
+            except Aturada:
+                f.estat = "aturada"
+                f.say("")
+                f.say("   Aturat a peticio teva.")
+            except Exception as e:
+                f.estat = "error"
+                f.error = "%s: %s" % (type(e).__name__, e)
+                f.say("")
+                f.say("   !! " + str(e))
+                f.say(traceback.format_exc())
+            finally:
+                f.fi = time.time()
+                for cb in list(self.en_acabar):
+                    try:
+                        cb(f)
+                    except Exception:
+                        pass
+
+        threading.Thread(target=corre, daemon=True, name="feina-" + tipus).start()
+        return f
+
+    def corre_aqui(self, tipus, titol, funcio, *args, **kw):
+        """Igual que comenca(), pero al fil actual (mode automatic, sense finestra)."""
+        f = Feina(tipus, titol)
+        self.actual = f
+        try:
+            f.resultat = funcio(f, *args, **kw)
+            f.estat = "fet"
+        except Aturada:
+            f.estat = "aturada"
+        except Exception as e:
+            f.estat = "error"
+            f.error = "%s: %s" % (type(e).__name__, e)
+            f.say("!! " + f.error)
+            f.say(traceback.format_exc())
+        f.fi = time.time()
+        return f
+
+    def troba(self, fid):
+        return self.anteriors.get(fid)
+
+
+GESTOR = Gestor()
+
+
+# ---------------------------------------------------------------------------
+#  Reports
+# ---------------------------------------------------------------------------
+def carpeta_reports():
+    d = os.path.join(config.carpeta_dades(), "reports")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def escriu_report(feina, titol, resum=None, seccions=None):
+    """resum: [(etiqueta, valor)]   seccions: [(titol, explicacio, [linies])]"""
+    L = []
+    ara = time.strftime("%d/%m/%Y %H:%M")
+    L.append("=" * 74)
+    L.append("REPORT  -  %s  -  %s" % (titol, ara))
+    L.append("=" * 74)
+    if resum:
+        L.append("")
+        L.append("RESUM")
+        for etiq, val in resum:
+            L.append("   %s %s %s" % (etiq, "." * max(2, 22 - len(etiq)), val))
+    for tit, expl, linies in seccions or []:
+        if linies is None:
+            continue
+        L.append("")
+        L.append("-" * 74)
+        L.append("%s  (%d)" % (tit, len(linies)))
+        L.append("-" * 74)
+        if expl:
+            L.append(expl)
+            L.append("")
+        L.extend(linies)
+    L.append("")
+    L.append("=" * 74)
+    L.append("REGISTRE COMPLET DE L'EXECUCIO")
+    L.append("=" * 74)
+    L.extend(feina.log)
+    nom = "%s - %s.txt" % (time.strftime("%Y-%m-%d %H%M%S"), titol)
+    nom = "".join(c for c in nom if c not in '\\/:*?"<>|')
+    path = os.path.join(carpeta_reports(), nom)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(L))
+    # en guardem els 60 ultims
+    tots = sorted(f for f in os.listdir(carpeta_reports()) if f.endswith(".txt"))
+    for vell in tots[:-60]:
+        try:
+            os.remove(os.path.join(carpeta_reports(), vell))
+        except Exception:
+            pass
+    feina.report = path
+    return path
+
+
+def llista_reports():
+    d = carpeta_reports()
+    out = []
+    for f in sorted(os.listdir(d), reverse=True):
+        if f.endswith(".txt"):
+            p = os.path.join(d, f)
+            out.append({"nom": f[:-4], "path": p, "mida": os.path.getsize(p)})
+    return out

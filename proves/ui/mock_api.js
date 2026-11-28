@@ -1,0 +1,84 @@
+// API simulada per provar la finestra en un navegador normal (sense Python).
+// La carrega proves/ui/captures.py abans de l'app; no es fa servir mai al programa real.
+(function () {
+  const cov = (c1, c2) => "data:image/svg+xml;utf8," + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c1}'/><stop offset='1' stop-color='${c2}'/></linearGradient></defs><rect width='10' height='10' fill='url(#g)'/><circle cx='5' cy='5' r='2.2' fill='rgba(0,0,0,.25)'/></svg>`);
+  const pals = [["#ff7a59", "#7b2ff7"], ["#00c6ff", "#0072ff"], ["#f7971e", "#ffd200"], ["#11998e", "#38ef7d"], ["#fc466b", "#3f5efb"], ["#8e2de2", "#4a00e0"], ["#f953c6", "#b91d73"], ["#43cea2", "#185a9d"]];
+  const C = (i) => cov(...pals[i % pals.length]);
+  const tr = (a, t, y, d, i, llista) => ({ title: t, artists: a, year: y, dur: d, cover: C(i), cover_petita: C(i), clau: (a.join() + t).toLowerCase(), llista, ignorada: false, repetida: false });
+  const P = "C:\\Users\\jo\\Musica\\";
+  const cfg = {
+    carpetes: { musica: P + "MUSICA", nou: "", remixos: "", rebutjats: "", millors: "" },
+    soulseek: { usuari: "usuari_prova", contrasenya: "", contrasenya_posat: true, sockseek: "", cerca_rapida: true },
+    spotify: { client_id: "abcd1234efgh", client_secret: "", client_secret_posat: true, refresh_token_posat: true, port: 48721 },
+    llistes: { seleccionades: ["a", "b", "__liked__"], noms: {}, manuals: [] },
+    qualitat: { kbps_minim: 320, khz_minim: 19, khz_marge_millora: 1, reintents_maxims: 3 },
+    fonts: { soundcloud: true }, etiquetes: { prefix_remix: "REMIX", llindar_titol: 5, llindar_dades: 4.5 },
+    programes: { mp3tag: "", spek: "", nicotine: "" },
+    programada: { activa: true, hora: "03:30", dies: ["DL", "DT", "DC", "DJ", "DV", "DS", "DG"], tanca_nicotine: true, reobre_nicotine: true, inclou_soundcloud: true },
+    nicotine: { tanca_abans: "preguntar", reobre_despres: true },
+  };
+  const ini = {
+    versio: { commit: "a1b2c3d", data: "28/11/2026 18:40", missatge: "Programa nou de musica", branca: "main", git: true },
+    config: cfg, carpetes: { musica: P + "MUSICA", nou: P + "_NOU", remixos: P + "_NOU\\REMIXOS", rebutjats: P + "_NOU\\_rebutjats", millors: P + "_MILLORS" },
+    falta: window.__FALTA || [], sockseek: "C:\\Users\\jo\\AppData\\Local\\Musica\\eines\\sockseek.exe", sockseek_hi_es: true,
+    redirect: "http://127.0.0.1:48721/callback", windows: true, feina: null,
+    programes: { mp3tag: "C:\\Program Files\\Mp3tag\\Mp3tag.exe", spek: "C:\\Program Files (x86)\\Spek\\spek.exe", nicotine: "C:\\Program Files\\Nicotine+\\Nicotine+.exe" },
+    dades: "C:\\Users\\jo\\AppData\\Local\\Musica", importat: P, backup: { quan: "27/11/2026 21:10", n: 14 },
+    eines_mp3tag: [
+      { nom: "Musica: comprovar qualitat", ruta: "C:\\Users\\jo\\AppData\\Local\\Musica\\entorn\\Scripts\\pythonw.exe", parametre: '"C:\\Users\\jo\\Desktop\\musica\\app\\main.py" --eina qualitat "%_path%"' },
+      { nom: "Musica: buscar millor versio", ruta: "...\\pythonw.exe", parametre: '"...\\main.py" --eina millors "%_path%"' },
+    ],
+  };
+  const llistes = [
+    { id: "__liked__", nom: "Cançons que m'agraden", liked: true, meva: true, total: null },
+    { id: "a", nom: "DJ", meva: true, total: 100, imatge: C(0) }, { id: "b", nom: "DJ Chill", meva: true, total: 87, imatge: C(1) },
+    { id: "c", nom: "DJ Reggaeton", meva: true, total: 99, imatge: C(2) }, { id: "d", nom: "DJ 80", meva: true, total: 89, imatge: C(3) },
+    { id: "e", nom: "DJ Vocal", meva: true, total: 20, imatge: C(4) }, { id: "f", nom: "Tech House Weekly", meva: false, propietari: "Spotify", total: 100, imatge: C(5) },
+    { id: "g", nom: "DJ italia", meva: true, total: 23, imatge: C(6) }, { id: "h", nom: "Garage", meva: false, propietari: "pau.dj", manual: true, total: null },
+  ];
+  const comp = {
+    total_falten: 7, llistes: [
+      { id: "a", nom: "DJ", total: 100, tens: 96, avis: "", falten: [tr(["Alok", "Ella Eyre"], "Deep Down (feat. Never Dull)", "2019", 196, 0, "DJ"), tr(["Fisher"], "Losing It", "2018", 247, 1, "DJ"), tr(["Mau P"], "Drugs From Amsterdam", "2022", 158, 2, "DJ"), tr(["John Summit"], "Where You Are", "2023", 178, 3, "DJ")] },
+      { id: "b", nom: "DJ Chill", total: 87, tens: 85, avis: "", falten: [tr(["Paul Kalkbrenner"], "Feed Your Head", "2012", 312, 4, "DJ Chill"), Object.assign(tr(["Bonobo"], "Kerala", "2017", 245, 5, "DJ Chill"), { ignorada: true })] },
+      { id: "__liked__", nom: "Cançons que m'agraden", total: 412, tens: 410, avis: "", falten: [tr(["Rosalía"], "Despechá", "2022", 157, 6, "Cançons que m'agraden"), tr(["Bad Bunny"], "Tití Me Preguntó", "2022", 243, 7, "Cançons que m'agraden")] },
+    ],
+  };
+  const tauler = {
+    col: { total: 3184, generes: [["Tech House", 612], ["Reggaeton", 488], ["Pop", 402], ["House", 351], ["Català", 214], ["Garage", 160], ["80s", 155], ["Techno", 121], ["Chill", 97]], energies: [["+0", 210], ["+1", 644], ["+2", 1022], ["+3", 803], ["+4", 391], ["(buida)", 114]], decades: [["1970s", 81], ["1980s", 340], ["1990s", 288], ["2000s", 412], ["2010s", 1203], ["2020s", 812], ["(sense any)", 48]], dubtoses: 23, sense_khz: 410, baix_bitrate: 5 },
+    nou: { total: 46, generes: [], energies: [], decades: [], dubtoses: 2, sense_khz: 0, baix_bitrate: 0 },
+    pendents: [["Fisher", "Losing It"], ["Mau P", "Drugs From Amsterdam"], ["Rosalía", "Despechá"], ["Bad Bunny", "Tití Me Preguntó"], ["Alok, Ella Eyre", "Deep Down"]].map(([a, t], i) => ({ path: P + "_NOU\\" + a + " - " + t + ".mp3", nom: a + " - " + t + ".mp3", artista: a, titol: t, falta: i % 2 ? ["energia", "genere"] : ["genere"] })),
+    n_pendents: 31,
+    llestes: [["Dom Dolla", "Saving Up", "+3", "Tech House"], ["Chris Lake", "Turn Off The Lights", "+4", "Tech House"], ["Morat", "Besos en Guerra", "+1", "Pop"]].map(([a, t, e, g]) => ({ path: P + "_NOU\\" + a + " - " + t + ".mp3", nom: "", artista: a, titol: t, energia: e, genere: g })),
+    n_llestes: 15,
+    ultimes: [["Fisher", "Losing It", 320, 20.1], ["Mau P", "Drugs From Amsterdam", 320, 19.8], ["Rosalía", "Despechá", 320, 16.2], ["Bad Bunny", "Tití Me Preguntó", 320, 20.0]].map(([a, t, br, k], i) => ({ path: P + "_NOU\\x.mp3", artista: a, titol: t, br, khz: k, quan: Date.now() / 1000 - i * 3600 })),
+    khz_minim: 19,
+  };
+  const log = ["== Baixant 7 cançons de Soulseek (nomes mp3 320 kbps) ==", "   Cada canco s'etiqueta i va a _NOU tan bon punt acaba de baixar-se.", "", "   | Searching: Fisher - Losing It", "   | Downloading: Fisher - Losing It.mp3 from 'djmaster'", "   OK  Fisher - Losing It.mp3", "   | Searching: Mau P - Drugs From Amsterdam", "   OK  Mau P - Drugs From Amsterdam.mp3", "   xx  Rosalia - Despecha.mp3  (tallada a 16.2 kHz (per sota de 19): possible fake)", "== Reintentant 1 cancons tallades amb altres fonts ==", "   [1/1] Rosalía - Despechá", "   OK  Rosalía - Despechá.mp3"];
+  const resultats = {
+    tauler: tauler, llistes: { llistes, seleccionades: ["a", "b", "__liked__"] }, compara: comp,
+    baixar: { fets: comp.llistes[0].falten.slice(0, 3).map((t) => ({ ...t, path: P + "_NOU\\a.mp3" })), fallats: [comp.llistes[2].falten[1]], rebutjats: [{ nom: "Rosalia - Despecha.mp3", motiu: "tallada a 16.2 kHz (per sota de 19): possible fake", path: "x" }], gates: [{ artists: ["Mau P"], title: "Drugs From Amsterdam (VIP Edit)", gate: "https://hypeddit.com/x", per: "Mau P - Drugs From Amsterdam" }] },
+    qualitat: { arrel: P + "MUSICA", minim: 19, mirades: 3184, cancons: [["Nada", "Amore Disperato", 15.9], ["La Frontera", "El Límite", 16.4], ["Van Morrison", "Moondance", 17.1], ["Mozart La Para", "Mujeres", 18.6], ["Matthias Meyer", "Tout Va Bien", 19.6]].map(([a, t, k], i) => ({ path: P + "MUSICA\\" + a + ".mp3", nom: a + " - " + t + ".mp3", khz: k, artista: a, titol: t, br: 320, dubtosa: k < 19 })) },
+    etiquetar: { feina_id: "x", arrel: P + "_NOU", propostes: [
+      { path: "p1", nom: "Fisher - Losing It.mp3", artista: "Fisher", titol: "Losing It", canvis: { any: { actual: "2019", proposat: "2018", font: "any: Spotify (8.0 punts)" }, caratula: { actual: null, proposat: { src: C(1), w: 640, h: 640, kb: 88 }, font: "Spotify" }, brossa: { camps: ["COMM", "TRCK", "TPUB", "TXXX"] } } },
+      { path: "p2", nom: "Alok - Deep Down.mp3", artista: "Alok", titol: "Deep Down", canvis: { titol: { actual: "Alok - Deep Down", proposat: "Alok, Ella Eyre, Kenny Dope - Deep Down (feat. Never Dull)", font: "Spotify (9.2 punts)" }, caratula: { actual: { src: C(4), w: 300, h: 300, kb: 31 }, proposat: { src: C(0), w: 640, h: 640, kb: 102 }, font: "Spotify" } } }] },
+    duplicats: { arrel: P + "MUSICA", grups: [{ fitxers: [{ path: "d1", nom: "Fisher - Losing It.mp3", carpeta: "Tech House", khz: 20.1, br: 320, mb: 9.6 }, { path: "d2", nom: "Fisher - Losing It (Original Mix).mp3", carpeta: "Tech House", khz: 16.0, br: 320, mb: 14.2 }] }] },
+    candidates_remix: { cancons: [["Dua Lipa", "Levitating", "Pop", "+3", "2020"], ["The Weeknd", "Blinding Lights", "Pop", "+3", "2019"], ["Rosalía", "Malamente", "Pop", "+2", "2018"], ["Fisher", "Losing It", "Tech House", "+4", "2018", true], ["Txarango", "Tanca els ulls", "Català", "+2", "2015"]].map(([a, t, g, e, y, te]) => ({ path: P + a + t, artista: a, titol: t, genere: g, energia: e, any: y, te_remix: !!te })) },
+    diagnostic: { proves: [{ nom: "Carpeta MUSICA", ok: true, detall: P + "MUSICA" }, { nom: "sockseek", ok: true, detall: "3.1.0" }, { nom: "Spotify: connexio", ok: true, detall: "usuari_spotify (premium)" }, { nom: "Spek", ok: false, detall: "no el trobo" }] },
+    cerca_spotify: { linies: [{ linia: "Fisher - Losing It", candidats: [tr(["Fisher"], "Losing It", "2018", 247, 1), tr(["Fisher"], "Losing It - Radio Edit", "2018", 180, 2)] }] },
+    cerca_soulseek: { query: "fisher losing it", resultats: [{ usuari: "djmaster", fitxer: "Music\\Fisher\\Fisher - Losing It.mp3", nom: "Fisher - Losing It.mp3", mida: 9.8e6, bitrate: 320, durada: 247, velocitat: 2.4, lliure: true, link: "slsk://x" }, { usuari: "housefan", fitxer: "a\\Losing It (Original Mix).mp3", nom: "Losing It (Original Mix).mp3", mida: 14e6, bitrate: 320, durada: 370, velocitat: 0.6, lliure: false, link: "slsk://y" }] },
+  };
+  let n = 0; const feines = {};
+  const impl = {
+    estat_inicial: () => ini, safata: () => window.__SAFATA || [], novetats: () => ({ missatges: [], safata: (window.__SAFATA || []).length }),
+    ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
+    comenca: (tipus, params) => { const id = tipus + ++n; feines[id] = { tipus, params, t: 0 }; return { id }; },
+    feina: (id) => { const f = feines[id]; f.t++; const corrent = window.__CORRENT && f.tipus === "baixar";
+      return { id, tipus: f.tipus, titol: (f.params && f.params._titol) || f.tipus, estat: corrent ? "corrent" : "fet", fet: 3, total: 7, text: "Downloading: Mau P - Drugs From Amsterdam.mp3", log: f.t === 1 ? log : [], log_n: log.length, error: "", resultat: corrent ? null : resultats[f.tipus], segons: 154, report: "x", exclusiva: true }; },
+    reports: () => [{ nom: "2026-11-28 183012 - Baixar", path: "r1" }, { nom: "2026-11-28 181500 - Mirar que falta", path: "r2" }],
+    llegeix_report: () => "==========\nREPORT  -  Baixar  -  28/11/2026 18:30\n==========\n\nRESUM\n   Es buscaven ........... 7\n   Baixades i OK ......... 6",
+    ignorades: () => [{ clau: "k", titol: "Kerala", artistes: ["Bonobo"], quan: "20/11/2026" }],
+    estat_programada: () => ({ estat: "Ready", propera: "29/11/2026 3:30:00" }), nicotine_obert: () => false, busca_antic: () => P,
+  };
+  window.pywebview = { api: new Proxy({}, { get: (_, k) => (...a) => Promise.resolve(impl[k] ? impl[k](...a) : null) }) };
+})();

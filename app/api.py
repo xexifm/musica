@@ -1,0 +1,386 @@
+# -*- coding: utf-8 -*-
+"""
+El pont entre la finestra (HTML/JS) i el programa (Python).
+
+Cada metode public d'aquesta classe es pot cridar des de JavaScript com
+`pywebview.api.nom(...)` i torna un Promise. Tot el que triga es fa com a
+Feina (nucli/feines.py): el metode torna l'id i la finestra en va
+preguntant l'estat.
+"""
+import os
+import threading
+import time
+
+from nucli import accions, biblioteca, config, etiquetes, sistema, spotify
+from nucli.feines import GESTOR, escriu_report, llista_reports
+
+# tipus de feina -> (titol, funcio, exclusiva)
+FEINES = {
+    "llistes": ("Llegint les teves llistes", accions.llistes_disponibles, False),
+    "compara": ("Mirant que et falta", accions.compara, False),
+    "baixar": ("Baixant", accions.baixar, True),
+    "candidates_remix": ("Preparant la col.leccio", accions.candidates_remix, False),
+    "remixos": ("Buscant remixos", accions.remixos, True),
+    "qualitat": ("Comprovant la qualitat", accions.qualitat, True),
+    "qualitat_fitxers": ("Comprovant la qualitat", accions.qualitat_fitxers, True),
+    "millors": ("Buscant millors versions", accions.millors, True),
+    "substitueix": ("Substituint per les millors", accions.substitueix_millors, True),
+    "etiquetar": ("Preparant canvis d'etiquetes", accions.etiquetar_proposa, True),
+    "duplicats": ("Buscant duplicats", accions.duplicats_proposa, True),
+    "duplicats_aplica": ("Netejant duplicats", accions.duplicats_aplica, True),
+    "cerca_spotify": ("Buscant a Spotify", accions.cerca_spotify, False),
+    "cerca_soulseek": ("Buscant a Soulseek", accions.cerca_soulseek, True),
+    "baixa_resultat": ("Baixant un resultat", accions.baixa_resultat, True),
+    "mou_a_col": ("Movent a la col.leccio", accions.mou_a_col, True),
+    "tauler": ("Llegint la col.leccio", lambda f: biblioteca.estadistiques(f), False),
+    "diagnostic": ("Diagnostic", accions.diagnostic, False),
+    "desfes": ("Desfent l'ultim etiquetatge", etiquetes.desfes, True),
+}
+
+
+class Api:
+    def __init__(self):
+        self._finestra = None
+        self._safata = []
+        self._missatges = []
+        self._bloq = threading.Lock()
+
+    # pywebview no ha de veure la finestra com a part de l'API
+    def posa_finestra(self, w):
+        object.__setattr__(self, "_finestra", w)
+
+    # ------------------------------------------------------------------ inici
+    def estat_inicial(self):
+        c = config.carrega()
+        return {
+            "versio": sistema.versio(),
+            "config": config.per_a_pantalla(c),
+            "carpetes": config.carpetes(c),
+            "falta": config.falta_per_comencar(c),
+            "sockseek": config.ruta_sockseek(c),
+            "sockseek_hi_es": os.path.isfile(config.ruta_sockseek(c)),
+            "redirect": spotify.redirect_uri(c),
+            "windows": sistema.ES_WIN,
+            "feina": GESTOR.actual.estat_dict(10 ** 9) if GESTOR.actual else None,
+            "programes": {n: sistema.troba_programa(n, c) for n in ("mp3tag", "spek", "nicotine")},
+            "dades": config.carpeta_dades(),
+            "importat": c.get("importat_de", ""),
+            "backup": etiquetes.info_backup(),
+            "eines_mp3tag": self.eines_mp3tag(),
+        }
+
+    def busca_antic(self):
+        return config.busca_sistema_antic()
+
+    def importa_antic(self, base):
+        try:
+            return {"ok": True, "resum": config.importa_sistema_antic(base)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    # ---------------------------------------------------------- configuracio
+    def desa_config(self, canvis):
+        canvis = dict(canvis or {})
+        # els secrets buits vol dir "no els canviis"
+        for sec, clau in config.SECRETS:
+            if sec in canvis and isinstance(canvis[sec], dict) and not canvis[sec].get(clau):
+                canvis[sec].pop(clau, None)
+        for sec in list(canvis):
+            if isinstance(canvis[sec], dict):
+                for k in [k for k in canvis[sec] if k.endswith("_posat")]:
+                    canvis[sec].pop(k)
+        c = config.actualitza(canvis)
+        return {"config": config.per_a_pantalla(c), "carpetes": config.carpetes(c),
+                "falta": config.falta_per_comencar(c), "sockseek_hi_es": os.path.isfile(config.ruta_sockseek(c)),
+                "programes": {n: sistema.troba_programa(n, c) for n in ("mp3tag", "spek", "nicotine")},
+                "redirect": spotify.redirect_uri(c)}
+
+    def oblida_secret(self, sec, clau):
+        c = config.carrega()
+        c[sec][clau] = ""
+        config.desa(c)
+        return True
+
+    def tria_carpeta(self, actual=""):
+        import webview
+        w = self._finestra or webview.windows[0]
+        r = w.create_file_dialog(webview.FileDialog.FOLDER, directory=actual or "")
+        return (r[0] if isinstance(r, (list, tuple)) else r) if r else ""
+
+    def tria_fitxer(self, actual="", filtre="Programes (*.exe)"):
+        import webview
+        w = self._finestra or webview.windows[0]
+        d = os.path.dirname(actual) if actual else ""
+        r = w.create_file_dialog(webview.FileDialog.OPEN, directory=d, file_types=(filtre, "Tots (*.*)"))
+        return (r[0] if isinstance(r, (list, tuple)) else r) if r else ""
+
+    def spotify_desconnecta(self):
+        spotify.Spotify().desconnecta()
+        return True
+
+    # ------------------------------------------------------------------ feines
+    def comenca(self, tipus, params=None):
+        params = params or {}
+        if tipus == "etiquetar_aplica":
+            prop = GESTOR.troba(params.get("feina_id"))
+            if prop is None:
+                return {"error": "La proposta ja no hi es. Torna a preparar els canvis."}
+            f = GESTOR.comenca("etiquetar_aplica", "Aplicant etiquetes", accions.etiquetar_aplica,
+                               prop, params.get("decisions", []))
+            return {"id": f.id}
+        if tipus == "connecta_spotify":
+            f = GESTOR.comenca("connecta_spotify", "Connectant Spotify", _connecta_spotify, exclusiva=False)
+            return {"id": f.id}
+        if tipus == "baixa_sockseek":
+            from nucli.soulseek import baixa_sockseek
+            f = GESTOR.comenca("baixa_sockseek", "Baixant sockseek", baixa_sockseek, exclusiva=False)
+            return {"id": f.id}
+        if tipus not in FEINES:
+            return {"error": "Feina desconeguda: %s" % tipus}
+        titol, fn, excl = FEINES[tipus]
+        try:
+            f = GESTOR.comenca(tipus, params.pop("_titol", titol), fn, exclusiva=excl, **params)
+        except RuntimeError as e:
+            return {"error": str(e)}
+        return {"id": f.id}
+
+    def feina(self, fid, desde=0):
+        f = GESTOR.troba(fid)
+        return f.estat_dict(desde) if f else None
+
+    def feina_actual(self):
+        f = GESTOR.actual
+        return f.estat_dict(10 ** 9) if f else None
+
+    def atura(self, fid=None):
+        f = GESTOR.troba(fid) if fid else GESTOR.actual
+        if f:
+            f.aturar()
+        return True
+
+    # --------------------------------------------------------- llistes/ignorar
+    def desa_seleccio(self, ids):
+        c = config.actualitza({"llistes": {"seleccionades": list(ids or [])}})
+        return c["llistes"]["seleccionades"]
+
+    def afegeix_llista(self, enllac, nom=""):
+        pid = spotify.id_de_llista(enllac)
+        if not pid:
+            return {"error": "No reconec l'enllac. Ha de ser del tipus open.spotify.com/playlist/..."}
+        c = config.carrega()
+        manuals = [m for m in c["llistes"]["manuals"] if m["id"] != pid]
+        manuals.append({"id": pid, "nom": nom or pid})
+        sel = c["llistes"]["seleccionades"]
+        if pid not in sel:
+            sel.append(pid)
+        noms = dict(c["llistes"]["noms"])
+        noms[pid] = nom or noms.get(pid) or pid
+        config.actualitza({"llistes": {"manuals": manuals, "seleccionades": sel, "noms": noms}})
+        return {"id": pid}
+
+    def treu_llista_manual(self, pid):
+        c = config.carrega()
+        c["llistes"]["manuals"] = [m for m in c["llistes"]["manuals"] if m["id"] != pid]
+        c["llistes"]["seleccionades"] = [x for x in c["llistes"]["seleccionades"] if x != pid]
+        config.desa(c)
+        return True
+
+    def ignora(self, tracks, si=True):
+        accions.ignora(tracks or [], si)
+        return True
+
+    def ignorades(self):
+        d = accions.ignorades()
+        return [{"clau": k, **v} for k, v in sorted(d.items(), key=lambda x: x[1].get("quan", ""), reverse=True)]
+
+    def designora(self, claus):
+        d = accions.ignorades()
+        for k in claus or []:
+            d.pop(k, None)
+        config.escriu_json(config.ruta_dades("ignorades.json"), d)
+        return True
+
+    def ultima_comparacio(self):
+        return config.llegeix_json(config.ruta_dades("ultima_comparacio.json"), None)
+
+    # ------------------------------------------------------------ fitxers
+    def obre(self, path):
+        return sistema.obre(path)
+
+    def mostra(self, path):
+        return sistema.mostra_a_explorador(path)
+
+    def obre_carpeta(self, quina):
+        k = config.carpetes()
+        p = k.get(quina) or quina
+        if p and not os.path.exists(p):
+            try:
+                os.makedirs(p, exist_ok=True)
+            except Exception:
+                pass
+        return sistema.obre(p)
+
+    def obre_amb(self, programa, fitxers=None, carpeta=None):
+        if carpeta in ("musica", "nou", "remixos", "millors", "rebutjats"):
+            carpeta = config.carpetes().get(carpeta)
+        ok, msg = sistema.obre_amb(programa, fitxers or [], carpeta)
+        return {"ok": ok, "error": msg}
+
+    def obre_url(self, url):
+        import webbrowser
+        if url and url.startswith(("http://", "https://")):
+            webbrowser.open(url)
+            return True
+        return False
+
+    def caratula(self, path):
+        try:
+            return etiquetes.caratula_de(path, 240)
+        except Exception:
+            return None
+
+    def info_fitxer(self, path):
+        e = biblioteca.info(path) or {}
+        return {"artista": e.get("a"), "titol": e.get("t"), "album": e.get("al"), "genere": e.get("g"),
+                "any": e.get("y"), "br": e.get("br"), "durada": e.get("d"), "khz": e.get("khz"),
+                "caratula": self.caratula(path)}
+
+    # ------------------------------------------------------------ reports
+    def reports(self):
+        return llista_reports()
+
+    def llegeix_report(self, path):
+        d = os.path.join(config.carpeta_dades(), "reports")
+        if not os.path.normcase(os.path.abspath(path)).startswith(os.path.normcase(d)):
+            return ""
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return fh.read()
+        except Exception:
+            return ""
+
+    # ------------------------------------------------------------ Nicotine+
+    def nicotine_obert(self):
+        return sistema.nicotine_obert()
+
+    # ------------------------------------------------------------ programada
+    def programada(self, params):
+        c = config.actualitza({"programada": params})
+        p = c["programada"]
+        if p.get("activa"):
+            ok, err = sistema.programa_tasca(p.get("hora", "03:30"), p.get("dies") or config.DIES)
+        else:
+            ok, err = sistema.esborra_tasca()
+        return {"ok": ok, "error": err, "estat": sistema.estat_tasca(), "config": p}
+
+    def estat_programada(self):
+        return sistema.estat_tasca()
+
+    # ------------------------------------------------------------ programa
+    def acces_directe(self):
+        ok, err = sistema.crea_acces_directe()
+        return {"ok": ok, "error": err}
+
+    def comprova_actualitzacio(self):
+        return {"pendents": sistema.hi_ha_actualitzacio(), "versio": sistema.versio()}
+
+    def actualitza(self):
+        if GESTOR.ocupat():
+            return {"ok": False, "error": "Hi ha una feina en marxa. Espera que acabi o atura-la."}
+        if not sistema.llanca_actualitzador():
+            return {"ok": False, "error": "No trobo l'Actualitzar.bat (nomes funciona a Windows)."}
+        threading.Timer(0.8, self._tanca).start()
+        return {"ok": True}
+
+    def _tanca(self):
+        try:
+            if self._finestra:
+                self._finestra.destroy()
+        except Exception:
+            os._exit(0)
+
+    def eines_mp3tag(self):
+        """Els valors per crear les Eines a Mp3tag (Opcions > Eines)."""
+        pw, mp = sistema.pythonw(), sistema.main_py()
+        eines = [("Musica: comprovar qualitat", "qualitat"),
+                 ("Musica: buscar millor versio", "millors"),
+                 ("Musica: buscar remix", "remix"),
+                 ("Musica: enviar a la safata", "safata")]
+        return [{"nom": n, "ruta": pw, "parametre": '"%s" --eina %s "%%_path%%"' % (mp, e)} for n, e in eines]
+
+    # ------------------------------------------------------------ safata (Mp3tag)
+    def rep_missatge(self, msg):
+        """Missatges d'altres instancies (Mp3tag, acces directe, tasca programada)."""
+        acc = msg.get("accio")
+        with self._bloq:
+            if acc == "safata":
+                for p in msg.get("fitxers", []):
+                    if p and os.path.isfile(p) and not any(x["path"] == p for x in self._safata):
+                        self._safata.append({"path": p, "nom": os.path.basename(p), "eina": msg.get("eina", ""),
+                                             "quan": time.time()})
+                self._missatges.append({"tipus": "safata", "eina": msg.get("eina", ""),
+                                        "n": len(msg.get("fitxers", []))})
+            elif acc == "auto":
+                self._missatges.append({"tipus": "auto"})
+            else:
+                self._missatges.append({"tipus": "mostra"})
+        self._porta_al_davant()
+
+    def _porta_al_davant(self):
+        w = self._finestra
+        if not w:
+            return
+        try:
+            w.restore()
+            w.show()
+            w.on_top = True
+            w.on_top = False
+        except Exception:
+            pass
+
+    def novetats(self):
+        with self._bloq:
+            m, self._missatges = self._missatges, []
+            return {"missatges": m, "safata": len(self._safata)}
+
+    def safata(self):
+        with self._bloq:
+            return list(self._safata)
+
+    def treu_de_safata(self, paths):
+        with self._bloq:
+            if paths is None:
+                self._safata = []
+            else:
+                self._safata = [x for x in self._safata if x["path"] not in paths]
+            return len(self._safata)
+
+    def per_a_remix(self, paths):
+        out = []
+        for p in paths or []:
+            a, t = biblioteca.art_tit(p)
+            if a and t:
+                out.append({"path": p, "artista": a, "titol": t})
+        return out
+
+
+def _connecta_spotify(f):
+    sp = spotify.Spotify(f)
+    sp.connecta(permet_login=True, scopes_necessaris=spotify.SCOPES)
+    j = sp.jo()
+    f.say("   Connectat com a %s" % (j.get("display_name") or j.get("id")))
+    return {"nom": j.get("display_name") or j.get("id"), "compte": j.get("product", "")}
+
+
+def mode_automatic(gestor=GESTOR):
+    """La baixada programada, sense finestra."""
+    f = gestor.corre_aqui("auto", "Baixada programada", accions.automatic)
+    r = f.resultat or {}
+    if not f.report:
+        escriu_report(f, "Baixada programada", [("Estat", f.estat)], [])
+    if f.estat == "error":
+        sistema.notifica("Musica: la baixada programada ha fallat", f.error[:200])
+    elif r.get("fets") or r.get("fallats"):
+        sistema.notifica("Musica: baixada programada",
+                         "%d cancons noves a _NOU, %d no trobades." % (r.get("fets", 0), r.get("fallats", 0)))
+    return f

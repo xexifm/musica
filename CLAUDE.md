@@ -1,0 +1,77 @@
+# Notes per a Claude (mantenir entre sessions)
+
+Programa d'escriptori (Windows) per baixar musica: Spotify -> Soulseek
+(sockseek.exe) / SoundCloud -> etiquetes ID3. Python + pywebview (finestra
+HTML). Ve del sistema antic `! MUSICA.bat` + `_sistema\musica.py`, que l'usuari
+fa servir des de fa temps: la logica de comparar, filtrar per kHz, etiquetar i
+duplicats ve d'alla i ja estava afinada amb la col.leccio real. **No la
+"millorem" sense motiu.**
+
+## Com provar-ho
+
+```bash
+python3 -m pytest -q proves                     # nucli + circuit de baixada (sockseek fals)
+NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cada pantalla
+```
+
+- `proves/fals_sockseek.py` fa de sockseek: llegeix el CSV i "baixa" copiant un
+  mp3 bo o un de tallat (els titols amb `fake`). Aixi es prova el filtre de kHz,
+  el reintent i l'etiquetatge sense Soulseek.
+- `proves/ui/mock_api.js` simula `window.pywebview.api` per veure la finestra en
+  un Chromium normal. Si afegeixes un metode a `api.py` que la finestra crida
+  en obrir una pantalla, afegeix-lo tambe al mock.
+- `MUSICA_DADES` canvia la carpeta de dades (les proves la posen a un temporal).
+
+## Arquitectura
+
+| Fitxer | Que fa |
+|---|---|
+| `app/main.py` | Entrada. Instancia unica (port 47821), `--auto`, `--eina`, `--crea-acces`, icona i AppUserModelID. |
+| `app/api.py` | Metodes que crida la finestra. Taula `FEINES`: tipus -> (titol, funcio, exclusiva). |
+| `app/nucli/feines.py` | Feines en segon pla (registre, progres, aturar) i reports. Nomes UNA exclusiva alhora. |
+| `app/nucli/accions.py` | Totes les accions. Les que eren "s/n per consola" ara son PROPOSAR -> finestra -> APLICAR. |
+| `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json`. Secrets xifrats amb DPAPI. Importacio del sistema antic. |
+| `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
+| `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
+| `app/nucli/spotify.py` | Login, llistes, "m'agraden", cerca. Fallbacks per al febrer 2026 (vegeu sota). |
+| `app/nucli/soulseek.py` | sockseek: .conf temporal, lot CSV, `--print json-all`, enllac `slsk://`, millor font. |
+| `app/nucli/soundcloud.py` | Nomes descarregues obertes (`/tracks/{id}/download`). Mai streaming. |
+| `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic). |
+| `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag/Spek/Nicotine+, tasca programada, toast, .lnk, git. |
+| `app/web/` | La finestra: `index.html`, `estil.css`, `app.js` (vanilla, sense dependencies). |
+
+## Regles
+
+1. **Cap ruta fixa.** Tot el que es de l'ordinador va a la configuracio. Les
+   carpetes buides es deriven de MUSICA (`<base>\_NOU`, `<base>\_MILLORS`...).
+2. **Tot proces fill amb `sistema.popen/run`** (CREATE_NO_WINDOW): el programa
+   corre amb pythonw i, si no, cada ffmpeg/git/sockseek obre una consola.
+3. **Els `.bat` en ASCII pur i CRLF** (`.gitattributes`). Amb accents es trenquen.
+4. **Album (energia +0..+4) i Genere no els omple mai el programa**; BPM i
+   tonalitat tampoc es toquen. Es la manera de treballar de l'usuari.
+5. **La contrasenya de Soulseek no s'escriu mai en clar fora de la config
+   xifrada**: `Sockseek.__enter__` fa un .conf temporal i l'esborra.
+6. El CSS ha de tenir `[hidden] { display: none !important; }`: sense aixo el
+   modal i el reproductor (que tenen `display: grid`) no s'amaguen mai.
+
+## Coses externes que canvien
+
+- **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota
+  `item`, no `track`); les llistes que no son teves no deixen llegir les
+  cancons (403) -> es llegeix `open.spotify.com/embed/playlist/ID` (max 100).
+  L'app de desenvolupament ha de tenir un propietari amb Premium.
+- **sockseek** (fiso64): l'usuari tenia la 3.x; la 4.0 es beta. Les opcions
+  que fem servir (`-c -o -s -n -v --format --min-bitrate --banned-users
+  --print json-all`, entrada CSV i `slsk://`) existeixen a les dues. La 4.0 ja
+  no prefereix mp3 per defecte: per aixo el .conf temporal porta
+  `pref-format = mp3`. El JSON de `--print` es PascalCase (`User.Username`,
+  `File.Filename`...).
+- **pywebview 6.2.1** a Windows fa servir WinForms + WebView2 (pythonnet).
+  pythonnet pot anar per darrere de les versions noves de Python: per aixo
+  `Preparar.bat` prefereix 3.12/3.13.
+
+## Pendent / idees
+
+- No s'ha pogut provar a Windows des de la sessio on es va escriure (Linux):
+  l'accés directe amb AppUserModelID, la icona de la finestra, la tasca
+  programada i el toast estan escrits pero no executats.

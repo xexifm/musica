@@ -1,0 +1,345 @@
+# -*- coding: utf-8 -*-
+"""
+Soulseek a traves de sockseek.exe (https://github.com/fiso64/sockseek).
+
+Soulseek es la XARXA; Nicotine+ i sockseek son dos PROGRAMES per connectar-
+s'hi (com Outlook i Thunderbird per al correu). Amb el mateix usuari nomes
+n'hi pot haver un de connectat: si el Nicotine+ esta obert, un dels dos
+queda fora. Per aixo el programa et pregunta si el vol tancar abans de baixar
+(i el torna a obrir en acabar).
+
+La contrasenya no es desa mai en clar al costat del sockseek: per a cada
+execucio s'escriu un .conf temporal a la carpeta de dades i s'esborra en
+acabar.
+"""
+import csv
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+
+from . import config, sistema
+from .text import unic
+
+_SOROLL = re.compile(
+    r'unobserved task exception'
+    r'|^\s*at\s'
+    r'|^\s*--->'
+    r'|^\s*---\s*end of'
+    r'|^\s*(system|soulseek|sockseek|microsoft)\.',
+    re.I)
+
+
+def es_soroll(line):
+    return bool(_SOROLL.search(line))
+
+
+_RE_FONT = re.compile(r"(?:Downloading:[^\n]*?|succeeded) from '([^']+)'", re.I)
+
+
+def usuari_font(sortida):
+    """L'usuari de Soulseek d'on ha vingut l'ultima baixada (per bandejar-lo)."""
+    trobats = _RE_FONT.findall(sortida or "")
+    if not trobats:
+        trobats = re.findall(r"downloading:[^\n]*?:\s*([^\s\\][^\\\n]*)\\", sortida or "", re.I)
+    return trobats[-1].split("\\")[0].strip() if trobats else None
+
+
+def fitxers_mp3(carpeta):
+    out = []
+    for dp, _dn, fn in os.walk(carpeta):
+        for f in fn:
+            if f.lower().endswith(".mp3"):
+                out.append(os.path.join(dp, f))
+    return out
+
+
+def link_slsk(usuari, ruta):
+    from urllib.parse import quote
+    parts = ruta.replace("\\", "/").strip("/").split("/")
+    return "slsk://%s/%s" % (quote(usuari, safe=""), "/".join(quote(p, safe="") for p in parts))
+
+
+def parseja_resultats(text):
+    """Llegeix la sortida de '--print json-all' (sockseek 3.x i 4.x).
+       Torna [{usuari, fitxer, nom, mida, bitrate, durada, velocitat, lliure, link}]."""
+    dades = None
+    for linia in reversed((text or "").splitlines()):
+        l = linia.strip()
+        if l.startswith("[") and l.endswith("]"):
+            try:
+                dades = json.loads(l)
+                break
+            except Exception:
+                continue
+    if dades is None:
+        m = re.search(r'(\[\s*\{.*\}\s*\])', text or "", re.S)
+        if m:
+            try:
+                dades = json.loads(m.group(1))
+            except Exception:
+                dades = None
+    if not isinstance(dades, list):
+        return []
+    plans = []
+    for d in dades:
+        if not isinstance(d, dict):
+            continue
+        if isinstance(d.get("Results"), list):          # format de grups
+            plans += d["Results"]
+        else:
+            plans.append(d)
+    out = []
+    for r in plans:
+        u = r.get("User") or r.get("user") or {}
+        f = r.get("File") or r.get("file") or {}
+        nom_u = u.get("Username") or u.get("username") or ""
+        ruta = f.get("Filename") or f.get("filename") or ""
+        if not nom_u or not ruta:
+            continue
+        out.append({
+            "usuari": nom_u, "fitxer": ruta,
+            "nom": ruta.replace("\\", "/").split("/")[-1],
+            "mida": f.get("Size") or f.get("size") or 0,
+            "bitrate": f.get("Bitrate") or f.get("bitrate") or 0,
+            "durada": f.get("Length") or f.get("length") or 0,
+            "velocitat": round(float(u.get("UploadSpeed") or u.get("uploadSpeed") or 0), 2),
+            "lliure": bool(u.get("HasFreeUploadSlot") or u.get("hasFreeUploadSlot")),
+            "link": link_slsk(nom_u, ruta),
+        })
+    return out
+
+
+class Sockseek:
+    def __init__(self, feina, c=None):
+        self.feina = feina
+        self.c = c or config.carrega()
+        self.exe = config.ruta_sockseek(self.c)
+        q = self.c["qualitat"]
+        self.min_bitrate = int(q.get("kbps_minim") or 320)
+        self._conf = None
+        self._bloq = threading.Lock()
+
+    def disponible(self):
+        return os.path.isfile(self.exe)
+
+    def comprova(self):
+        if not self.disponible():
+            raise RuntimeError("No trobo el sockseek (%s). A Configuracio > Soulseek el pots baixar "
+                               "amb un clic o indicar on el tens." % self.exe)
+        s = self.c["soulseek"]
+        if not s.get("usuari") or not s.get("contrasenya"):
+            raise RuntimeError("Falten l'usuari i la contrasenya de Soulseek (Configuracio > Soulseek).")
+
+    # --- el .conf temporal ------------------------------------------------------
+    def __enter__(self):
+        self.comprova()
+        s = self.c["soulseek"]
+        d = config.ruta_dades("tmp", "x")
+        fd, path = tempfile.mkstemp(prefix="sockseek_", suffix=".conf", dir=os.path.dirname(d))
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write("# temporal: s'esborra en acabar\n")
+            fh.write("username = %s\n" % s["usuari"])
+            fh.write("password = %s\n" % s["contrasenya"])
+            if s.get("cerca_rapida", True):
+                fh.write("fast-search = true\n")
+            fh.write("pref-format = mp3\n")
+        self._conf = path
+        return self
+
+    def __exit__(self, *a):
+        if self._conf:
+            try:
+                os.remove(self._conf)
+            except Exception:
+                pass
+            self._conf = None
+
+    def _base(self):
+        extra = (self.c["soulseek"].get("opcions_extra") or "").split()
+        return self.exe, ["-c", self._conf] + extra
+
+    # --- executar -----------------------------------------------------------------
+    def corre(self, args, en_linia=None, silenci=False, timeout=None):
+        """Executa sockseek amb 'args'. Torna (codi, sortida_sencera)."""
+        exe, base = self._base()
+        cmd = [exe] + args + base
+        try:
+            p = sistema.popen(cmd, cwd=os.path.dirname(self.exe) or None, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                              text=True, encoding="utf-8", errors="replace", bufsize=1)
+        except Exception as e:
+            if self.feina:
+                self.feina.say("   !! no he pogut engegar el sockseek: %s" % e)
+            return 1, str(e)
+        if self.feina:
+            self.feina.registra_proces(p)
+        linies = []
+        temporitzador = None
+        if timeout:
+            temporitzador = threading.Timer(timeout, lambda: p.kill())
+            temporitzador.start()
+        try:
+            for line in p.stdout:
+                line = line.rstrip()
+                linies.append(line)
+                if line and not es_soroll(line):
+                    if en_linia:
+                        en_linia(line)
+                    elif self.feina and not silenci:
+                        self.feina.say("   | " + line)
+        finally:
+            p.wait()
+            if temporitzador:
+                temporitzador.cancel()
+            if self.feina:
+                self.feina.oblida_proces(p)
+        return p.returncode, "\n".join(linies)
+
+    def args_qualitat(self, minim=None):
+        return ["--format", "mp3", "--min-bitrate", str(minim or self.min_bitrate)]
+
+    def baixa_llista(self, tracks, outdir, en_linia=None):
+        """Baixa una tanda de cancons (CSV). Torna (codi, sortida)."""
+        os.makedirs(outdir, exist_ok=True)
+        fd, tmpcsv = tempfile.mkstemp(suffix=".csv", prefix="musica_", dir=os.path.dirname(self._conf))
+        os.close(fd)
+        with open(tmpcsv, "w", newline="", encoding="utf-8-sig") as fh:
+            w = csv.writer(fh)
+            w.writerow(["Artist", "Title", "Album", "Length"])
+            for t in tracks:
+                w.writerow([", ".join(t["artists"]), t["title"], "", t.get("dur") or ""])
+        try:
+            return self.corre([tmpcsv, "-o", outdir] + self.args_qualitat(), en_linia=en_linia)
+        finally:
+            try:
+                os.remove(tmpcsv)
+            except Exception:
+                pass
+
+    def cerca(self, query, tots_formats=False):
+        """Resultats d'una cerca (sense baixar res)."""
+        args = [query, "-s", "--print", "json-all", "--no-progress"]
+        if not tots_formats:
+            args += self.args_qualitat()
+        _codi, sortida = self.corre(args, silenci=True, timeout=180)
+        return parseja_resultats(sortida)
+
+    def baixa_link(self, link, outdir):
+        """Baixa un fitxer concret (un resultat triat a ma). Torna el path o None."""
+        tmp = tempfile.mkdtemp(prefix="ss_", dir=outdir)
+        try:
+            self.corre([link, "-o", tmp])
+            trobats = [f for f in _tots_audio(tmp)]
+            if not trobats:
+                return None
+            f = trobats[0]
+            desti = unic(os.path.join(outdir, os.path.basename(f)))
+            shutil.move(f, desti)
+            return desti
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def baixa_cerca(self, query, outdir, banned=None, minim=None):
+        """Baixa el primer resultat bo d'una cerca en mode canco.
+           Torna (path_o_None, sortida)."""
+        tmp = tempfile.mkdtemp(prefix="ss_", dir=outdir)
+        args = [query, "-o", tmp, "-s", "-n", "1", "-v"] + self.args_qualitat(minim)
+        if banned:
+            args += ["--banned-users", ",".join(banned)]
+        try:
+            _c, sortida = self.corre(args, silenci=True, timeout=420)
+            trobats = fitxers_mp3(tmp)
+            if not trobats:
+                return None, sortida
+            f = max(trobats, key=lambda x: os.path.getsize(x))
+            desti = unic(os.path.join(outdir, os.path.basename(f)))
+            shutil.move(f, desti)
+            return desti, sortida
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def baixa_millor_font(self, query, outdir, min_khz, intents, espectre=None):
+        """Prova fins a 'intents' fonts: si la que ve surt tallada (< min_khz),
+           bandeja aquell usuari i en prova una altra. (path, tall) o (None, millor_tall)."""
+        banned, millor_tall = [], -1.0
+        for _k in range(intents + 1):
+            if self.feina:
+                self.feina.comprova()
+            f, sortida = self.baixa_cerca(query, outdir, banned)
+            if not f:
+                break
+            t = espectre.talla_khz(f) if espectre is not None else None
+            if t is None or t >= min_khz:
+                return f, t
+            millor_tall = max(millor_tall, t)
+            try:
+                os.remove(f)
+            except Exception:
+                pass
+            u = usuari_font(sortida)
+            if not u or u in banned:
+                break
+            banned.append(u)
+        return None, (millor_tall if millor_tall >= 0 else None)
+
+
+def _tots_audio(carpeta):
+    from .text import EXT_AUDIO
+    out = []
+    for dp, _dn, fn in os.walk(carpeta):
+        for f in fn:
+            if f.lower().endswith(EXT_AUDIO):
+                out.append(os.path.join(dp, f))
+    return out
+
+
+# ---------------------------------------------------------------------------
+#  Baixar el sockseek de GitHub (un clic a la configuracio)
+# ---------------------------------------------------------------------------
+def baixa_sockseek(feina):
+    import io
+    import urllib.request
+    import zipfile
+    feina.say("   Mirant l'ultima versio de sockseek a GitHub...")
+    req = urllib.request.Request("https://api.github.com/repos/fiso64/sockseek/releases?per_page=10",
+                                 headers={"User-Agent": "musica-app", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        rels = json.load(r)
+    plataforma = "win-x64" if os.name == "nt" else "linux-x64"
+    triat = None
+    for rel in rels:                  # la primera estable; si no n'hi ha, la mes nova
+        for a in rel.get("assets", []):
+            if plataforma in a.get("name", "") and a["name"].endswith(".zip"):
+                if not rel.get("prerelease"):
+                    triat = (rel, a)
+                    break
+                triat = triat or (rel, a)
+        if triat and not triat[0].get("prerelease"):
+            break
+    if not triat:
+        raise RuntimeError("No trobo cap fitxer %s a les versions de sockseek." % plataforma)
+    rel, a = triat
+    feina.say("   Baixant %s (%s)..." % (a["name"], rel.get("tag_name")))
+    req = urllib.request.Request(a["browser_download_url"], headers={"User-Agent": "musica-app"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        dades = r.read()
+    desti = os.path.join(config.carpeta_dades(), "eines")
+    os.makedirs(desti, exist_ok=True)
+    nom_exe = "sockseek.exe" if os.name == "nt" else "sockseek"
+    with zipfile.ZipFile(io.BytesIO(dades)) as z:
+        for n in z.namelist():
+            if os.path.basename(n).lower() == nom_exe:
+                with z.open(n) as src, open(os.path.join(desti, nom_exe), "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+                break
+        else:
+            raise RuntimeError("El zip no porta %s." % nom_exe)
+    if os.name != "nt":
+        os.chmod(os.path.join(desti, nom_exe), 0o755)
+    config.actualitza({"soulseek": {"sockseek": ""}})
+    feina.say("   Fet: %s" % os.path.join(desti, nom_exe))
+    return {"ruta": os.path.join(desti, nom_exe), "versio": rel.get("tag_name")}

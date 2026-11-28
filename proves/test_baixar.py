@@ -1,0 +1,75 @@
+# -*- coding: utf-8 -*-
+"""El circuit sencer de baixada amb un sockseek fals."""
+import os
+import sys
+
+import pytest
+
+from nucli import accions, config, dades
+from nucli.feines import Feina
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+
+
+@pytest.fixture
+def entorn(tmp_path, monkeypatch, mp3_bo, mp3_tallat):
+    if os.name == "nt":
+        pytest.skip("el sockseek fals es un script (nomes Linux/Mac)")
+    base = tmp_path / "BASE"
+    (base / "MUSICA").mkdir(parents=True)
+    exe = str(tmp_path / "sockseek")
+    with open(exe, "w") as fh:
+        fh.write("#!/bin/sh\nexec %s %s \"$@\"\n" % (sys.executable, os.path.join(AQUI, "fals_sockseek.py")))
+    os.chmod(exe, 0o755)
+    monkeypatch.setenv("FALS_BO", mp3_bo)
+    monkeypatch.setenv("FALS_TALLAT", mp3_tallat)
+    config.actualitza({"carpetes": {"musica": str(base / "MUSICA")},
+                       "soulseek": {"usuari": "jo", "contrasenya": "secret", "sockseek": exe},
+                       "fonts": {"soundcloud": False}})
+    # sense Internet: l'any i la caratula "es troben" sols
+    monkeypatch.setattr(dades, "busca_dades", lambda *a, **k: ("2020", None, "prova"))
+    return base
+
+
+def test_baixar_filtra_reintenta_i_etiqueta(entorn):
+    from mutagen import File as MFile
+    tracks = [{"title": "Losing It", "artists": ["Fisher"], "dur": 8, "llista": "DJ"},
+              {"title": "Cancó fake", "artists": ["Pep"], "dur": 8, "llista": "DJ"},
+              {"title": "Una notrobada", "artists": ["Ningu"], "dur": 8, "llista": "DJ"}]
+    f = Feina("baixar", "prova")
+    r = accions.baixar(f, tracks, {"soundcloud": False})
+    noms = sorted(os.path.basename(t["path"]) for t in r["fets"])
+    assert noms == ["Fisher - Losing It.mp3", "Pep - Cancó fake.mp3"], "\n".join(f.log)
+    assert [t["title"] for t in r["fallats"]] == ["Una notrobada"]
+    assert any("tallada" in x["motiu"] for x in r["rebutjats"])
+    nou = entorn / "_NOU"
+    a = MFile(str(nou / "Fisher - Losing It.mp3"), easy=True)
+    assert a["artist"] == ["Fisher"] and a["title"] == ["Losing It"] and a["date"] == ["2020"]
+    assert not (nou / "_tmp").exists()
+    assert (entorn / "_NOU" / "_rebutjats").is_dir()
+    assert f.report and os.path.isfile(f.report)
+    # el .conf temporal amb la contrasenya s'ha esborrat
+    assert not [x for x in os.listdir(config.ruta_dades("tmp", "x").rsplit(os.sep, 1)[0]) if x.endswith(".conf")]
+
+
+def test_cerca_i_baixa_resultat(entorn):
+    f = Feina("cerca", "prova")
+    r = accions.cerca_soulseek(f, "fisher losing")
+    assert r["resultats"][0]["usuari"] == "pep"
+
+
+def test_compara_amb_llistes(entorn, monkeypatch):
+    from nucli import spotify, etiquetes
+    import shutil
+    p = str(entorn / "MUSICA" / "x.mp3")
+    shutil.copy(os.environ["FALS_BO"], p)
+    etiquetes.escriu_nova(p, "Fisher", "Losing It", "2018", None)
+    llista = [{"title": "Losing It - Radio Edit", "artists": ["Fisher"], "dur": 1},
+              {"title": "Nova", "artists": ["Algu"], "dur": 1}]
+    monkeypatch.setattr(spotify.Spotify, "cancons_llista", lambda self, pid: (list(map(dict, llista)), ""))
+    accions.ignora([{"title": "Ignorada", "artists": ["X"]}])
+    llista.append({"title": "Ignorada", "artists": ["X"], "dur": 1})
+    r = accions.compara(Feina("compara", "prova"), ["id1"])
+    l = r["llistes"][0]
+    assert l["tens"] == 1 and r["total_falten"] == 1
+    assert [t["title"] for t in l["falten"] if not t["ignorada"]] == ["Nova"]

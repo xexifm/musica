@@ -1,0 +1,53 @@
+// Captures de la finestra amb una API simulada (sense Python ni Windows).
+//     node proves/ui/captures.js [carpeta_sortida]
+// Serveix app/web, hi injecta mock_api.js i fa una captura de cada pantalla.
+// Si hi ha errors de JavaScript, els escriu i acaba amb codi 1.
+const { chromium } = require("playwright");
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const WEB = path.join(__dirname, "..", "..", "app", "web");
+const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
+const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "qualitat", "etiquetes", "duplicats", "safata", "reports", "config"];
+const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+
+(async () => {
+  fs.mkdirSync(SORTIDA, { recursive: true });
+  const srv = http.createServer((req, res) => {
+    const f = path.join(WEB, decodeURIComponent(req.url.split("?")[0]));
+    if (!f.startsWith(WEB) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "Content-Type": TIPUS[path.extname(f)] || "application/octet-stream" });
+    res.end(fs.readFileSync(f));
+  }).listen(0);
+  const url = `http://127.0.0.1:${srv.address().port}/index.html`;
+  const mock = fs.readFileSync(path.join(__dirname, "mock_api.js"), "utf8");
+  const errors = [];
+  const b = await chromium.launch();
+  const pg = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
+  pg.on("pageerror", (e) => errors.push(String(e)));
+  pg.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await pg.addInitScript(mock);
+  await pg.goto(url);
+  await pg.waitForTimeout(1200);
+  const espera = (ms) => pg.waitForTimeout(ms);
+  for (const v of VISTES) {
+    await pg.evaluate((v) => mostra(v), v);
+    await espera(900);
+    if (v === "llistes") { await pg.click("#b-compara"); await espera(1200); }
+    if (v === "cerca") { await pg.fill("#c-text", "Fisher - Losing It"); await pg.click("#c-busca"); await espera(900); await pg.fill("#s-q", "fisher losing it"); await pg.click("#s-busca"); await espera(900); }
+    if (["qualitat", "etiquetes", "duplicats"].includes(v)) {
+      await pg.click({ qualitat: "#q-comprova", etiquetes: "#e-proposa", duplicats: "#d-busca" }[v]); await espera(1200);
+      await pg.evaluate((v) => mostra(v), v); await espera(500);
+    }
+    if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
+    await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
+  }
+  await pg.evaluate(() => { window.__CORRENT = true; mostra("inici"); feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" }); });
+  await espera(1500);
+  await pg.screenshot({ path: path.join(SORTIDA, "dock.png") });
+  await b.close();
+  srv.close();
+  if (errors.length) { console.log("ERRORS JS:\n" + errors.join("\n")); process.exit(1); }
+  console.log("Captures a", SORTIDA);
+})();
