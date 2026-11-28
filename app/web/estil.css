@@ -412,3 +412,26 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .xifra-festa b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
 .xifra-festa small { color: var(--suau); }
 .xifra-festa.ok b { color: var(--ok); } .xifra-festa.err b { color: var(--err); } .xifra-festa.lila b { color: #cdbdff; }
+
+/* espectre: la imatge nomes porta les dades; eixos, linies i cursor son HTML (nitids a qualsevol mida) */
+.modal-caixa.espectre { width: min(1500px, 96vw); }
+.esp-marc { display: grid; grid-template-columns: 58px 1fr; grid-template-rows: auto 26px; }
+.esp-y { position: relative; }
+.esp-y span, .esp-x span { position: absolute; font-size: 12px; color: var(--suau); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.esp-y span { right: 8px; transform: translateY(-50%); }
+.esp-x { position: relative; }
+.esp-x span { top: 6px; transform: translateX(-50%); }
+.esp-x span:first-child { transform: none; } .esp-x span:last-child { transform: translateX(-100%); }
+.esp-zona { position: relative; height: clamp(320px, 62vh, 760px); border-radius: 8px; overflow: hidden; cursor: crosshair; background: #000; }
+.esp-zona .espectre-img { width: 100%; height: 100%; display: block; object-fit: fill; border-radius: 0; user-select: none; }
+.esp-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid rgba(255, 255, 255, .09); pointer-events: none; }
+.esp-linia { position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+.esp-linia span { position: absolute; right: 8px; transform: translateY(-110%); font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: rgba(14, 11, 22, .8); }
+.esp-linia.minim { border-top: 2px dashed var(--cia); } .esp-linia.minim span { color: var(--cia); left: 8px; right: auto; }
+.esp-linia.tall { border-top: 2px solid var(--ok); } .esp-linia.tall span { color: var(--ok); }
+.esp-linia.tall.dolenta { border-top-color: var(--err); } .esp-linia.tall.dolenta span { color: var(--err); }
+.esp-creu { position: absolute; inset: 0; pointer-events: none; }
+.esp-creu .h { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px solid rgba(255, 255, 255, .55); }
+.esp-creu .v { position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px solid rgba(255, 255, 255, .55); }
+.esp-creu b { position: absolute; left: var(--x); top: var(--y); transform: translate(10px, -130%); background: rgba(14, 11, 22, .92); border: 1px solid var(--vora2); padding: 3px 9px; border-radius: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.esp-creu b.esquerra { transform: translate(calc(-100% - 10px), -130%); }

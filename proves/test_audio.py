@@ -74,8 +74,16 @@ def test_estadistiques(tmp_path, mp3_bo):
 
 
 def test_espectrograma(mp3_tallat):
-    img, tall = espectre.espectrograma(mp3_tallat, min_khz=19)
-    assert img[:2] == b"\xff\xd8" and tall < 17
+    import io
+    from PIL import Image
+    img, tall, durada = espectre.espectrograma(mp3_tallat, min_khz=19)
+    assert img[:2] == b"\xff\xd8" and tall < 17 and 7 < durada < 9
+    im = Image.open(io.BytesIO(img))
+    assert im.size == (1600, 1024)
+    # per sobre del tall (fila de 18 kHz) ha de ser fosc; per sota (5 kHz), clar
+    fila = lambda khz: int((1 - khz / 22.05) * 1024)   # noqa: E731
+    clar = lambda y: sum(im.getpixel((800, y)))           # noqa: E731
+    assert clar(fila(18)) < 150 < clar(fila(5))
 
 
 def test_reproductor_serveix_amb_rang(mp3_bo):

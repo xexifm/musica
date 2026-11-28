@@ -202,62 +202,53 @@ def _paleta():
     return lut
 
 
-def espectrograma(path, amplada=1100, alcada=440, min_khz=None):
-    """JPEG (bytes) de l'espectrograma sencer, amb l'eix de kHz i la linia del tall.
-       Torna (png, tall_khz) o (None, None) si no es pot."""
+def espectrograma(path, amplada=1600, alcada=1024, min_khz=None):
+    """L'espectrograma sencer com a imatge JPEG, NOMES les dades (els eixos, les
+       etiquetes i les linies del tall els dibuixa la finestra, perque surtin
+       nitides a qualsevol mida de pantalla).
+
+       - Cada columna es la MITJANA de tot el tros de canco que li toca (no una
+         sola mostra): surt net, sense gra.
+       - FFT de 4096 punts (2049 frequencies) -> 'alcada' files agafant el maxim
+         de cada grup, perque un tall estret no desaparegui en reduir.
+       - JPEG sense subsampling de color (4:4:4): les vores de colors queden netes.
+
+       Torna (jpeg, tall_khz, durada_segons) o (None, None, 0)."""
     import io
     np = _numpy()
     exe = ffmpeg_exe()
     if np is None or not exe:
-        return None, None
-    from PIL import Image, ImageDraw
+        return None, None, 0
+    from PIL import Image
     kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
     try:
         p = subprocess.run([exe, "-v", "error", "-t", "900", "-i", path, "-ac", "1", "-ar", "44100",
                             "-f", "f32le", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                            timeout=180, **kw)
     except Exception:
-        return None, None
+        return None, None, 0
     data = np.frombuffer(p.stdout or b"", dtype=np.float32)
-    N = 2048
-    if data.size < N * 4:
-        return None, None
-    marge_e, marge_b, marge_d, marge_s = 52, 26, 12, 10
-    w, h = amplada - marge_e - marge_d, alcada - marge_b - marge_s
-    inicis = np.linspace(0, data.size - N, w).astype(np.int64)
-    win = np.hanning(N)
-    cols = np.empty((N // 2 + 1, w), dtype=np.float64)
-    for i, s in enumerate(inicis):
-        sp = np.fft.rfft(data[s:s + N].astype(np.float64) * win)
-        cols[:, i] = sp.real ** 2 + sp.imag ** 2
-    db = 10 * np.log10(cols + 1e-14)
-    top = np.percentile(db, 99.7)
-    norm = np.clip((db - (top - 110)) / 110, 0, 1)
-    img = _paleta()[(norm * 255).astype(np.uint8)][::-1]          # aguts a dalt
-    espec = Image.fromarray(img, "RGB").resize((w, h), Image.BILINEAR)
-    lienzo = Image.new("RGB", (amplada, alcada), (14, 11, 22))
-    lienzo.paste(espec, (marge_e, marge_s))
-    d = ImageDraw.Draw(lienzo)
-    nyq = 22.05
-    y_de = lambda khz: marge_s + int((1 - khz / nyq) * h)   # noqa: E731
-    for khz in (2, 5, 8, 11, 14, 16, 18, 20, 22):
-        y = y_de(khz)
-        d.line([(marge_e - 5, y), (marge_e, y)], fill=(170, 160, 190))
-        d.text((6, y - 6), "%d kHz" % khz, fill=(170, 160, 190))
+    N = 4096
+    if data.size < N * 8:
+        return None, None, 0
     durada = data.size / 44100.0
-    for i in range(0, 6):
-        x = marge_e + int(i * (w - 1) / 5)
-        t = durada * i / 5
-        d.text((x - 12, alcada - marge_b + 8), "%d:%02d" % (t // 60, t % 60), fill=(170, 160, 190))
-    tall = talla_khz(path)
-    if min_khz:
-        y = y_de(min_khz)
-        for x in range(marge_e, marge_e + w, 12):
-            d.line([(x, y), (x + 6, y)], fill=(94, 231, 255), width=1)
-    if tall:
-        y = y_de(tall)
-        d.line([(marge_e, y), (marge_e + w, y)], fill=(74, 222, 128) if not min_khz or tall >= min_khz
-               else (251, 113, 133), width=2)
+    win = np.hanning(N).astype(np.float32)
+    limits = np.linspace(0, data.size - N, amplada + 1).astype(np.int64)
+    cols = np.empty((N // 2 + 1, amplada), dtype=np.float32)
+    for i in range(amplada):
+        ini, fi = limits[i], max(limits[i + 1], limits[i] + 1)
+        hop = max(N // 2, (fi - ini) // 6)          # com a molt ~6 finestres per columna (rapid)
+        starts = np.arange(ini, max(fi, ini + 1), hop)[:8]
+        trams = np.stack([data[s:s + N] for s in starts]) * win
+        pot = np.abs(np.fft.rfft(trams, axis=1)) ** 2
+        cols[:, i] = pot.mean(axis=0)
+    files = cols[:N // 2]                              # 2048 frequencies (0 - 22 kHz)
+    grup = max(1, files.shape[0] // alcada)
+    files = files[:grup * (files.shape[0] // grup)].reshape(-1, grup, amplada).max(axis=1)
+    db = 10 * np.log10(files + 1e-14)
+    top = float(np.percentile(db, 99.8))
+    norm = np.clip((db - (top - 120.0)) / 120.0, 0, 1)
+    img = _paleta()[(norm * 255).astype(np.uint8)][::-1]          # aguts a dalt
     out = io.BytesIO()
-    lienzo.save(out, "JPEG", quality=88)
-    return out.getvalue(), tall
+    Image.fromarray(np.ascontiguousarray(img), "RGB").save(out, "JPEG", quality=92, subsampling=0)
+    return out.getvalue(), talla_khz(path), durada

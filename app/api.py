@@ -246,14 +246,16 @@ class Api:
     def espectre(self, path):
         import base64
         minim = config.carrega()["qualitat"]["khz_minim"]
-        img, tall = espectre.espectrograma(path, min_khz=minim)
+        img, tall, durada = espectre.espectrograma(path, min_khz=minim)
         if not img:
             return {"error": "No he pogut llegir aquest fitxer (cal ffmpeg i numpy)."}
         if tall is not None:
             biblioteca.desa_khz(path, tall)
         a, t = biblioteca.art_tit(path)
+        e = biblioteca.info(path) or {}
         return {"src": "data:image/jpeg;base64," + base64.b64encode(img).decode("ascii"), "khz": tall,
-                "minim": minim, "artista": a, "titol": t, "nom": os.path.basename(path)}
+                "minim": minim, "durada": durada, "nyquist": 22.05, "br": e.get("br", 0),
+                "artista": a, "titol": t, "nom": os.path.basename(path)}
 
     def _avis_fi(self, f):
         """Notificacio de Windows quan acaba una feina llarga i no mires el programa."""

@@ -46,10 +46,10 @@ function toast(text, tipus = "", enClicar = null) {
   $("#toasts").appendChild(d);
   setTimeout(() => d.remove(), tipus === "err" || enClicar ? 9000 : 4500);
 }
-function modal(html, { tanca = true, ample = false } = {}) {
+function modal(html, { tanca = true, ample = false, classe = "" } = {}) {
   const c = $("#modal-caixa");
   c.innerHTML = html;
-  c.classList.toggle("ample", ample);
+  c.className = "modal-caixa" + (ample ? " ample" : "") + (classe ? " " + classe : "");
   $("#modal").hidden = false;
   $("#modal").onclick = tanca ? (e) => { if (e.target.id === "modal") tancaModal(); } : null;
   return c;
@@ -191,17 +191,43 @@ function lligaReproductor() {
 
 async function mostraEspectre(path) {
   const m = modal(`<div class="fila mb"><h2 style="margin:0">Espectre</h2><span class="espai"></span><button class="ico" onclick="tancaModal()">${ico("x")}</button></div>
-    <div class="buit-gran"><div class="vinil gira"><span></span></div>Descodificant la cançó...</div>`, { ample: true });
+    <div class="buit-gran"><div class="vinil gira"><span></span></div>Analitzant la cançó sencera...</div>`, { ample: true, classe: "espectre" });
   const r = await api().espectre(path);
   if (!$("#modal-caixa") || $("#modal").hidden) return;
   if (r.error) { m.innerHTML = `<h2>Espectre</h2><p class="suau">${h(r.error)}</p><div class="fila dreta"><button class="btn" onclick="tancaModal()">Tancar</button></div>`; return; }
+  const ny = r.nyquist || 22.05, dur = r.durada || 0;
+  const y = (khz) => (1 - khz / ny) * 100;                     // % des de dalt
   const dolenta = r.khz != null && r.khz < r.minim;
-  m.innerHTML = `<div class="fila mb"><div><h2 style="margin:0">${h(r.titol || r.nom)}</h2><div class="suau">${h(r.artista || "")}</div></div><span class="espai"></span>
+  const kticks = [2, 5, 8, 11, 14, 16, 18, 20, 22];
+  const tticks = [0, 1, 2, 3, 4, 5].map((i) => (dur * i) / 5);
+  m.innerHTML = `<div class="fila mb"><div><h2 style="margin:0">${h(r.titol || r.nom)}</h2><div class="suau">${h(r.artista || "")}${r.br ? ` · ${r.br} kbps` : ""} · ${mmss(dur)}</div></div><span class="espai"></span>
       ${r.khz != null ? `<span class="etiqueta ${dolenta ? "err" : "ok"}" style="font-size:14px;padding:4px 12px">Tall a ${r.khz.toFixed(1)} kHz</span>` : ""}
       <button class="btn" data-play-ext='${q(path)}'>${ico("play")}Escoltar</button><button class="ico" onclick="tancaModal()">${ico("x")}</button></div>
-    <img class="espectre-img" src="${r.src}" alt="espectrograma">
-    <p class="suau petit mt">${dolenta ? `<b style="color:var(--err)">Sospitosa:</b> per sobre de ${r.khz.toFixed(1)} kHz no hi ha res. Un mp3 de 320 de debò arriba a ~20 kHz; aquesta segurament ve d'un mp3 pitjor recodificat.` : "La línia verda és on s'acaba el so; la blava discontínua, el mínim que demanes (" + r.minim + " kHz). Si hi ha so fins a dalt de tot, és bona."}</p>`;
+    <div class="esp-marc">
+      <div class="esp-y">${kticks.map((k) => `<span style="top:${y(k)}%">${k} kHz</span>`).join("")}</div>
+      <div class="esp-zona" id="esp-zona">
+        <img class="espectre-img" src="${r.src}" alt="espectrograma" draggable="false">
+        ${kticks.map((k) => `<i class="esp-guia" style="top:${y(k)}%"></i>`).join("")}
+        <div class="esp-linia minim" style="top:${y(r.minim)}%"><span>mínim ${r.minim} kHz</span></div>
+        ${r.khz != null ? `<div class="esp-linia tall ${dolenta ? "dolenta" : ""}" style="top:${y(r.khz)}%"><span>tall ${r.khz.toFixed(1)} kHz</span></div>` : ""}
+        <div class="esp-creu" id="esp-creu" hidden><i class="h"></i><i class="v"></i><b id="esp-info"></b></div>
+      </div>
+      <div></div>
+      <div class="esp-x">${tticks.map((t, i) => `<span style="left:${i * 20}%">${mmss(t)}</span>`).join("")}</div>
+    </div>
+    <p class="suau petit mt">${dolenta ? `<b style="color:var(--err)">Sospitosa:</b> per sobre de ${r.khz.toFixed(1)} kHz no hi ha res. Un mp3 de 320 de debò arriba a ~20 kHz; aquesta segurament ve d'un mp3 pitjor recodificat.` : "La línia verda és on s'acaba el so; la blava discontínua, el mínim que demanes. Si el so arriba fins a dalt de tot, és bona."} Passa el ratolí per sobre per llegir la freqüència i el moment.</p>`;
   $("[data-play-ext]", m).onclick = () => reprodueix(path);
+  const zona = $("#esp-zona", m), creu = $("#esp-creu", m), info = $("#esp-info", m);
+  zona.onmousemove = (ev) => {
+    const rc = zona.getBoundingClientRect();
+    const fx = Math.min(1, Math.max(0, (ev.clientX - rc.left) / rc.width)), fy = Math.min(1, Math.max(0, (ev.clientY - rc.top) / rc.height));
+    creu.hidden = false;
+    creu.style.setProperty("--x", fx * 100 + "%");
+    creu.style.setProperty("--y", fy * 100 + "%");
+    info.textContent = `${((1 - fy) * ny).toFixed(1)} kHz · ${mmss(fx * dur)}`;
+    info.classList.toggle("esquerra", fx > 0.8);
+  };
+  zona.onmouseleave = () => (creu.hidden = true);
 }
 
 /* ------------------------------------------------------------------ peces comunes */

@@ -39,7 +39,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/spotify.py` | Login, llistes, "m'agraden", cerca. Fallbacks per al febrer 2026 (vegeu sota). |
 | `app/nucli/soulseek.py` | sockseek: .conf temporal, lot CSV, `--print json-all`, enllac `slsk://`, millor font. |
 | `app/nucli/soundcloud.py` | Nomes descarregues obertes (`/tracks/{id}/download`). Mai streaming. |
-| `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma JPEG (substitueix l'Spek). |
+| `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma (substitueix l'Spek): JPEG 1600x1024 NOMES amb les dades (mitjana per columna, FFT 4096, 4:4:4); els eixos, les linies del tall i el cursor els dibuixa la finestra (`mostraEspectre` a `base.js`) perque surtin nitids. |
 | `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
 | `app/web/` | La finestra: `index.html`, `estil.css` i `js/` (vanilla, sense dependencies, un fitxer per pantalla; `base.js` primer i `arrencada.js` l'ultim, comparteixen l'ambit global). |
 

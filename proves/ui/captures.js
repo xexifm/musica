@@ -27,6 +27,8 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   const pg = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
   pg.on("pageerror", (e) => errors.push(String(e)));
   pg.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // ESPECTRE_JPG=fitxer.jpg: un espectrograma de debo per veure la finestra de l'espectre
+  if (process.env.ESPECTRE_JPG) await pg.addInitScript(`window.__ESPECTRE = "data:image/jpeg;base64,${fs.readFileSync(process.env.ESPECTRE_JPG).toString("base64")}";`);
   await pg.addInitScript(mock);
   await pg.goto(url);
   await pg.waitForTimeout(1200);
@@ -60,6 +62,8 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.screenshot({ path: path.join(SORTIDA, "reorganitzar.png") });
   await pg.evaluate(() => { tancaModal(); mostraEspectre("x"); });
   await espera(800);
+  await pg.mouse.move(900, 330);
+  await espera(200);
   await pg.screenshot({ path: path.join(SORTIDA, "espectre.png") });
   // reproductor + feina en marxa
   await pg.evaluate(() => { tancaModal(); window.__CORRENT = true; mostra("moure"); feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" }); reprodueix("x"); });
