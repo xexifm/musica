@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Etiquetes, biblioteca i espectre amb mp3 de debo (fets amb ffmpeg)."""
+import os
 import shutil
 
 from nucli import biblioteca, config, espectre, etiquetes
@@ -13,14 +14,14 @@ def test_espectre_distingeix_fakes(mp3_bo, mp3_tallat):
 
 
 def test_etiquetes_noves_i_biblioteca(tmp_path, mp3_bo):
-    col = tmp_path / "BASE" / "MUSICA"
-    col.mkdir(parents=True)
-    p = str(col / "x.mp3")
+    config.actualitza({"carpetes": {"base": str(tmp_path / "BASE")}})
+    col = config.carpetes()["coleccio"]
+    os.makedirs(col)
+    p = os.path.join(col, "x.mp3")
     shutil.copy(mp3_bo, p)
     etiquetes.escriu_nova(p, "Fisher", "Losing It", "2018", None)
-    config.actualitza({"carpetes": {"musica": str(col)}})
     e = biblioteca.info(p)
-    assert (e["a"], e["t"], e["y"], e["al"], e["g"]) == ("Fisher", "Losing It", "2018", "", "")
+    assert (e["a"], e["t"], e["y"], e["al"], e["g"], e["c"]) == ("Fisher", "Losing It", "2018", "", "", False)
     assert e["br"] >= 300
     idx = biblioteca.index_actual()
     assert idx.te(["FISHER"], "Losing It (Radio Edit)")
@@ -53,12 +54,12 @@ def test_aplicar_i_desfer(tmp_path, mp3_bo):
 
 def test_estadistiques(tmp_path, mp3_bo):
     from mutagen.id3 import ID3, TALB, TCON
-    base = tmp_path / "BASE"
-    for carpeta, nom, en, gen in (("MUSICA", "a.mp3", "+2", "Pop"), ("_NOU", "b.mp3", "", ""),
-                                  ("_NOU", "c.mp3", "+4", "Techno")):
-        d = base / carpeta
-        d.mkdir(parents=True, exist_ok=True)
-        p = str(d / nom)
+    config.actualitza({"carpetes": {"base": str(tmp_path / "BASE")}})
+    k = config.carpetes()
+    for carpeta, nom, en, gen in (("coleccio", "a.mp3", "+2", "Pop"), ("noves", "b.mp3", "", ""),
+                                  ("noves", "c.mp3", "+4", "Techno")):
+        os.makedirs(k[carpeta], exist_ok=True)
+        p = os.path.join(k[carpeta], nom)
         shutil.copy(mp3_bo, p)
         etiquetes.escriu_nova(p, "Art", nom, "2001", None)
         if en:
@@ -66,8 +67,30 @@ def test_estadistiques(tmp_path, mp3_bo):
             t.add(TALB(encoding=3, text=en))
             t.add(TCON(encoding=3, text=gen))
             t.save(p)
-    config.actualitza({"carpetes": {"musica": str(base / "MUSICA")}})
     s = biblioteca.estadistiques()
     assert s["col"]["total"] == 1 and s["nou"]["total"] == 2
     assert s["n_pendents"] == 1 and s["n_llestes"] == 1
     assert dict(s["col"]["energies"])["+2"] == 1
+
+
+def test_espectrograma(mp3_tallat):
+    img, tall = espectre.espectrograma(mp3_tallat, min_khz=19)
+    assert img[:2] == b"\xff\xd8" and tall < 17
+
+
+def test_reproductor_serveix_amb_rang(mp3_bo):
+    import urllib.request
+    from nucli import reproductor
+    url = reproductor.url_de(mp3_bo)
+    assert url.startswith("http://127.0.0.1:")
+    req = urllib.request.Request(url, headers={"Range": "bytes=10-19"})
+    with urllib.request.urlopen(req) as r:
+        assert r.status == 206 and r.read() == open(mp3_bo, "rb").read()[10:20]
+        assert r.headers["Content-Type"] == "audio/mpeg"
+    # nomes els fitxers registrats
+    import urllib.error
+    try:
+        urllib.request.urlopen(url.rsplit("/a/", 1)[0] + "/a/inventat/x.mp3")
+        assert False
+    except urllib.error.HTTPError as e:
+        assert e.code == 404

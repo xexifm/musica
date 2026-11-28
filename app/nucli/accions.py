@@ -44,7 +44,7 @@ def _ffmpeg():
 
 def _carpetes(cfg):
     k = config.carpetes(cfg)
-    if not k["musica"]:
+    if not k["coleccio"]:
         raise RuntimeError("Encara no has triat la carpeta de la teva musica (Configuracio > Carpetes).")
     return k
 
@@ -159,7 +159,8 @@ def llistes_disponibles(f):
         noms[l["id"]] = l["nom"]
     config.actualitza({"llistes": {"noms": noms}})
     f.say("   %d llistes" % (len(llistes) - 1))
-    return {"llistes": llistes, "seleccionades": cfg["llistes"]["seleccionades"]}
+    return {"llistes": llistes, "seleccionades": cfg["llistes"]["seleccionades"],
+            "preferides": cfg["llistes"].get("preferides", [])}
 
 
 def compara(f, ids):
@@ -189,16 +190,18 @@ def compara(f, ids):
     f.say("")
     f.say("== Mirant que ja tens ==")
     idx = biblioteca.index_actual(f, cfg)
-    f.say("   %d fitxers a %s i %s" % (len(idx.items), os.path.basename(k["musica"]),
-                                       os.path.basename(k["nou"] or "")))
+    f.say("   %d fitxers a %s i %s" % (len(idx.items), os.path.basename(k["coleccio"]),
+                                       os.path.basename(k["noves"] or "")))
     ign = ignorades()
     out, vistos, total_falten = [], set(), 0
     for pid, nom, tr, avis in dades_llistes:
-        falten, tens = [], 0
+        falten, tens, les_tens = [], 0, []
         for t in tr:
             t["clau"] = clau_canco(t["artists"], t["title"])
-            if idx.te(t["artists"], t["title"]):
+            path = idx.te(t["artists"], t["title"])
+            if path:
                 tens += 1
+                les_tens.append(track_publica(t) | {"path": path, "nom": os.path.basename(path)})
                 continue
             t["llista"] = nom
             t["ignorada"] = t["clau"] in ign
@@ -209,14 +212,16 @@ def compara(f, ids):
         total_falten += n_pend
         f.say("   %-24s en falten %3d de %3d" % (nom[:24], len(falten), len(tr)))
         out.append({"id": pid, "nom": nom, "total": len(tr), "tens": tens,
-                    "falten": falten, "avis": avis})
+                    "falten": falten, "les_tens": les_tens, "avis": avis})
     f.progres(len(ids), len(ids), "")
     f.say("")
     f.say("   TOTAL QUE ET FALTA: %d" % total_falten)
     config.escriu_json(config.ruta_dades("ultima_comparacio.json"), {
         "quan": time.time(),
         "llistes": [{"id": l["id"], "nom": l["nom"], "total": l["total"], "tens": l["tens"],
-                     "falten": len([t for t in l["falten"] if not t["ignorada"]])} for l in out]})
+                     "falten": len([t for t in l["falten"] if not t["ignorada"]]),
+                     "cancons": [[t["artists"], t["title"]] for t in l["les_tens"] + l["falten"]]}
+                    for l in out]})
     linies = []
     for l in out:
         for t in l["falten"]:
@@ -284,7 +289,7 @@ class Baixada:
         self.a_nou(fitxer, t)
 
     def a_nou(self, fitxer, t, carpeta=None, prefix=""):
-        carpeta = carpeta or self.k["nou"]
+        carpeta = carpeta or self.k["noves"]
         artist = ", ".join(t["artists"])
         if not t.get("year") or not t.get("cover"):
             a2, c2, font = dades.busca_dades(self.sp, artist, t["title"], not t.get("year"),
@@ -325,25 +330,11 @@ class Baixada:
         self.fets.append(t)
         if self.esp is not None:
             try:
-                biblioteca.desa_khz(desti, self.esp.talla_khz(desti))
+                t["_khz"] = self.esp.talla_khz(desti)
+                biblioteca.desa_khz(desti, t["_khz"])
             except Exception:
                 pass
         return desti
-
-
-def _prepara_nicotine(f, opcions):
-    estava = False
-    if opcions.get("tanca_nicotine") and sistema.nicotine_obert():
-        estava = True
-        f.say("   Tanco el Nicotine+ (comparteix el compte de Soulseek)...")
-        sistema.tanca_nicotine()
-    return estava
-
-
-def _reobre_nicotine(f, estava, opcions):
-    if estava and opcions.get("reobre_nicotine", True):
-        f.say("   Torno a obrir el Nicotine+.")
-        sistema.obre_nicotine()
 
 
 def baixar(f, tracks, opcions=None):
@@ -359,8 +350,7 @@ def baixar(f, tracks, opcions=None):
         f.say("   No hi ha res a baixar.")
         return {"fets": [], "fallats": [], "rebutjats": [], "gates": []}
     usar_sc = opcions.get("soundcloud", cfg["fonts"].get("soundcloud", True))
-    estava_nicotine = _prepara_nicotine(f, opcions)
-    tmp = os.path.join(k["nou"], "_tmp")
+    tmp = os.path.join(k["noves"], "_tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp, exist_ok=True)
     try:
@@ -443,7 +433,6 @@ def baixar(f, tracks, opcions=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         biblioteca.desa_cau()
-        _reobre_nicotine(f, estava_nicotine, opcions)
 
     fallats = [t for t in pendents if not t.get("_ok")]
     f.say("")
@@ -466,7 +455,7 @@ def baixar(f, tracks, opcions=None):
           ["   %s\n        motiu: %s" % (r["nom"], r["motiu"]) for r in b.rebutjats]),
          ("BAIXADES CORRECTAMENT", "Recorda posar-hi l'energia (+0..+4) a l'Album i el genere.",
           ["   %s - %s" % (", ".join(t["artists"]), t["title"]) for t in b.fets])])
-    return {"fets": [track_publica(t) | {"path": t.get("_path")} for t in b.fets],
+    return {"fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],
             "fallats": [track_publica(t) for t in fallats],
             "rebutjats": b.rebutjats, "gates": b.gates}
 
@@ -521,7 +510,7 @@ def candidates_remix(f):
     cfg = config.carrega()
     k = _carpetes(cfg)
     pref = cfg["etiquetes"]["prefix_remix"].upper()
-    items = biblioteca.escaneja([k["musica"], k["nou"]], f)
+    items = biblioteca.escaneja([k["coleccio"], k["noves"]], f)
     ja = set()
     if os.path.isdir(k["remixos"]):
         for fn in os.listdir(k["remixos"]):
@@ -548,8 +537,7 @@ def remixos(f, cancons, opcions=None):
     k = b.k
     pref = cfg["etiquetes"]["prefix_remix"]
     usar_sc = opcions.get("soundcloud", cfg["fonts"].get("soundcloud", True))
-    estava = _prepara_nicotine(f, opcions)
-    tmp = os.path.join(k["nou"], "_tmp_remix")
+    tmp = os.path.join(k["noves"], "_tmp_remix")
     os.makedirs(tmp, exist_ok=True)
     fets, sense = [], []
     try:
@@ -594,7 +582,6 @@ def remixos(f, cancons, opcions=None):
                     sense.remove(t["_c"])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-        _reobre_nicotine(f, estava, opcions)
     f.say("")
     f.say("   Remixos baixats: %d   sense remix: %d" % (len(fets), len(sense)))
     escriu_report(f, "Remixos", [("Cancons", len(cancons)), ("Remixos baixats", len(fets)),
@@ -614,7 +601,7 @@ def remixos(f, cancons, opcions=None):
 # ---------------------------------------------------------------------------
 def _arrel(cfg, quina):
     k = _carpetes(cfg)
-    if quina in ("musica", "nou", "millors", "remixos"):
+    if quina in ("coleccio", "noves", "millors", "remixos", "rebutjats"):
         return k[quina]
     if quina and os.path.isdir(quina):
         return quina
@@ -660,7 +647,7 @@ def qualitat(f, quina, totes=False):
     f.say("   Sospitoses (< %.0f kHz): %d de %d" % (minim, len(dol), mirades))
     escriu_report(f, "Qualitat real", [("Mirades", mirades), ("Sospitoses", len(dol))],
                   [("CANCONS TALLADES  (per sota de %.0f kHz)" % minim,
-                    "Poden ser recodificacions d'un mp3 pitjor. Obre-les amb l'Spek per veure-ho\n"
+                    "Poden ser recodificacions d'un mp3 pitjor. Mira'n l'espectre al programa per veure-ho\n"
                     "i, si vols, busca'n una versio millor.",
                     ["   %5.1f kHz   %s" % (x["khz"], os.path.relpath(x["path"], arrel)) for x in dol])])
     return {"arrel": arrel, "minim": minim, "cancons": out, "mirades": mirades}
@@ -699,8 +686,7 @@ def millors(f, paths, opcions=None):
         raise RuntimeError("Cal ffmpeg i numpy per comparar la qualitat.")
     marge = float(cfg["qualitat"]["khz_marge_millora"])
     intents = int(cfg["qualitat"]["reintents_maxims"])
-    estava = _prepara_nicotine(f, opcions)
-    tmp = os.path.join(k["nou"], "_tmp_millors")
+    tmp = os.path.join(k["noves"], "_tmp_millors")
     os.makedirs(tmp, exist_ok=True)
     fets, sense = [], []
     try:
@@ -737,7 +723,6 @@ def millors(f, paths, opcions=None):
                 fets.append({"path": p, "nou": desti, "nom": os.path.basename(p), "abans": t_vell, "ara": t_nou})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-        _reobre_nicotine(f, estava, opcions)
     escriu_report(f, "Millors versions", [("Buscades", len(paths)), ("Millorades", len(fets)),
                                           ("Sense millora", len(sense))],
                   [("MILLORES TROBADES  -> son a " + k["millors"],
@@ -774,7 +759,7 @@ def etiquetar_proposa(f, quina, camps):
     cfg = config.carrega()
     k = _carpetes(cfg)
     arrel = _arrel(cfg, quina)
-    es_nou = os.path.normcase(arrel).startswith(os.path.normcase(k["nou"])) if k["nou"] else False
+    es_nou = os.path.normcase(arrel).startswith(os.path.normcase(k["noves"])) if k["noves"] else False
     vol_tit = "titol" in camps and es_nou
     vol_any, vol_cover, vol_bros = "any" in camps, "caratula" in camps, "brossa" in camps
     llindar = float(cfg["etiquetes"]["llindar_titol"])
@@ -860,6 +845,7 @@ def etiquetar_aplica(f, feina_proposta, decisions):
             ncov = caratules.get(c["caratula"]["id"])
         try:
             fet = etiquetes.aplica(p, nt, na, ny, ncov, bool(d.get("brossa") and "brossa" in c))
+            biblioteca.oblida(p)
         except Exception as e:
             f.say("   !! %s: %s" % (prop["nom"], e))
             continue
@@ -1012,8 +998,7 @@ def baixa_resultat(f, link, track=None, opcions=None):
     opcions = opcions or {}
     cfg = config.carrega()
     b = Baixada(f, cfg)
-    estava = _prepara_nicotine(f, opcions)
-    tmp = os.path.join(b.k["nou"], "_tmp")
+    tmp = os.path.join(b.k["noves"], "_tmp")
     os.makedirs(tmp, exist_ok=True)
     try:
         with Sockseek(f, cfg) as ss:
@@ -1030,7 +1015,7 @@ def baixa_resultat(f, link, track=None, opcions=None):
         track = dict(track)
         if not path.lower().endswith(".mp3"):
             f.say("   Atencio: no es mp3 (%s). El deixo a _NOU sense etiquetar." % os.path.splitext(path)[1])
-            desti = mou(path, b.k["nou"])
+            desti = mou(path, b.k["noves"])
             return {"path": desti}
         desti = b.a_nou(path, track)
         if b.esp is not None and desti:
@@ -1038,27 +1023,7 @@ def baixa_resultat(f, link, track=None, opcions=None):
             f.say("   Tall de frequencies: %s" % (("%.1f kHz" % t) if t else "no mesurable"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-        _reobre_nicotine(f, estava, opcions)
     return {"path": desti, "rebutjats": b.rebutjats}
-
-
-# ---------------------------------------------------------------------------
-#  MOURE A LA COL.LECCIO
-# ---------------------------------------------------------------------------
-def mou_a_col(f, paths):
-    """Mou cancons de _NOU (ja etiquetades) a MUSICA."""
-    cfg = config.carrega()
-    k = _carpetes(cfg)
-    n = 0
-    for p in paths:
-        if not os.path.exists(p):
-            continue
-        desti = unic(os.path.join(k["musica"], os.path.basename(p)))
-        shutil.move(p, desti)
-        biblioteca.oblida(p)
-        n += 1
-        f.say("   %s  -> %s" % (os.path.basename(p), k["musica"]))
-    return {"moguts": n}
 
 
 # ---------------------------------------------------------------------------
@@ -1071,16 +1036,11 @@ def automatic(f):
     if not ids:
         f.say("No hi ha cap llista marcada. Res a fer.")
         return {"fets": 0, "fallats": 0}
-    if sistema.nicotine_obert() and not prog.get("tanca_nicotine", True):
-        f.say("El Nicotine+ esta obert i has dit que no el tanqui: avui no baixo res.")
-        return {"fets": 0, "fallats": 0, "nicotine": True}
     r = compara(f, ids)
     pend = [t for l in r["llistes"] for t in l["falten"] if not t["ignorada"] and not t.get("repetida")]
     if not pend:
         return {"fets": 0, "fallats": 0}
-    res = baixar(f, pend, {"tanca_nicotine": prog.get("tanca_nicotine", True),
-                           "reobre_nicotine": prog.get("reobre_nicotine", True),
-                           "soundcloud": prog.get("inclou_soundcloud", True)})
+    res = baixar(f, pend, {"soundcloud": prog.get("inclou_soundcloud", True)})
     return {"fets": len(res["fets"]), "fallats": len(res["fallats"])}
 
 
@@ -1116,8 +1076,8 @@ def diagnostic(f):
                 raise RuntimeError("no existeix: %s" % k[c])
             return k[c]
         return fn
-    prova("Carpeta MUSICA", carpeta("musica"))
-    prova("Carpeta _NOU", lambda: k["nou"] + ("" if os.path.isdir(k["nou"]) else "  (es creara)"))
+    prova("Carpeta de la col.leccio", carpeta("coleccio"))
+    prova("Carpeta de les noves", lambda: k["noves"] + ("" if os.path.isdir(k["noves"]) else "  (es creara)"))
 
     def ss():
         p = config.ruta_sockseek(cfg)
@@ -1151,10 +1111,7 @@ def diagnostic(f):
     prova("SoundCloud", scl)
     prova("ffmpeg + numpy (qualitat)", lambda: cal(_espectre() and "OK",
                                                   "no disponibles: el filtre de kHz queda desactivat"))
-    for nom, etiq in (("mp3tag", "Mp3tag"), ("spek", "Spek"), ("nicotine", "Nicotine+")):
-        prova(etiq, lambda nom=nom: cal(sistema.troba_programa(nom, cfg),
-                                       "no el trobo (posa'n la ruta a Configuracio)"))
-    prova("Nicotine+ obert ara", lambda: "SI (es tancara abans de baixar)" if sistema.nicotine_obert() else "no")
+    prova("Mp3tag (opcional)", lambda: sistema.troba_programa("mp3tag", cfg) or "no instal.lat (no cal)")
     escriu_report(f, "Diagnostic", [("Proves", len(files)), ("Fallen", sum(1 for x in files if not x["ok"]))],
                   [("RESULTAT", "", ["   %-30s %s  %s" % (x["nom"], "OK   " if x["ok"] else "FALLA", x["detall"])
                                      for x in files])])

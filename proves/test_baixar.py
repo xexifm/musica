@@ -16,14 +16,14 @@ def entorn(tmp_path, monkeypatch, mp3_bo, mp3_tallat):
     if os.name == "nt":
         pytest.skip("el sockseek fals es un script (nomes Linux/Mac)")
     base = tmp_path / "BASE"
-    (base / "MUSICA").mkdir(parents=True)
+    base.mkdir()
     exe = str(tmp_path / "sockseek")
     with open(exe, "w") as fh:
         fh.write("#!/bin/sh\nexec %s %s \"$@\"\n" % (sys.executable, os.path.join(AQUI, "fals_sockseek.py")))
     os.chmod(exe, 0o755)
     monkeypatch.setenv("FALS_BO", mp3_bo)
     monkeypatch.setenv("FALS_TALLAT", mp3_tallat)
-    config.actualitza({"carpetes": {"musica": str(base / "MUSICA")},
+    config.actualitza({"carpetes": {"base": str(base)},
                        "soulseek": {"usuari": "jo", "contrasenya": "secret", "sockseek": exe},
                        "fonts": {"soundcloud": False}})
     # sense Internet: l'any i la caratula "es troben" sols
@@ -42,11 +42,12 @@ def test_baixar_filtra_reintenta_i_etiqueta(entorn):
     assert noms == ["Fisher - Losing It.mp3", "Pep - Cancó fake.mp3"], "\n".join(f.log)
     assert [t["title"] for t in r["fallats"]] == ["Una notrobada"]
     assert any("tallada" in x["motiu"] for x in r["rebutjats"])
-    nou = entorn / "_NOU"
-    a = MFile(str(nou / "Fisher - Losing It.mp3"), easy=True)
+    k = config.carpetes()
+    a = MFile(os.path.join(k["noves"], "Fisher - Losing It.mp3"), easy=True)
     assert a["artist"] == ["Fisher"] and a["title"] == ["Losing It"] and a["date"] == ["2020"]
-    assert not (nou / "_tmp").exists()
-    assert (entorn / "_NOU" / "_rebutjats").is_dir()
+    assert not os.path.exists(os.path.join(k["noves"], "_tmp"))
+    assert os.path.isdir(k["rebutjats"])
+    assert all(t["khz"] >= 19 for t in r["fets"])
     assert f.report and os.path.isfile(f.report)
     # el .conf temporal amb la contrasenya s'ha esborrat
     assert not [x for x in os.listdir(config.ruta_dades("tmp", "x").rsplit(os.sep, 1)[0]) if x.endswith(".conf")]
@@ -61,7 +62,8 @@ def test_cerca_i_baixa_resultat(entorn):
 def test_compara_amb_llistes(entorn, monkeypatch):
     from nucli import spotify, etiquetes
     import shutil
-    p = str(entorn / "MUSICA" / "x.mp3")
+    os.makedirs(config.carpetes()["coleccio"])
+    p = os.path.join(config.carpetes()["coleccio"], "x.mp3")
     shutil.copy(os.environ["FALS_BO"], p)
     etiquetes.escriu_nova(p, "Fisher", "Losing It", "2018", None)
     llista = [{"title": "Losing It - Radio Edit", "artists": ["Fisher"], "dur": 1},
@@ -73,3 +75,4 @@ def test_compara_amb_llistes(entorn, monkeypatch):
     l = r["llistes"][0]
     assert l["tens"] == 1 and r["total_falten"] == 1
     assert [t["title"] for t in l["falten"] if not t["ignorada"]] == ["Nova"]
+    assert l["les_tens"][0]["path"] == p

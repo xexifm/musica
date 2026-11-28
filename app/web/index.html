@@ -22,10 +22,15 @@
   <symbol id="i-qualitat" viewBox="0 0 24 24"><path d="M3 20V14M7 20V9M11 20V5M15 20v-8M19 20v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-etiqueta" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/></symbol>
   <symbol id="i-duplicats" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-  <symbol id="i-safata" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-config" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+  <symbol id="i-volum" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-moure" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3zM10 14h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z" fill="currentColor"/></symbol>
+  <symbol id="i-estrella-buida" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-fletxa" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-espectre" viewBox="0 0 24 24"><path d="M2 12c2 0 2-7 4-7s2 14 4 14 2-10 4-10 2 6 4 6 2-3 4-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 4h7l9 9-7 7-9-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -42,45 +47,50 @@
   <aside id="lateral">
     <div class="marca">
       <div class="vinil" id="vinil"><span></span></div>
-      <div>
-        <div class="nom">Musica</div>
-        <div class="sub">Spotify + Soulseek</div>
-      </div>
+      <div class="nom">Musica</div>
     </div>
     <nav id="nav">
       <a data-v="inici"><svg><use href="#i-inici"/></svg>Inici</a>
+      <div class="sep">1 · Descarregar</div>
       <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
       <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca a mà</a>
-      <a data-v="activitat"><svg><use href="#i-activitat"/></svg>Activitat<span class="eq" id="eq-nav"><i></i><i></i><i></i><i></i></span></a>
-      <div class="sep">Mantenir</div>
       <a data-v="remixos"><svg><use href="#i-remix"/></svg>Remixos</a>
+      <div class="sep">2 · Comprovar</div>
       <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat</a>
+      <div class="sep">3 · Ordenar</div>
       <a data-v="etiquetes"><svg><use href="#i-etiqueta"/></svg>Etiquetes</a>
+      <a data-v="moure"><svg><use href="#i-moure"/></svg>Moure<b class="xip" id="xip-moure" hidden>0</b></a>
       <a data-v="duplicats"><svg><use href="#i-duplicats"/></svg>Duplicats</a>
-      <a data-v="safata"><svg><use href="#i-safata"/></svg>Safata Mp3tag<b class="xip" id="xip-safata" hidden>0</b></a>
       <div class="sep">Altres</div>
       <a data-v="reports"><svg><use href="#i-reports"/></svg>Reports</a>
       <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
     </nav>
+    <a class="activitat-nav" data-v="activitat" id="act">
+      <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span><span class="espai"></span><button class="ico petit" id="act-atura" title="Aturar" hidden><svg><use href="#i-x"/></svg></button></div>
+      <div class="act-det" id="act-det">Res en marxa</div>
+      <div class="barra" id="act-barra-p" hidden><i id="act-barra"></i></div>
+    </a>
     <div class="peu" id="versio"></div>
   </aside>
 
   <main id="vista" tabindex="-1"></main>
 </div>
 
-<div id="dock" hidden>
-  <div class="dock-esq">
-    <div class="vinil petit gira"><span></span></div>
-    <div class="dock-tit"><b id="dock-titol"></b><small id="dock-text"></small></div>
+<div id="reproductor" hidden>
+  <div class="rp-esq"><div class="rp-cov" id="rp-cov"></div><div class="rp-tit"><b id="rp-titol"></b><small id="rp-artista"></small></div></div>
+  <div class="rp-mig">
+    <button class="rp-play" id="rp-play" title="Reproduir / pausa (espai)"><svg><use href="#i-play"/></svg></button>
+    <span class="rp-t" id="rp-ara">0:00</span>
+    <input type="range" id="rp-pos" min="0" max="1000" value="0">
+    <span class="rp-t" id="rp-dur">0:00</span>
   </div>
-  <div class="dock-mig">
-    <div class="barra"><i id="dock-barra"></i></div>
-    <div class="dock-num"><span id="dock-num"></span><span id="dock-temps"></span></div>
+  <div class="rp-dre">
+    <span id="rp-khz"></span>
+    <button class="ico" id="rp-espectre" title="Veure l'espectre"><svg><use href="#i-espectre"/></svg></button>
+    <svg class="rp-vol-ico"><use href="#i-volum"/></svg><input type="range" id="rp-vol" min="0" max="100" value="85">
+    <button class="ico" id="rp-tanca" title="Tancar"><svg><use href="#i-x"/></svg></button>
   </div>
-  <div class="dock-dre">
-    <button class="btn fantasma" id="dock-veure">Veure</button>
-    <button class="btn perill" id="dock-atura">Aturar</button>
-  </div>
+  <audio id="audio" preload="metadata"></audio>
 </div>
 
 <div id="toasts"></div>

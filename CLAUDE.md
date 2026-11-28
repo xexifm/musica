@@ -26,18 +26,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 
 | Fitxer | Que fa |
 |---|---|
-| `app/main.py` | Entrada. Instancia unica (port 47821), `--auto`, `--eina`, `--crea-acces`, icona i AppUserModelID. |
+| `app/main.py` | Entrada. Instancia unica (port 47821), `--auto`, `--crea-acces`, AppUserModelID. |
 | `app/api.py` | Metodes que crida la finestra. Taula `FEINES`: tipus -> (titol, funcio, exclusiva). |
 | `app/nucli/feines.py` | Feines en segon pla (registre, progres, aturar) i reports. Nomes UNA exclusiva alhora. |
 | `app/nucli/accions.py` | Totes les accions. Les que eren "s/n per consola" ara son PROPOSAR -> finestra -> APLICAR. |
-| `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json`. Secrets xifrats amb DPAPI. Importacio del sistema antic. |
+| `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 2: `carpetes.base` + derivades). Secrets DPAPI. Migracio v1 i importacio del sistema antic. |
+| `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), MOURE a la col.leccio (editor d'etiquetes), `rekordbox.xml`. |
+| `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
 | `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
 | `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
 | `app/nucli/spotify.py` | Login, llistes, "m'agraden", cerca. Fallbacks per al febrer 2026 (vegeu sota). |
 | `app/nucli/soulseek.py` | sockseek: .conf temporal, lot CSV, `--print json-all`, enllac `slsk://`, millor font. |
 | `app/nucli/soundcloud.py` | Nomes descarregues obertes (`/tracks/{id}/download`). Mai streaming. |
-| `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic). |
-| `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag/Spek/Nicotine+, tasca programada, toast, .lnk, git. |
+| `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma JPEG (substitueix l'Spek). |
+| `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
 | `app/web/` | La finestra: `index.html`, `estil.css`, `app.js` (vanilla, sense dependencies). |
 
 ## Regles
@@ -53,6 +55,19 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    xifrada**: `Sockseek.__enter__` fa un .conf temporal i l'esborra.
 6. El CSS ha de tenir `[hidden] { display: none !important; }`: sense aixo el
    modal i el reproductor (que tenen `display: grid`) no s'amaguen mai.
+7. **Carpetes** (decidit amb l'usuari): `<base>\1 Noves[\Remixos]`,
+   `<base>\2 Per revisar\{Millors versions,Rebutjades}`, `<base>\3 Col.leccio`
+   (totes juntes, sense subcarpetes per genere). Els noms son a `config.NOMS`.
+   Les claus internes son `base, coleccio, noves, remixos, millors, rebutjats`.
+8. **Res extern obligatori**: reproductor, espectre i editor d'etiquetes son
+   dins. Mp3tag es opcional. Nicotine+, Spek i la "Safata" es van treure a
+   peticio de l'usuari (ronda 2): no els tornis a posar.
+9. Quan es mou o es reescriu un fitxer: `biblioteca.mou_fitxer/reanomena_prefix`
+   o `biblioteca.oblida`, perque la memoria (i els kHz mesurats) segueixin.
+10. **Barra de tasques**: l'AppUserModelID del proces (`main.py`) + les
+   propietats de la finestra (`sistema.identitat_finestra`: ID, RelaunchCommand,
+   icona) + el mateix ID a l'acces directe. Sense les propietats de la finestra,
+   en ancorar-la s'ancora el Python.
 
 ## Coses externes que canvien
 
@@ -73,5 +88,6 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 ## Pendent / idees
 
 - No s'ha pogut provar a Windows des de la sessio on es va escriure (Linux):
-  l'accés directe amb AppUserModelID, la icona de la finestra, la tasca
-  programada i el toast estan escrits pero no executats.
+  la identitat de la finestra a la barra (ronda 2), la tasca programada i el
+  toast estan escrits pero no executats. La ronda 1 l'usuari la va provar: la
+  finestra funcionava pero a la barra sortia el Python.

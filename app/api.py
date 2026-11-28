@@ -9,9 +9,8 @@ preguntant l'estat.
 """
 import os
 import threading
-import time
 
-from nucli import accions, biblioteca, config, etiquetes, sistema, spotify
+from nucli import accions, biblioteca, config, espectre, etiquetes, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
 
 # tipus de feina -> (titol, funcio, exclusiva)
@@ -31,7 +30,10 @@ FEINES = {
     "cerca_spotify": ("Buscant a Spotify", accions.cerca_spotify, False),
     "cerca_soulseek": ("Buscant a Soulseek", accions.cerca_soulseek, True),
     "baixa_resultat": ("Baixant un resultat", accions.baixa_resultat, True),
-    "mou_a_col": ("Movent a la col.leccio", accions.mou_a_col, True),
+    "per_moure": ("Mirant que es pot moure", organitza.per_moure, False),
+    "moure": ("Movent a la col.leccio", organitza.mou, True),
+    "reorganitza": ("Reorganitzant les carpetes", organitza.reorganitza, True),
+    "rekordbox": ("Escrivint el rekordbox.xml", organitza.exporta_rekordbox, False),
     "tauler": ("Llegint la col.leccio", lambda f: biblioteca.estadistiques(f), False),
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
     "desfes": ("Desfent l'ultim etiquetatge", etiquetes.desfes, True),
@@ -41,7 +43,6 @@ FEINES = {
 class Api:
     def __init__(self):
         self._finestra = None
-        self._safata = []
         self._missatges = []
         self._bloq = threading.Lock()
 
@@ -62,11 +63,13 @@ class Api:
             "redirect": spotify.redirect_uri(c),
             "windows": sistema.ES_WIN,
             "feina": GESTOR.actual.estat_dict(10 ** 9) if GESTOR.actual else None,
-            "programes": {n: sistema.troba_programa(n, c) for n in ("mp3tag", "spek", "nicotine")},
+            "programes": {"mp3tag": sistema.troba_programa("mp3tag", c)},
             "dades": config.carpeta_dades(),
             "importat": c.get("importat_de", ""),
             "backup": etiquetes.info_backup(),
-            "eines_mp3tag": self.eines_mp3tag(),
+            "estructura_antiga": c.get("estructura_antiga", False),
+            "noms": config.NOMS,
+            "rekordbox": organitza.estat_rekordbox(),
         }
 
     def busca_antic(self):
@@ -92,8 +95,9 @@ class Api:
         c = config.actualitza(canvis)
         return {"config": config.per_a_pantalla(c), "carpetes": config.carpetes(c),
                 "falta": config.falta_per_comencar(c), "sockseek_hi_es": os.path.isfile(config.ruta_sockseek(c)),
-                "programes": {n: sistema.troba_programa(n, c) for n in ("mp3tag", "spek", "nicotine")},
-                "redirect": spotify.redirect_uri(c)}
+                "programes": {"mp3tag": sistema.troba_programa("mp3tag", c)},
+                "redirect": spotify.redirect_uri(c), "estructura_antiga": c.get("estructura_antiga", False),
+                "rekordbox": organitza.estat_rekordbox()}
 
     def oblida_secret(self, sec, clau):
         c = config.carrega()
@@ -178,6 +182,10 @@ class Api:
         config.actualitza({"llistes": {"manuals": manuals, "seleccionades": sel, "noms": noms}})
         return {"id": pid}
 
+    def desa_preferides(self, ids):
+        c = config.actualitza({"llistes": {"preferides": list(ids or [])}})
+        return c["llistes"]["preferides"]
+
     def treu_llista_manual(self, pid):
         c = config.carrega()
         c["llistes"]["manuals"] = [m for m in c["llistes"]["manuals"] if m["id"] != pid]
@@ -220,11 +228,41 @@ class Api:
                 pass
         return sistema.obre(p)
 
-    def obre_amb(self, programa, fitxers=None, carpeta=None):
-        if carpeta in ("musica", "nou", "remixos", "millors", "rebutjats"):
+    def mp3tag(self, fitxers=None, carpeta=None):
+        if carpeta in ("coleccio", "noves", "remixos", "millors", "rebutjats"):
             carpeta = config.carpetes().get(carpeta)
-        ok, msg = sistema.obre_amb(programa, fitxers or [], carpeta)
+        ok, msg = sistema.obre_mp3tag(fitxers or [], carpeta)
         return {"ok": ok, "error": msg}
+
+    # ------------------------------------------------------------ reproductor i espectre
+    def audio(self, path):
+        e = biblioteca.info(path) or {}
+        a, t = biblioteca.art_tit(path)
+        return {"url": reproductor.url_de(path), "artista": a, "titol": t, "durada": e.get("d", 0),
+                "khz": e.get("khz"), "caratula": self.caratula(path)}
+
+    def espectre(self, path):
+        import base64
+        minim = config.carrega()["qualitat"]["khz_minim"]
+        img, tall = espectre.espectrograma(path, min_khz=minim)
+        if not img:
+            return {"error": "No he pogut llegir aquest fitxer (cal ffmpeg i numpy)."}
+        if tall is not None:
+            biblioteca.desa_khz(path, tall)
+        a, t = biblioteca.art_tit(path)
+        return {"src": "data:image/jpeg;base64," + base64.b64encode(img).decode("ascii"), "khz": tall,
+                "minim": minim, "artista": a, "titol": t, "nom": os.path.basename(path)}
+
+    # ------------------------------------------------------------ ordenar
+    def pla_carpetes(self):
+        return organitza.pla()
+
+    def crea_estructura(self):
+        organitza.crea_estructura()
+        return config.carpetes()
+
+    def desa_etiquetes(self, canvis):
+        return organitza.desa_etiquetes(canvis or [])
 
     def obre_url(self, url):
         import webbrowser
@@ -258,10 +296,6 @@ class Api:
                 return fh.read()
         except Exception:
             return ""
-
-    # ------------------------------------------------------------ Nicotine+
-    def nicotine_obert(self):
-        return sistema.nicotine_obert()
 
     # ------------------------------------------------------------ programada
     def programada(self, params):
@@ -299,28 +333,12 @@ class Api:
         except Exception:
             os._exit(0)
 
-    def eines_mp3tag(self):
-        """Els valors per crear les Eines a Mp3tag (Opcions > Eines)."""
-        pw, mp = sistema.pythonw(), sistema.main_py()
-        eines = [("Musica: comprovar qualitat", "qualitat"),
-                 ("Musica: buscar millor versio", "millors"),
-                 ("Musica: buscar remix", "remix"),
-                 ("Musica: enviar a la safata", "safata")]
-        return [{"nom": n, "ruta": pw, "parametre": '"%s" --eina %s "%%_path%%"' % (mp, e)} for n, e in eines]
-
-    # ------------------------------------------------------------ safata (Mp3tag)
+    # ------------------------------------------------------------ altres instancies
     def rep_missatge(self, msg):
-        """Missatges d'altres instancies (Mp3tag, acces directe, tasca programada)."""
+        """Missatges d'altres instancies (acces directe, tasca programada)."""
         acc = msg.get("accio")
         with self._bloq:
-            if acc == "safata":
-                for p in msg.get("fitxers", []):
-                    if p and os.path.isfile(p) and not any(x["path"] == p for x in self._safata):
-                        self._safata.append({"path": p, "nom": os.path.basename(p), "eina": msg.get("eina", ""),
-                                             "quan": time.time()})
-                self._missatges.append({"tipus": "safata", "eina": msg.get("eina", ""),
-                                        "n": len(msg.get("fitxers", []))})
-            elif acc == "auto":
+            if acc == "auto":
                 self._missatges.append({"tipus": "auto"})
             else:
                 self._missatges.append({"tipus": "mostra"})
@@ -341,27 +359,7 @@ class Api:
     def novetats(self):
         with self._bloq:
             m, self._missatges = self._missatges, []
-            return {"missatges": m, "safata": len(self._safata)}
-
-    def safata(self):
-        with self._bloq:
-            return list(self._safata)
-
-    def treu_de_safata(self, paths):
-        with self._bloq:
-            if paths is None:
-                self._safata = []
-            else:
-                self._safata = [x for x in self._safata if x["path"] not in paths]
-            return len(self._safata)
-
-    def per_a_remix(self, paths):
-        out = []
-        for p in paths or []:
-            a, t = biblioteca.art_tit(p)
-            if a and t:
-                out.append({"path": p, "artista": a, "titol": t})
-        return out
+            return {"missatges": m}
 
 
 def _connecta_spotify(f):

@@ -11,15 +11,11 @@ def test_desa_config_no_esborra_secrets_buits():
     assert r["config"]["soulseek"]["contrasenya"] == ""
 
 
-def test_safata_i_eines():
+def test_missatges_d_altres_instancies():
     a = Api()
-    import tempfile, os
-    fd, p = tempfile.mkstemp(suffix=".mp3")
-    os.close(fd)
-    a.rep_missatge({"accio": "safata", "eina": "qualitat", "fitxers": [p, "/no/existeix.mp3"]})
-    assert [x["path"] for x in a.safata()] == [p]
-    assert a.novetats()["missatges"][0]["eina"] == "qualitat"
-    assert all("--eina" in e["parametre"] for e in a.eines_mp3tag())
+    a.rep_missatge({"accio": "auto"})
+    assert a.novetats()["missatges"] == [{"tipus": "auto"}]
+    assert a.novetats()["missatges"] == []
 
 
 def test_totes_les_feines_tenen_funcio():

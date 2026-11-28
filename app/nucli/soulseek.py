@@ -2,11 +2,8 @@
 """
 Soulseek a traves de sockseek.exe (https://github.com/fiso64/sockseek).
 
-Soulseek es la XARXA; Nicotine+ i sockseek son dos PROGRAMES per connectar-
-s'hi (com Outlook i Thunderbird per al correu). Amb el mateix usuari nomes
-n'hi pot haver un de connectat: si el Nicotine+ esta obert, un dels dos
-queda fora. Per aixo el programa et pregunta si el vol tancar abans de baixar
-(i el torna a obrir en acabar).
+Soulseek es la XARXA; sockseek es el PROGRAMA que s'hi connecta. Soulseek
+nomes deixa una connexio per usuari.
 
 La contrasenya no es desa mai en clar al costat del sockseek: per a cada
 execucio s'escriu un .conf temporal a la carpeta de dades i s'esborra en

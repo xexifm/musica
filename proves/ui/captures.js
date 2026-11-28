@@ -9,7 +9,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "qualitat", "etiquetes", "duplicats", "safata", "reports", "config"];
+const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "qualitat", "etiquetes", "moure", "duplicats", "reports", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -43,9 +43,20 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
     await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
   }
-  await pg.evaluate(() => { window.__CORRENT = true; mostra("inici"); feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" }); });
+  // proposta de reorganitzar les carpetes antigues
+  await pg.evaluate(() => proposaReorganitzar());
+  await espera(800);
+  await pg.screenshot({ path: path.join(SORTIDA, "reorganitzar.png") });
+  await pg.evaluate(() => { tancaModal(); mostraEspectre("x"); });
+  await espera(800);
+  await pg.screenshot({ path: path.join(SORTIDA, "espectre.png") });
+  // reproductor + feina en marxa
+  await pg.evaluate(() => { tancaModal(); window.__CORRENT = true; mostra("moure"); feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" }); reprodueix("x"); });
   await espera(1500);
-  await pg.screenshot({ path: path.join(SORTIDA, "dock.png") });
+  await pg.screenshot({ path: path.join(SORTIDA, "reproductor.png") });
+  await pg.evaluate(() => mostra("config", "rekordbox"));
+  await espera(1200);
+  await pg.screenshot({ path: path.join(SORTIDA, "config-rekordbox.png") });
   await b.close();
   srv.close();
   if (errors.length) { console.log("ERRORS JS:\n" + errors.join("\n")); process.exit(1); }

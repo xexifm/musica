@@ -181,3 +181,83 @@ def _cli():
 
 if __name__ == "__main__":
     sys.exit(_cli())
+
+
+# ---------------------------------------------------------------------------
+#  Espectrograma (el que fa l'Spek, pero dins del programa)
+# ---------------------------------------------------------------------------
+def _paleta():
+    """Negre -> lila -> vermell -> taronja -> groc -> blanc (com l'Spek)."""
+    np = _numpy()
+    punts = [(0.0, (0, 0, 0)), (0.18, (40, 0, 80)), (0.38, (140, 0, 140)), (0.58, (230, 30, 60)),
+             (0.75, (255, 140, 0)), (0.9, (255, 230, 40)), (1.0, (255, 255, 255))]
+    lut = np.zeros((256, 3), dtype=np.uint8)
+    for i in range(256):
+        x = i / 255.0
+        for (x0, c0), (x1, c1) in zip(punts, punts[1:]):
+            if x0 <= x <= x1:
+                t = (x - x0) / (x1 - x0)
+                lut[i] = [int(c0[j] + (c1[j] - c0[j]) * t) for j in range(3)]
+                break
+    return lut
+
+
+def espectrograma(path, amplada=1100, alcada=440, min_khz=None):
+    """JPEG (bytes) de l'espectrograma sencer, amb l'eix de kHz i la linia del tall.
+       Torna (png, tall_khz) o (None, None) si no es pot."""
+    import io
+    np = _numpy()
+    exe = ffmpeg_exe()
+    if np is None or not exe:
+        return None, None
+    from PIL import Image, ImageDraw
+    kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    try:
+        p = subprocess.run([exe, "-v", "error", "-t", "900", "-i", path, "-ac", "1", "-ar", "44100",
+                            "-f", "f32le", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                           timeout=180, **kw)
+    except Exception:
+        return None, None
+    data = np.frombuffer(p.stdout or b"", dtype=np.float32)
+    N = 2048
+    if data.size < N * 4:
+        return None, None
+    marge_e, marge_b, marge_d, marge_s = 52, 26, 12, 10
+    w, h = amplada - marge_e - marge_d, alcada - marge_b - marge_s
+    inicis = np.linspace(0, data.size - N, w).astype(np.int64)
+    win = np.hanning(N)
+    cols = np.empty((N // 2 + 1, w), dtype=np.float64)
+    for i, s in enumerate(inicis):
+        sp = np.fft.rfft(data[s:s + N].astype(np.float64) * win)
+        cols[:, i] = sp.real ** 2 + sp.imag ** 2
+    db = 10 * np.log10(cols + 1e-14)
+    top = np.percentile(db, 99.7)
+    norm = np.clip((db - (top - 110)) / 110, 0, 1)
+    img = _paleta()[(norm * 255).astype(np.uint8)][::-1]          # aguts a dalt
+    espec = Image.fromarray(img, "RGB").resize((w, h), Image.BILINEAR)
+    lienzo = Image.new("RGB", (amplada, alcada), (14, 11, 22))
+    lienzo.paste(espec, (marge_e, marge_s))
+    d = ImageDraw.Draw(lienzo)
+    nyq = 22.05
+    y_de = lambda khz: marge_s + int((1 - khz / nyq) * h)   # noqa: E731
+    for khz in (2, 5, 8, 11, 14, 16, 18, 20, 22):
+        y = y_de(khz)
+        d.line([(marge_e - 5, y), (marge_e, y)], fill=(170, 160, 190))
+        d.text((6, y - 6), "%d kHz" % khz, fill=(170, 160, 190))
+    durada = data.size / 44100.0
+    for i in range(0, 6):
+        x = marge_e + int(i * (w - 1) / 5)
+        t = durada * i / 5
+        d.text((x - 12, alcada - marge_b + 8), "%d:%02d" % (t // 60, t % 60), fill=(170, 160, 190))
+    tall = talla_khz(path)
+    if min_khz:
+        y = y_de(min_khz)
+        for x in range(marge_e, marge_e + w, 12):
+            d.line([(x, y), (x + 6, y)], fill=(94, 231, 255), width=1)
+    if tall:
+        y = y_de(tall)
+        d.line([(marge_e, y), (marge_e + w, y)], fill=(74, 222, 128) if not min_khz or tall >= min_khz
+               else (251, 113, 133), width=2)
+    out = io.BytesIO()
+    lienzo.save(out, "JPEG", quality=88)
+    return out.getvalue(), tall

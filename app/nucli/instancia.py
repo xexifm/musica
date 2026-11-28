@@ -6,7 +6,6 @@ La primera que s'obre escolta en un port local (nomes 127.0.0.1). Si n'obres
 una altra (doble clic, Mp3tag, la baixada programada...) no s'obre res de nou:
 li passa el missatge a la que ja hi ha i plega. Aixi:
   - l'acces directe et porta a la finestra oberta en comptes d'obrir-ne dues;
-  - les "Eines" de Mp3tag poden enviar-li cancons (la Safata);
   - si la baixada programada arriba amb el programa obert, la fa la finestra.
 """
 import json

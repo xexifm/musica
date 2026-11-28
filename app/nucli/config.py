@@ -135,15 +135,33 @@ SECRETS = (("soulseek", "contrasenya"), ("spotify", "client_secret"), ("spotify"
 # ---------------------------------------------------------------------------
 DIES = ["DL", "DT", "DC", "DJ", "DV", "DS", "DG"]
 
+# Noms de l'estructura de carpetes (numerades segons el cami de cada canco)
+NOMS = {
+    "noves": "1 Noves",
+    "remixos": "Remixos",
+    "revisar": "2 Per revisar",
+    "millors": "Millors versions",
+    "rebutjats": "Rebutjades",
+    "coleccio": "3 Col\u00b7lecci\u00f3",
+}
+
 DEFECTE = {
-    "versio_config": 1,
+    "versio_config": 2,
     "carpetes": {
-        "musica": "",       # la col.leccio. El programa nomes hi llegeix (i hi mou si tu ho demanes)
-        "nou": "",          # on arriben les noves. Buit = <carpeta de sobre de musica>\_NOU
-        "remixos": "",      # buit = <nou>\REMIXOS
-        "rebutjats": "",    # buit = <nou>\_rebutjats
-        "millors": "",      # buit = <carpeta de sobre de musica>\_MILLORS
+        # Nomes cal la BASE (la teva carpeta MUSICA). Les altres, buides, son:
+        #   <base>\1 Noves                         <- el que es baixa
+        #   <base>\1 Noves\Remixos
+        #   <base>\2 Per revisar\Millors versions
+        #   <base>\2 Per revisar\Rebutjades
+        #   <base>\3 Col.leccio                    <- la bona, per punxar
+        "base": "",
+        "coleccio": "",
+        "noves": "",
+        "remixos": "",
+        "millors": "",
+        "rebutjats": "",
     },
+    "estructura_antiga": False,     # True mentre es fan servir MUSICA, _NOU, _MILLORS...
     "soulseek": {
         "usuari": "",
         "contrasenya": "",
@@ -160,6 +178,7 @@ DEFECTE = {
     },
     "llistes": {
         "seleccionades": [],   # ids de les llistes marcades (o "__liked__")
+        "preferides": [],      # ids de les llistes amb estrella
         "noms": {},            # id -> nom (per ensenyar-les encara que no hi hagi connexio)
         "manuals": [],         # [{"id":..., "nom":...}] llistes afegides per enllac
     },
@@ -177,22 +196,27 @@ DEFECTE = {
         "llindar_titol": 5.0,
         "llindar_dades": 4.5,
     },
+    "moure": {
+        # que ha de tenir una canco per poder anar a la col.leccio
+        "obligatoris": ["titol", "artista", "energia", "genere", "any"],
+        "qualitat_ok": True,     # i que no estigui tallada (kHz per sota del minim)
+        "inclou_remixos": True,
+    },
+    "rekordbox": {
+        "activa": True,          # actualitzar el rekordbox.xml cada cop que es mou a la col.leccio
+        "xml": "",               # buit = <base>\rekordbox.xml
+        "per_genere": True,
+        "per_energia": True,
+        "per_llista": True,
+    },
     "programes": {
         "mp3tag": "",
-        "spek": "",
-        "nicotine": "",
     },
     "programada": {
         "activa": False,
         "hora": "03:30",
         "dies": list(DIES),
-        "tanca_nicotine": True,
-        "reobre_nicotine": True,
         "inclou_soundcloud": True,
-    },
-    "nicotine": {
-        "tanca_abans": "preguntar",   # preguntar | sempre | mai
-        "reobre_despres": True,
     },
 }
 
@@ -213,10 +237,37 @@ def ruta_config():
     return ruta_dades("config.json")
 
 
+def _migra(cru):
+    """Configuracio de la versio 1 (carpetes musica/nou) -> versio 2 (base...).
+       Es mantenen les carpetes de sempre fins que facis la reorganitzacio."""
+    k = cru.get("carpetes") or {}
+    if cru.get("versio_config", 1) >= 2 or "base" in k:
+        return cru, False
+    musica = _expandeix(k.get("musica", ""))
+    nou = _expandeix(k.get("nou", ""))
+    nk = dict(DEFECTE["carpetes"])
+    if musica:
+        base = os.path.dirname(musica)
+        nou = nou or os.path.join(base, "_NOU")
+        nk.update({"base": base, "coleccio": musica, "noves": nou,
+                   "remixos": _expandeix(k.get("remixos", "")) or os.path.join(nou, "REMIXOS"),
+                   "rebutjats": _expandeix(k.get("rebutjats", "")) or os.path.join(nou, "_rebutjats"),
+                   "millors": _expandeix(k.get("millors", "")) or os.path.join(base, "_MILLORS")})
+        cru["estructura_antiga"] = True
+    cru["carpetes"] = nk
+    cru["versio_config"] = 2
+    for vell in ("nicotine",):
+        cru.pop(vell, None)
+    return cru, True
+
+
 def carrega():
     """La configuracio completa, amb els secrets ja desxifrats."""
     with _bloqueig:
-        c = _fusiona(DEFECTE, llegeix_json(ruta_config(), {}) or {})
+        cru, migrada = _migra(llegeix_json(ruta_config(), {}) or {})
+        if migrada:
+            escriu_json(ruta_config(), cru)
+        c = _fusiona(DEFECTE, cru)
         for sec, clau in SECRETS:
             c[sec][clau] = desxifra(c[sec].get(clau, ""))
         return c
@@ -255,17 +306,20 @@ def _expandeix(p):
 
 
 def carpetes(c=None):
+    """Les carpetes de debo (les buides es deriven de la base)."""
     c = c or carrega()
     k = c["carpetes"]
-    musica = _expandeix(k.get("musica", ""))
-    base = os.path.dirname(musica) if musica else ""
-    nou = _expandeix(k.get("nou", "")) or (os.path.join(base, "_NOU") if base else "")
+    base = _expandeix(k.get("base", ""))
+    q = lambda clau: _expandeix(k.get(clau, ""))   # noqa: E731
+    deriva = lambda *parts: os.path.join(base, *parts) if base else ""   # noqa: E731
+    noves = q("noves") or deriva(NOMS["noves"])
     return {
-        "musica": musica,
-        "nou": nou,
-        "remixos": _expandeix(k.get("remixos", "")) or (os.path.join(nou, "REMIXOS") if nou else ""),
-        "rebutjats": _expandeix(k.get("rebutjats", "")) or (os.path.join(nou, "_rebutjats") if nou else ""),
-        "millors": _expandeix(k.get("millors", "")) or (os.path.join(base, "_MILLORS") if base else ""),
+        "base": base,
+        "coleccio": q("coleccio") or deriva(NOMS["coleccio"]),
+        "noves": noves,
+        "remixos": q("remixos") or (os.path.join(noves, NOMS["remixos"]) if noves else ""),
+        "millors": q("millors") or deriva(NOMS["revisar"], NOMS["millors"]),
+        "rebutjats": q("rebutjats") or deriva(NOMS["revisar"], NOMS["rebutjats"]),
     }
 
 
@@ -283,7 +337,7 @@ def falta_per_comencar(c=None):
     c = c or carrega()
     falta = []
     k = carpetes(c)
-    if not k["musica"]:
+    if not k["base"] and not k["coleccio"]:
         falta.append("carpeta_musica")
     if not os.path.exists(ruta_sockseek(c)):
         falta.append("sockseek")
@@ -398,9 +452,18 @@ def importa_sistema_antic(base):
         v = _expandeix(v)
         return v if os.path.isabs(v) else os.path.join(base, v)
 
-    c["carpetes"]["musica"] = ruta(cfg.get("carpeta_musica"), os.path.join(base, "MUSICA"))
-    c["carpetes"]["nou"] = ruta(cfg.get("carpeta_nou"), os.path.join(base, "_NOU"))
-    c["carpetes"]["millors"] = ruta(cfg.get("carpeta_millors"), os.path.join(base, "_MILLORS"))
+    # Les carpetes de sempre, tal com eren. Despres el programa et proposa
+    # passar a l'estructura nova (1 Noves, 2 Per revisar, 3 Col.leccio).
+    nou = ruta(cfg.get("carpeta_nou"), os.path.join(base, "_NOU"))
+    c["carpetes"] = {
+        "base": base,
+        "coleccio": ruta(cfg.get("carpeta_musica"), os.path.join(base, "MUSICA")),
+        "noves": nou,
+        "remixos": os.path.join(nou, "REMIXOS"),
+        "rebutjats": os.path.join(nou, "_rebutjats"),
+        "millors": ruta(cfg.get("carpeta_millors"), os.path.join(base, "_MILLORS")),
+    }
+    c["estructura_antiga"] = True
     resum.append("carpetes (MUSICA, _NOU, _MILLORS)")
 
     if not llistes:

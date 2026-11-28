@@ -4,7 +4,6 @@ Musica - Spotify + Soulseek.   Punt d'entrada.
 
     pythonw main.py                       obre la finestra (o porta al davant la que hi ha)
     pythonw main.py --auto                baixada programada (sense finestra)
-    pythonw main.py --eina qualitat F...  envia fitxers a la Safata (des de Mp3tag)
     pythonw main.py --crea-acces          crea l'acces directe (escriptori i menu Inici)
     python  main.py --debug               amb les eines de desenvolupador de la finestra
 """
@@ -41,28 +40,6 @@ def _identitat_windows():
         pass
 
 
-def _posa_icona(finestra):
-    ico = os.path.join(config.ARREL_PROGRAMA, "suport", "musica.ico")
-    if os.name != "nt" or not os.path.isfile(ico):
-        return
-    try:                                    # WinForms (el que fa servir pywebview a Windows)
-        import clr  # noqa: F401
-        from System.Drawing import Icon
-        finestra.native.Icon = Icon(ico)
-        return
-    except Exception:
-        pass
-    try:                                    # pla B: API de Windows
-        import ctypes
-        hwnd = ctypes.windll.user32.FindWindowW(None, finestra.title)
-        if hwnd:
-            for mida, tipus in ((16, 0), (32, 1)):
-                h = ctypes.windll.user32.LoadImageW(None, ico, 1, mida, mida, 0x10)
-                ctypes.windll.user32.SendMessageW(hwnd, 0x80, tipus, h)
-    except Exception:
-        pass
-
-
 def _desa_pid():
     try:
         with open(config.ruta_dades("running.pid"), "w") as fh:
@@ -89,16 +66,6 @@ def main(argv):
             _missatge_error("Musica", "No he pogut crear l'acces directe:\n" + err)
         return 0 if ok else 1
 
-    if "--eina" in args:
-        i = args.index("--eina")
-        eina = args[i + 1] if i + 1 < len(args) else "safata"
-        fitxers = [os.path.abspath(a) for a in args[i + 2:] if not a.startswith("--")]
-        msg = {"accio": "safata", "eina": eina, "fitxers": fitxers}
-        if instancia.envia(msg):
-            return 0
-        # no hi ha finestra oberta: l'obrim i li passem els fitxers
-        return obre_finestra(primer_missatge=msg, debug="--debug" in args)
-
     if "--auto" in args:
         if instancia.envia({"accio": "auto"}):
             return 0
@@ -111,7 +78,7 @@ def main(argv):
     return obre_finestra(debug="--debug" in args)
 
 
-def obre_finestra(primer_missatge=None, debug=False):
+def obre_finestra(debug=False):
     try:
         import webview
     except ImportError:
@@ -123,18 +90,18 @@ def obre_finestra(primer_missatge=None, debug=False):
     servidor = instancia.Servidor(api.rep_missatge)
     if not servidor.comenca():
         # algu se'ns ha avancat: li passem el missatge
-        instancia.envia(primer_missatge or {"accio": "mostra"})
+        instancia.envia({"accio": "mostra"})
         return 0
-    if primer_missatge:
-        api.rep_missatge(primer_missatge)
     _desa_pid()
     index = os.path.join(AQUI, "web", "index.html")
     finestra = webview.create_window(
         "Musica", index, js_api=api, width=1320, height=860, min_size=(1000, 660),
         background_color="#0e0b16", text_select=True)
     api.posa_finestra(finestra)
+    from nucli import sistema
+    import threading
     try:
-        finestra.events.shown += lambda: _posa_icona(finestra)
+        finestra.events.shown += lambda: threading.Thread(target=sistema.prepara_finestra, daemon=True).start()
     except Exception:
         pass
     try:

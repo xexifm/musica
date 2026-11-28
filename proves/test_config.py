@@ -8,17 +8,30 @@ from nucli import config
 def test_per_defecte_sense_res(dades_temporals):
     c = config.carrega()
     assert c["qualitat"]["kbps_minim"] == 320
-    assert config.carpetes(c)["musica"] == ""
+    assert config.carpetes(c)["coleccio"] == ""
     assert "carpeta_musica" in config.falta_per_comencar(c)
 
 
 def test_carpetes_derivades(tmp_path):
     c = config.carrega()
-    c["carpetes"]["musica"] = str(tmp_path / "BASE" / "MUSICA")
+    c["carpetes"]["base"] = str(tmp_path / "BASE")
     k = config.carpetes(c)
-    assert k["nou"] == str(tmp_path / "BASE" / "_NOU")
-    assert k["remixos"] == str(tmp_path / "BASE" / "_NOU" / "REMIXOS")
-    assert k["millors"] == str(tmp_path / "BASE" / "_MILLORS")
+    assert k["noves"] == str(tmp_path / "BASE" / "1 Noves")
+    assert k["remixos"] == str(tmp_path / "BASE" / "1 Noves" / "Remixos")
+    assert k["millors"] == str(tmp_path / "BASE" / "2 Per revisar" / "Millors versions")
+    assert k["rebutjats"] == str(tmp_path / "BASE" / "2 Per revisar" / "Rebutjades")
+    assert k["coleccio"] == str(tmp_path / "BASE" / "3 Col\u00b7lecci\u00f3")
+
+
+def test_migra_config_versio_1(tmp_path):
+    vell = tmp_path / "VELL"
+    config.escriu_json(config.ruta_config(), {"carpetes": {"musica": str(vell / "MUSICA")},
+                                              "nicotine": {"tanca_abans": "sempre"}})
+    c = config.carrega()
+    k = config.carpetes(c)
+    assert k["coleccio"] == str(vell / "MUSICA") and k["noves"] == str(vell / "_NOU")
+    assert k["remixos"] == str(vell / "_NOU" / "REMIXOS") and k["millors"] == str(vell / "_MILLORS")
+    assert c["estructura_antiga"] is True and "nicotine" not in c
 
 
 def test_secrets_no_es_desen_en_clar_ni_surten_a_pantalla():
@@ -46,7 +59,8 @@ def test_importa_sistema_antic(tmp_path):
     assert c["spotify"]["refresh_token"] == "RT" and c["spotify"]["client_secret"] == "SEC"
     assert c["qualitat"]["khz_minim"] == 18.5
     assert c["llistes"]["seleccionades"] == ["1111111111aaaaaaaaaaaa"]
-    assert config.carpetes(c)["musica"] == str(base / "MUSICA")
+    assert config.carpetes(c)["coleccio"] == str(base / "MUSICA")
+    assert config.carpetes(c)["noves"] == str(base / "_NOU") and c["estructura_antiga"]
     assert os.path.isfile(os.path.join(config.carpeta_dades(), "eines", "sockseek.exe"))
     assert any("sockseek" in r for r in resum)
 

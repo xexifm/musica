@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Tot el que toca Windows: obrir fitxers i programes (Mp3tag, Spek,
-Nicotine+), la baixada programada, les notificacions, l'acces directe i
-l'actualitzacio amb git.
+Tot el que toca Windows: obrir fitxers i el Mp3tag (opcional), la baixada
+programada, les notificacions, l'acces directe, la identitat de la finestra a
+la barra de tasques i l'actualitzacio amb git.
 
 Com que el programa corre amb pythonw (sense consola), TOTS els processos
 fills s'han d'engegar amb CREATE_NO_WINDOW: si no, cada ffmpeg, git o
 sockseek faria aparèixer una finestra negra.
 """
-import glob
 import os
 import shutil
 import subprocess
@@ -70,14 +69,8 @@ def _pf():
     return out
 
 
-CANDIDATS = {
-    "mp3tag": [r"Mp3tag\Mp3tag.exe"],
-    "spek": [r"Spek\spek.exe", r"Programs\Spek\spek.exe", r"spek\spek.exe"],
-    "nicotine": [r"Nicotine+\Nicotine+.exe", r"Programs\Nicotine+\Nicotine+.exe",
-                 r"Nicotine+\nicotine.exe", r"Programs\Nicotine+\nicotine.exe"],
-}
-NOMS_EXE = {"mp3tag": ("mp3tag.exe",), "spek": ("spek.exe", "spek"),
-            "nicotine": ("nicotine+.exe", "nicotine.exe", "nicotine")}
+CANDIDATS = {"mp3tag": [r"Mp3tag\Mp3tag.exe"]}
+NOMS_EXE = {"mp3tag": ("mp3tag.exe",)}
 
 
 def troba_programa(nom, c=None):
@@ -92,8 +85,6 @@ def troba_programa(nom, c=None):
                 q = os.path.join(base, rel)
                 if os.path.isfile(q):
                     return q
-            for q in glob.glob(os.path.join(base, "*", NOMS_EXE[nom][0])):
-                return q
     for n in NOMS_EXE.get(nom, ()):
         q = shutil.which(n)
         if q:
@@ -101,75 +92,26 @@ def troba_programa(nom, c=None):
     return ""
 
 
-def obre_amb(nom, fitxers, carpeta=None):
-    """Obre fitxers amb Mp3tag o Spek. Torna (ok, missatge)."""
-    exe = troba_programa(nom)
+def obre_mp3tag(fitxers=None, carpeta=None):
+    """Obre el Mp3tag (opcional) amb una carpeta o un fitxer. Torna (ok, missatge)."""
+    exe = troba_programa("mp3tag")
     if not exe:
-        return False, ("No trobo el %s. Posa'n la ruta a Configuracio > Programes." %
-                       {"mp3tag": "Mp3tag", "spek": "Spek", "nicotine": "Nicotine+"}.get(nom, nom))
-    fitxers = [f for f in (fitxers or []) if f]
+        return False, "No trobo el Mp3tag. No cal: pots editar les etiquetes a Ordenar > Moure."
+    fitxers = [os.path.abspath(f) for f in (fitxers or []) if f]
     try:
-        if nom == "mp3tag":
-            # Mp3tag vol les cometes DESPRES dels dos punts (/fp:"carpeta"), aixi
-            # que la linia d'ordres es munta a ma i no amb la llista de subprocess.
-            if carpeta:
-                popen('"%s" /fp:"%s"' % (exe, carpeta) if ES_WIN else [exe, carpeta])
-            elif fitxers:
-                d = os.path.dirname(fitxers[0])
-                popen('"%s" /fp:"%s" /fn:"%s"' % (exe, d, os.path.basename(fitxers[0])) if ES_WIN
-                      else [exe, fitxers[0]])
-            else:
-                popen([exe])
-        elif nom == "spek":
-            for f in fitxers[:4]:          # Spek obre un fitxer per finestra
-                popen([exe, f])
+        # Mp3tag vol les cometes despres dels dos punts (/fp:"carpeta") i el
+        # fitxer de /fn: amb la ruta SENCERA (si no, el busca a la carpeta del
+        # programa que l'obre: "cannot be accessed").
+        if carpeta:
+            popen('"%s" /fp:"%s"' % (exe, carpeta) if ES_WIN else [exe, carpeta])
+        elif fitxers:
+            popen('"%s" /fp:"%s" /fn:"%s"' % (exe, os.path.dirname(fitxers[0]), fitxers[0]) if ES_WIN
+                  else [exe, fitxers[0]])
         else:
-            popen([exe] + fitxers)
+            popen([exe])
         return True, ""
     except Exception as e:
-        return False, "No he pogut obrir-lo: %s" % e
-
-
-# ---------------------------------------------------------------------------
-#  Nicotine+ (comparteix el compte de Soulseek: no poden estar connectats alhora)
-# ---------------------------------------------------------------------------
-def nicotine_obert():
-    if not ES_WIN:
-        try:
-            r = run(["pgrep", "-fi", "nicotine"], timeout=5)
-            return bool(r.stdout.strip())
-        except Exception:
-            return False
-    try:
-        r = run(["tasklist", "/FO", "CSV", "/NH"], timeout=15)
-        return any(n in r.stdout.lower() for n in ('"nicotine+.exe"', '"nicotine.exe"'))
-    except Exception:
-        return False
-
-
-def tanca_nicotine():
-    if ES_WIN:
-        for n in ("Nicotine+.exe", "nicotine.exe"):
-            run(["taskkill", "/IM", n, "/F"], timeout=15)
-    else:
-        run(["pkill", "-fi", "nicotine"], timeout=5)
-    import time
-    for _ in range(20):
-        if not nicotine_obert():
-            return True
-        time.sleep(0.5)
-    return not nicotine_obert()
-
-
-def obre_nicotine():
-    exe = troba_programa("nicotine")
-    if exe:
-        try:
-            popen([exe], creationflags=DESLLIGAT) if ES_WIN else popen([exe])
-            return True
-        except Exception:
-            return False
-    return False
+        return False, "No he pogut obrir el Mp3tag: %s" % e
 
 
 # ---------------------------------------------------------------------------
@@ -368,3 +310,80 @@ def llanca_actualitzador():
     subprocess.Popen(["cmd", "/c", "start", "", bat], cwd=config.ARREL_PROGRAMA,
                      creationflags=DESLLIGAT)
     return True
+
+
+# ---------------------------------------------------------------------------
+#  Identitat de la finestra a la barra de tasques
+#
+#  Sense aixo, Windows veu "Python" (pythonw.exe): surt la seva icona i, si
+#  l'ancores, ancora el Python. Es posen a la finestra les propietats que llegeix
+#  la barra quan fas "Ancora a la barra de tasques":
+#    - AppUserModel.ID: el mateix que l'acces directe -> un sol boto
+#    - RelaunchCommand / DisplayName / Icon: que ha d'obrir el boto ancorat
+#  i la icona del vinil (WM_SETICON).
+# ---------------------------------------------------------------------------
+def finestres_meves():
+    """Els HWND de les finestres visibles d'aquest proces."""
+    if not ES_WIN:
+        return []
+    import ctypes
+    from ctypes import wintypes
+    u32 = ctypes.windll.user32
+    pid = os.getpid()
+    trobades = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def cb(hwnd, _l):
+        p = wintypes.DWORD()
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+        if p.value == pid and u32.IsWindowVisible(hwnd) and not u32.GetWindow(hwnd, 4):  # sense propietari
+            trobades.append(hwnd)
+        return True
+    u32.EnumWindows(cb, 0)
+    return trobades
+
+
+def posa_icona(hwnd, ico):
+    import ctypes
+    u32 = ctypes.windll.user32
+    u32.LoadImageW.restype = ctypes.c_void_p
+    for mida, tipus in ((16, 0), (32, 1), (48, 1)):
+        h = u32.LoadImageW(None, ico, 1, mida, mida, 0x10)     # IMAGE_ICON, LR_LOADFROMFILE
+        if h:
+            u32.SendMessageW(ctypes.c_void_p(hwnd), 0x80, tipus, ctypes.c_void_p(h))   # WM_SETICON
+
+
+def identitat_finestra(hwnd):
+    import pythoncom
+    from win32com.propsys import propsys
+    store = propsys.SHGetPropertyStoreForWindow(hwnd, propsys.IID_IPropertyStore)
+    valors = (("System.AppUserModel.ID", config.APP_ID),
+              ("System.AppUserModel.RelaunchCommand", '"%s" "%s"' % (pythonw(), main_py())),
+              ("System.AppUserModel.RelaunchDisplayNameResource", "Musica"),
+              ("System.AppUserModel.RelaunchIconResource", icona() + ",0"))
+    for nom, v in valors:
+        clau = propsys.PSGetPropertyKeyFromName(nom)
+        store.SetValue(clau, propsys.PROPVARIANTType(v, pythoncom.VT_LPWSTR))
+    store.Commit()
+
+
+def prepara_finestra(intents=40):
+    """Posa icona i identitat a la finestra del programa (quan ja existeix)."""
+    if not ES_WIN:
+        return False
+    import time
+    for _ in range(intents):
+        hwnds = finestres_meves()
+        if hwnds:
+            for hwnd in hwnds:
+                try:
+                    posa_icona(hwnd, icona())
+                except Exception:
+                    pass
+                try:
+                    identitat_finestra(hwnd)
+                except Exception:
+                    pass
+            return True
+        time.sleep(0.25)
+    return False
