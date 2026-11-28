@@ -137,15 +137,15 @@ VISTES.config = async (anar) => {
   if ($("#cf-reorg")) $("#cf-reorg").onclick = proposaReorganitzar;
   if ($("#cf-crea")) $("#cf-crea").onclick = async () => { await api().crea_estructura(); toast("Carpetes creades.", "ok"); };
   $$("#mv-obl .pastilla, #pg-dies .pastilla").forEach((x) => (x.onclick = () => x.classList.toggle("on")));
-  $("#cf-baixa-ss").onclick = async (e) => { e.preventDefault(); const f = await feina("baixa_sockseek", { _titol: "Baixant sockseek" }); if (f && f.estat === "fet") { toast(`sockseek ${h(f.resultat.versio)} a punt.`, "ok"); mostra("config", "soulseek"); } };
+  $("#cf-baixa-ss").onclick = async (e) => { e.preventDefault(); const f = await feina("baixa_sockseek", { _titol: "Baixant sockseek" }); if (teResultat(f)) { toast(`sockseek ${h(f.resultat.versio)} a punt.`, "ok"); mostra("config", "soulseek"); } };
   $("#sp-connecta").onclick = async () => {
     await desaConfig(true);
     toast("T'he obert el navegador: dona-li a «Agree».", "");
     const f = await feina("connecta_spotify", { _titol: "Connectant Spotify" });
-    if (f && f.estat === "fet") { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.llistes = null; mostra("config", "spotify"); }
+    if (teResultat(f)) { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.llistes = null; mostra("config", "spotify"); }
   };
   if ($("#sp-desconnecta")) $("#sp-desconnecta").onclick = async () => { await api().spotify_desconnecta(); mostra("config", "spotify"); };
-  $("#rb-ara").onclick = async () => { await desaConfig(true); const e = await feina("rekordbox", { _titol: "Escrivint el rekordbox.xml" }); if (e && e.estat === "fet") toast("rekordbox.xml escrit.", "ok"); };
+  $("#rb-ara").onclick = async () => { await desaConfig(true); const e = await feina("rekordbox", { _titol: "Escrivint el rekordbox.xml" }); if (teResultat(e)) toast("rekordbox.xml escrit.", "ok"); };
   api().estat_programada().then((e) => { if ($("#pg-estat")) $("#pg-estat").textContent = e ? `Programada. Propera: ${e.propera || "?"}` : (S.ini.windows ? "No programada." : ""); });
   $("#pg-desa").onclick = async () => {
     const r = await api().programada({ activa: $("#pg-activa").checked, hora: $("#pg-hora").value, dies: $$("#pg-dies .pastilla.on").map((x) => x.dataset.d), inclou_soundcloud: $("#pg-sc").checked });
@@ -170,7 +170,7 @@ VISTES.config = async (anar) => {
   $("#pr-diag").onclick = async () => {
     $("#pr-res").innerHTML = `<span class="suau">Provant-ho tot...</span>`;
     const e = await feina("diagnostic", { _titol: "Diagnòstic" });
-    if (e && e.estat === "fet") $("#pr-res").innerHTML = taulaDiagnostic(e.resultat);
+    if (teResultat(e)) $("#pr-res").innerHTML = taulaDiagnostic(e.resultat);
   };
   if (anar) {
     const s = $("#sec-" + anar);
@@ -219,7 +219,7 @@ async function proposaReorganitzar() {
     tancaModal();
     if (!ids.length) return;
     const e = await feina("reorganitza", { ids, _titol: "Ordenant les carpetes" });
-    if (e && e.estat === "fet") { toast(`${e.resultat.fets} carpetes ordenades.`, "ok"); S.ini = await api().estat_inicial(); S.tauler = null; mostra("inici"); }
+    if (teResultat(e)) { toast(`${e.resultat.fets} carpetes ordenades.`, "ok"); S.ini = await api().estat_inicial(); S.tauler = null; mostra("inici"); }
   };
 }
 

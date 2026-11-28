@@ -24,7 +24,7 @@ function passosPosada() {
   const f = new Set(S.ini.falta), c = S.ini.config;
   return [
     { id: "carpeta_musica", fet: !f.has("carpeta_musica"), text: "Tria la carpeta de música", boto: "Triar", fes: assistent },
-    { id: "sockseek", fet: !f.has("sockseek"), text: "Baixa el sockseek (el programa que es connecta a Soulseek)", boto: "Baixar-lo", fes: async () => { const e = await feina("baixa_sockseek", { _titol: "Baixant sockseek" }); if (e && e.estat === "fet") { S.ini = await api().estat_inicial(); mostra("inici"); } } },
+    { id: "sockseek", fet: !f.has("sockseek"), text: "Baixa el sockseek (el programa que es connecta a Soulseek)", boto: "Baixar-lo", fes: async () => { const e = await feina("baixa_sockseek", { _titol: "Baixant sockseek" }); if (teResultat(e)) { S.ini = await api().estat_inicial(); mostra("inici"); } } },
     { id: "soulseek", fet: !f.has("soulseek"), text: "Posa l'usuari i la contrasenya de Soulseek", boto: "Posar-los", fes: () => mostra("config", "soulseek") },
     { id: "spotify", fet: !f.has("spotify"), text: "Posa les credencials d'Spotify (hi ha els passos)", boto: "Posar-les", fes: () => mostra("config", "spotify") },
     { id: "connecta", fet: !!c.spotify.refresh_token_posat, text: "Connecta el teu compte d'Spotify", boto: "Connectar", fes: connectaSpotify, despres: "spotify" },
@@ -46,14 +46,14 @@ function lligaPosadaAPunt() {
 async function connectaSpotify() {
   toast("T'he obert el navegador: dona-li a «Agree».");
   const f = await feina("connecta_spotify", { _titol: "Connectant Spotify" });
-  if (f && f.estat === "fet") { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.ini = await api().estat_inicial(); S.llistes = null; mostra(S.vista); }
+  if (teResultat(f)) { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.ini = await api().estat_inicial(); S.llistes = null; mostra(S.vista); }
 }
 
 async function carregaTauler(forca) {
   if (!S.ini.carpetes.base && !S.ini.carpetes.coleccio) { $("#tauler").innerHTML = ""; return; }
   if (!S.tauler || forca) {
     const e = await feina("tauler", {}, { silenci: true });
-    if (!e || e.estat !== "fet") { $("#tauler") && ($("#tauler").innerHTML = `<div class="targeta suau">No he pogut llegir la col·lecció${e && e.error ? ": " + h(e.error) : ""}.</div>`); return; }
+    if (!teResultat(e)) { $("#tauler") && ($("#tauler").innerHTML = `<div class="targeta suau">No he pogut llegir la col·lecció${e && e.error ? ": " + h(e.error) : ""}.</div>`); return; }
     S.tauler = e.resultat;
     actualitzaXips();
   }

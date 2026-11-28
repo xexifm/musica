@@ -24,7 +24,7 @@ FEINES = {
     "qualitat_fitxers": ("Comprovant la qualitat", accions.qualitat_fitxers, True),
     "millors": ("Buscant millors versions", accions.millors, True),
     "substitueix": ("Substituint per les millors", accions.substitueix_millors, True),
-    "etiquetar": ("Preparant canvis d'etiquetes", accions.etiquetar_proposa, True),
+    "etiquetar": ("Preparant canvis d'etiquetes", accions.etiquetar_proposa, False),   # es pot aplicar mentre busca
     "duplicats": ("Buscant duplicats", accions.duplicats_proposa, True),
     "duplicats_aplica": ("Netejant duplicats", accions.duplicats_aplica, True),
     "cerca_spotify": ("Buscant a Spotify", accions.cerca_spotify, False),
@@ -150,9 +150,11 @@ class Api:
             return {"error": str(e)}
         return {"id": f.id}
 
-    def feina(self, fid, desde=0):
+    def feina(self, fid, desde=0, ja=None):
+        """Estat d'una feina: el registre a partir de 'desde' i, del resultat
+           parcial, nomes el que la finestra encara no te ('ja')."""
         f = GESTOR.troba(fid)
-        return f.estat_dict(desde) if f else None
+        return f.estat_dict(desde, ja) if f else None
 
     def feina_actual(self):
         f = GESTOR.actual

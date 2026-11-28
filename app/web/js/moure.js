@@ -16,7 +16,7 @@ VISTES.moure = async () => {
 async function carregaMoure(forca) {
   if (forca || !S.moure) {
     const e = await feina("per_moure", { _titol: "Mirant què es pot moure" });
-    if (!e || e.estat !== "fet") { $("#mv-cont") && ($("#mv-cont").innerHTML = ""); return; }
+    if (!teResultat(e)) { $("#mv-cont") && ($("#mv-cont").innerHTML = ""); return; }
     S.moure = e.resultat; S.moureEdits = {}; S.moureTriades = new Set(S.moure.files.filter((f) => !f.falta.length).map((f) => f.path));
     actualitzaXips();
   }
@@ -83,7 +83,7 @@ function pintaMoure() {
     if (!llestes.length) return toast("No hi ha cap cançó llesta marcada. Completa'n les etiquetes primer.", "avis");
     if (!(await confirma("Moure a la col·lecció", `Mouré <b>${llestes.length}</b> cançons a <b>${h(S.ini.carpetes.coleccio)}</b>${S.ini.config.rekordbox.activa ? " i actualitzaré el rekordbox.xml" : ""}.`, "Moure"))) return;
     const e = await feina("moure", { paths: llestes, _titol: `Movent ${llestes.length} cançons` });
-    if (e && e.estat === "fet") { avisFet(`${e.resultat.moguts} cançons a la col·lecció.${e.resultat.rekordbox ? " rekordbox.xml actualitzat." : ""}`); S.tauler = null; carregaMoure(true); }
+    if (teResultat(e)) { avisFet(`${e.resultat.moguts} cançons a la col·lecció.${e.resultat.rekordbox ? " rekordbox.xml actualitzat." : ""}`); S.tauler = null; carregaMoure(true); }
   };
 }
 async function desaMoure() {

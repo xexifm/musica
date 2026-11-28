@@ -31,12 +31,17 @@ async function cercaSpotify() {
   S.cercaText = $("#c-text").value;
   if (!S.cercaText.trim()) return;
   $("#c-res").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Buscant a Spotify...</div>`;
-  const e = await feina("cerca_spotify", { text: S.cercaText });
-  if (!e || e.estat !== "fet") { $("#c-res").innerHTML = ""; return; }
-  S.cerca = e.resultat.linies;
-  S.cercaTriades = {};
-  S.cerca.forEach((l, i) => { if (l.candidats.length && !l.candidats[0].tens) S.cercaTriades[i] = 0; });
-  pintaCerca();
+  S.cerca = null; S.cercaTriades = {};
+  const posa = (linies) => {
+    const abans = S.cerca ? S.cerca.length : 0;
+    linies.slice(abans).forEach((l, j) => { if (l.candidats.length && !l.candidats[0].tens) S.cercaTriades[abans + j] = 0; });
+    S.cerca = linies;
+    if (S.vista === "cerca") pintaCerca();
+  };
+  // cada linia surt tan bon punt s'ha trobat
+  const e = await feina("cerca_spotify", { text: S.cercaText }, { enParcial: (acum) => acum.linies && acum.linies.length > (S.cerca ? S.cerca.length : 0) && posa(acum.linies) });
+  if (!teResultat(e)) { if (!S.cerca) $("#c-res").innerHTML = ""; return; }
+  posa(e.resultat.linies);
 }
 function pintaCerca() {
   $("#c-res").innerHTML = `<div class="fila mb"><h2 style="margin:0">Resultats d'Spotify</h2><span class="espai"></span>${botonsMarca("cerca")}</div>${S.cerca.map((l, i) => `
@@ -63,7 +68,7 @@ function pintaCerca() {
     if (!tracks.length) return toast("No has marcat cap cançó.", "avis");
     mostra("activitat");
     const e = await feina("baixar", { tracks, opcions: {}, _titol: `Baixant ${tracks.length} cançons` });
-    if (e && e.estat === "fet") avisFet(`${e.resultat.fets.length} cançons noves a ${h(S.ini.noms.noves)}.`);
+    if (teResultat(e)) avisFet(`${e.resultat.fets.length} cançons noves a ${h(S.ini.noms.noves)}.`);
   };
 }
 async function cercaSoulseek() {
@@ -72,7 +77,7 @@ async function cercaSoulseek() {
   S.soulseekQ = qq;
   $("#s-res").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Buscant «${h(qq)}» a Soulseek...</div>`;
   const e = await feina("cerca_soulseek", { query: qq, tots_formats: $("#s-tots").checked, _titol: "Buscant a Soulseek" });
-  if (!e || e.estat !== "fet") { $("#s-res").innerHTML = ""; return; }
+  if (!teResultat(e)) { $("#s-res").innerHTML = ""; return; }
   S.soulseek = e.resultat;
   pintaSoulseek();
 }
@@ -86,6 +91,6 @@ function pintaSoulseek() {
   $$("[data-baixa]").forEach((b) => (b.onclick = async () => {
     const x = r.resultats[+b.dataset.baixa];
     const e = await feina("baixa_resultat", { link: x.link, track: S.etiquetarCom, opcions: {}, _titol: "Baixant " + x.nom });
-    if (e && e.estat === "fet") avisFet(`A ${h(S.ini.noms.noves)}: ${h(e.resultat.path.split(/[\\/]/).pop())}`);
+    if (teResultat(e)) avisFet(`A ${h(S.ini.noms.noves)}: ${h(e.resultat.path.split(/[\\/]/).pop())}`);
   }));
 }

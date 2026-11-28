@@ -417,8 +417,10 @@ def llanca_actualitzador():
     bat = os.path.join(config.ARREL_PROGRAMA, "Actualitzar.bat")
     if not (ES_WIN and os.path.isfile(bat)):
         return False
-    subprocess.Popen(["cmd", "/c", "start", "", bat], cwd=config.ARREL_PROGRAMA,
-                     creationflags=DESLLIGAT)
+    # Una consola nova amb "cmd /c": quan l'actualitzacio acaba, es tanca sola.
+    # (Abans era "start", que obre els .bat amb /k i deixava la finestra oberta.)
+    subprocess.Popen(["cmd", "/c", bat], cwd=config.ARREL_PROGRAMA,
+                     creationflags=0x00000010 | 0x00000200)     # CREATE_NEW_CONSOLE | NEW_PROCESS_GROUP
     return True
 
 

@@ -10,18 +10,22 @@ VISTES.duplicats = () => {
   $("#d-busca").onclick = async () => {
     const c = await valorCarpeta("d-carpeta"); if (!c) return;
     S.dupCarpeta = $("#d-carpeta").value;
-    const e = await feina("duplicats", { quina: c, _titol: "Buscant duplicats" });
-    if (e && e.estat === "fet") {
-      S.dup = e.resultat; S.dupQuina = c; S.dupDec = {};
-      S.dup.grups.forEach((g, i) => (S.dupDec[i] = { on: true, conserva: g.fitxers[0].path }));
-      if (S.vista === "duplicats") pintaDuplicats();
-    }
+    S.dup = null; S.dupQuina = c; S.dupDec = {};
+    const posa = (r, enMarxa) => {
+      r.grups.forEach((g, i) => { if (!S.dupDec[i]) S.dupDec[i] = { on: true, conserva: g.fitxers[0].path }; });
+      const abans = S.dup ? S.dup.grups.length : -1;
+      S.dup = { ...r, enMarxa };
+      if (S.vista === "duplicats" && (abans !== r.grups.length || !enMarxa)) pintaDuplicats();
+    };
+    // els grups van sortint a mesura que es troben
+    const e = await feina("duplicats", { quina: c, _titol: "Buscant duplicats" }, { enParcial: (acum) => posa(acum, true) });
+    if (teResultat(e)) posa(e.resultat, false);
   };
   if (S.dup) pintaDuplicats();
 };
 function pintaDuplicats() {
   const G = S.dup.grups;
-  $("#d-res").innerHTML = `<div class="fila mb"><h2 style="margin:0">${G.length} grups amb duplicats</h2><span class="espai"></span>${G.length ? botonsMarca("dup") : ""}</div>
+  $("#d-res").innerHTML = `<div class="fila mb">${S.dup.enMarxa ? `<div class="vinil petit gira"><span></span></div>` : ""}<h2 style="margin:0">${S.dup.enMarxa ? "Buscant... " : ""}${G.length} grups amb duplicats</h2><span class="espai"></span>${G.length ? botonsMarca("dup") : ""}</div>
     ${G.map((g, i) => `<div class="targeta"><div class="fila mb"><label class="fila"><input type="checkbox" data-g="${i}" ${S.dupDec[i].on ? "checked" : ""}><b>Netejar aquest grup</b></label></div>
       <table class="taula"><tbody>${g.fitxers.map((f) => `<tr><td style="width:30px"><input type="radio" name="g${i}" data-gi="${i}" value="${h(f.path)}" ${S.dupDec[i].conserva === f.path ? "checked" : ""}></td>
         <td>${h(f.nom)}<div class="apagat petit">${h(f.carpeta)}</div></td><td class="num">${f.br} kbps</td><td class="num">${f.mb} MB</td><td>${khzBarra(f.khz, S.ini.config.qualitat.khz_minim)}</td>
@@ -37,6 +41,6 @@ function pintaDuplicats() {
     const decisions = G.map((g, i) => ({ conserva: S.dupDec[i].conserva, treu: g.fitxers.map((f) => f.path).filter((p) => p !== S.dupDec[i].conserva), on: S.dupDec[i].on })).filter((d) => d.on);
     if (!decisions.length) return;
     const e = await feina("duplicats_aplica", { quina: S.dupQuina, decisions, _titol: "Netejant duplicats" });
-    if (e && e.estat === "fet") { toast(`${e.resultat.moguts} còpies apartades.`, "ok"); S.dup = null; mostra("duplicats"); }
+    if (teResultat(e)) { toast(`${e.resultat.moguts} còpies apartades.`, "ok"); S.dup = null; mostra("duplicats"); }
   };
 }

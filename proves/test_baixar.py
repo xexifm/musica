@@ -156,3 +156,32 @@ def test_mode_festa(entorn, monkeypatch):
     pl = nodes["Festa " + time.strftime("%Y-%m-%d")]
     assert len(pl.findall("TRACK")) == 2
     assert e["en_marxa"] is False
+
+
+def test_resultat_parcial_es_veu_a_trossos_i_es_conserva_en_aturar():
+    import time
+    from nucli.feines import Gestor
+
+    def llarga(f):
+        trobades = []
+        f.parcial = {"cancons": trobades, "mirades": 0}
+        for i in range(1000):
+            f.comprova()
+            trobades.append({"n": i})
+            f.parcial["mirades"] = i + 1
+            time.sleep(0.02)
+        return {"cancons": trobades}
+    g = Gestor()
+    f = g.comenca("llarga", "Llarga", llarga)
+    time.sleep(0.2)
+    e1 = f.estat_dict(0)
+    n1 = e1["parcial_n"]["cancons"]
+    assert n1 >= 3 and len(e1["parcial"]["cancons"]) == n1
+    time.sleep(0.15)
+    e2 = f.estat_dict(0, {"cancons": n1})          # nomes les noves
+    assert e2["parcial"]["cancons"] and e2["parcial"]["cancons"][0]["n"] == n1
+    g.atura_tot(espera=3)
+    assert f.estat == "aturada"
+    assert len(f.resultat["cancons"]) >= n1 and f.resultat["mirades"] == len(f.resultat["cancons"])
+    assert f.estat_dict(0)["resultat"]["cancons"]
+    assert os.path.isfile(f.report)

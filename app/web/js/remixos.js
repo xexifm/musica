@@ -8,7 +8,7 @@ VISTES.remixos = async () => {
     `<button class="btn" data-carpeta="remixos">${ico("carpeta")}Obrir Remixos</button>`) + `<div id="r-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
   if (!S.remix) {
     const e = await feina("candidates_remix");
-    if (!e || e.estat !== "fet") { $("#r-cont") && ($("#r-cont").innerHTML = ""); return; }
+    if (!teResultat(e)) { $("#r-cont") && ($("#r-cont").innerHTML = ""); return; }
     S.remix = e.resultat.cancons;
   }
   pintaRemixos();
@@ -46,6 +46,6 @@ function pintaRemixos() {
     if (!cancons.length) return toast("Tria alguna cançó.", "avis");
     mostra("activitat");
     const e = await feina("remixos", { cancons, opcions: { soundcloud: $("#r-sc").checked }, _titol: `Remixos de ${cancons.length} cançons` });
-    if (e && e.estat === "fet") { S.remix = null; S.remixTriades.clear(); avisFet(`${e.resultat.fets.length} remixos nous.`); }
+    if (teResultat(e)) { S.remix = null; S.remixTriades.clear(); avisFet(`${e.resultat.fets.length} remixos nous.`); }
   };
 }

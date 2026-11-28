@@ -80,7 +80,13 @@
     estat_inicial: () => ini, novetats: () => ({ missatges: [] }),
     ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
     comenca: (tipus, params) => { const id = tipus + ++n; feines[id] = { tipus, params, t: 0 }; return { id }; },
-    feina: (id) => { const f = feines[id]; f.t++; const corrent = window.__CORRENT && f.tipus === "baixar";
+    feina: (id) => { const f = feines[id]; f.t++;
+      if (f.tipus === "etiquetar" && (f.t === 1 || window.__LENT)) {   // les propostes arriben a trossos
+        const r = resultats.etiquetar;
+        return { id, tipus: f.tipus, titol: "Preparant canvis d'etiquetes", estat: "corrent", fet: 1, total: 5, text: "", log: [], log_n: 0, segons: 3, exclusiva: false,
+          parcial: { propostes: f.t === 1 ? r.propostes.slice(0, 1) : [], feina_id: "x", arrel: r.arrel }, parcial_n: { propostes: 1 } };
+      }
+      const corrent = window.__CORRENT && f.tipus === "baixar";
       return { id, tipus: f.tipus, titol: (f.params && f.params._titol) || f.tipus, estat: corrent ? "corrent" : "fet", fet: 3, total: 7, text: "Downloading: Mau P - Drugs From Amsterdam.mp3", log: f.t === 1 ? log : [], log_n: log.length, error: "", resultat: corrent ? null : resultats[f.tipus], segons: 154, report: "x", exclusiva: true }; },
     audio: (p) => ({ url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artista: "Fisher", khz: 20.1, caratula: null }),
     espectre: () => ({ src: window.__ESPECTRE || C(5), khz: 17.1, minim: 19, durada: 360, nyquist: 22.05, br: 320, artista: "Rosalía", titol: "Despechá", nom: "x.mp3" }),

@@ -26,6 +26,8 @@ def qualitat(f, quina, totes=False):
     f.say("   Descodifico un minut del centre de cada canco i miro on talla l'espectre.")
     f.say("   Les que ja havia mirat i no han canviat no es tornen a mirar.")
     out, mirades, noves = [], 0, 0
+    res = {"arrel": arrel, "minim": minim, "cancons": out, "mirades": 0}
+    f.parcial = res
     try:
         for i, p in enumerate(fitxers, 1):
             f.comprova()
@@ -39,6 +41,7 @@ def qualitat(f, quina, totes=False):
                 if noves % 25 == 0:
                     biblioteca.desa_cau()
             mirades += 1
+            res["mirades"] = mirades
             if totes or (t is not None and t < minim):
                 art, tit = biblioteca.art_tit(p)
                 out.append({"path": p, "nom": os.path.basename(p), "khz": t, "artista": art, "titol": tit,
@@ -55,7 +58,7 @@ def qualitat(f, quina, totes=False):
                     "Poden ser recodificacions d'un mp3 pitjor. Mira'n l'espectre al programa per veure-ho\n"
                     "i, si vols, busca'n una versio millor.",
                     ["   %5.1f kHz   %s" % (x["khz"], os.path.relpath(x["path"], arrel)) for x in dol])])
-    return {"arrel": arrel, "minim": minim, "cancons": out, "mirades": mirades}
+    return res
 
 
 def qualitat_fitxers(f, paths):
@@ -65,6 +68,7 @@ def qualitat_fitxers(f, paths):
         raise RuntimeError("Per mirar la qualitat real cal ffmpeg i numpy.")
     minim = float(config.carrega()["qualitat"]["khz_minim"])
     out = []
+    f.parcial = {"arrel": "", "minim": minim, "cancons": out, "mirades": 0}
     try:
         for i, p in enumerate(paths, 1):
             f.comprova()
@@ -94,6 +98,7 @@ def millors(f, paths, opcions=None):
     tmp = os.path.join(k["noves"], "_tmp_millors")
     os.makedirs(tmp, exist_ok=True)
     fets, sense = [], []
+    f.parcial = {"fets": fets, "sense": sense}
     try:
         with Sockseek(f, cfg) as ss:
             f.say("== Buscant millors versions de %d cancons ==" % len(paths))
@@ -143,6 +148,7 @@ def substitueix_millors(f, parelles):
     cfg = config.carrega()
     k = _carpetes(cfg)
     n = 0
+    f.parcial = lambda: {"substituides": n}
     for par in parelles:
         orig, nou = par["path"], par["nou"]
         if not (os.path.exists(orig) and os.path.exists(nou)):

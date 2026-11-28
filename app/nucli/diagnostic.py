@@ -17,6 +17,7 @@ def diagnostic(f):
     cfg = config.carrega()
     k = config.carpetes(cfg)
     files = []
+    f.parcial = {"proves": files}
 
     def prova(nom, fn):
         try:

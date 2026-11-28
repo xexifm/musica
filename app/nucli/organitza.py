@@ -119,6 +119,7 @@ def reorganitza(f, ids):
     cfg = config.carrega()
     f.say("== Reorganitzant les carpetes de %s ==" % p["base"])
     fets = []
+    f.parcial = lambda: {"fets": len(fets), "carpetes": config.carpetes()}
     for i, m in enumerate(triats, 1):
         f.comprova()
         f.progres(i - 1, len(triats), m["que"])
@@ -191,7 +192,8 @@ def per_moure(f):
     if esp is not None:
         sense = [(p, e) for p, e in items if e.get("khz") is None and p.lower().endswith(".mp3")]
         for i, (p, e) in enumerate(sense, 1):
-            f.comprova()
+            if f.aturant:            # si l'atures, ensenya el que hi ha (sense mesurar la resta)
+                break
             f.progres(i - 1, len(sense), "Mirant la qualitat: " + os.path.basename(p))
             e["khz"] = esp.talla_khz(p)
         biblioteca.desa_cau()
@@ -251,6 +253,7 @@ def mou(f, paths):
     os.makedirs(k["coleccio"], exist_ok=True)
     f.say("== Movent %d cancons a %s ==" % (len(paths), k["coleccio"]))
     moguts = []
+    f.parcial = lambda: {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": None}
     for i, p in enumerate(paths, 1):
         f.comprova()
         f.progres(i - 1, len(paths), os.path.basename(p))

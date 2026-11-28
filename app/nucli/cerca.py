@@ -26,6 +26,7 @@ def cerca_spotify(f, text):
         pass
     linies = [l.strip() for l in (text or "").splitlines() if l.strip()]
     out = []
+    f.parcial = {"linies": out}
     for i, l in enumerate(linies, 1):
         f.comprova()
         f.progres(i - 1, len(linies), l)

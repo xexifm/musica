@@ -45,6 +45,7 @@ def duplicats_proposa(f, quina):
         grups[clau_duplicat(p)].append(p)
     multi = [g for g in grups.values() if len(g) > 1]
     out = []
+    f.parcial = {"arrel": arrel, "grups": out}
     try:
         for i, g in enumerate(multi, 1):
             f.comprova()
@@ -66,6 +67,7 @@ def duplicats_aplica(f, quina, decisions):
     arrel = _arrel(cfg, quina)
     rebutjat = os.path.join(arrel, "_rebutjats")
     moguts = []
+    f.parcial = lambda: {"moguts": len(moguts), "carpeta": rebutjat}
     for d in decisions:
         for s in d.get("treu", []):
             if not os.path.exists(s) or s == d.get("conserva"):

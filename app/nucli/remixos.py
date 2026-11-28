@@ -52,6 +52,8 @@ def remixos(f, cancons, opcions=None):
     tmp = os.path.join(k["noves"], "_tmp_remix")
     os.makedirs(tmp, exist_ok=True)
     fets, sense = [], []
+    f.parcial = lambda: {"fets": fets, "sense": list(sense) if f.aturant else [], "gates": b.gates,
+                         "rebutjats": b.rebutjats}
     try:
         with Sockseek(f, cfg) as ss:
             f.say("== Buscant remixos de %d cancons ==" % len(cancons))

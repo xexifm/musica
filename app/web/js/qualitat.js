@@ -13,16 +13,35 @@ VISTES.qualitat = () => {
   $("#q-comprova").onclick = async () => {
     const c = await valorCarpeta("q-carpeta"); if (!c) return;
     S.qualCarpeta = $("#q-carpeta").value;
-    const e = await feina("qualitat", { quina: c, totes: $("#q-totes").checked, _titol: "Comprovant la qualitat" });
-    if (e && e.estat === "fet") { S.qualitat = e.resultat; S.qualTriades = new Set(e.resultat.cancons.filter((x) => x.dubtosa).map((x) => x.path)); if (S.vista === "qualitat") pintaQualitat(); }
+    S.qualitat = null; S.qualTriades = new Set(); S._qn = -1;
+    // les sospitoses van sortint a mesura que es miren (les noves dubtoses, ja marcades)
+    const posa = (r, enMarxa) => {
+      const vistes = new Set((S.qualitat ? S.qualitat.cancons : []).map((x) => x.path));
+      r.cancons.filter((x) => x.dubtosa && !vistes.has(x.path)).forEach((x) => S.qualTriades.add(x.path));
+      S.qualitat = { ...r, cancons: [...r.cancons].sort(((a, b) => (a.khz == null) - (b.khz == null) || (a.khz || 0) - (b.khz || 0))), enMarxa };
+    };
+    const e = await feina("qualitat", { quina: c, totes: $("#q-totes").checked, _titol: "Comprovant la qualitat" }, {
+      enParcial: (acum) => {
+        posa(acum, true);
+        if (S.vista !== "qualitat") return;
+        if (acum.cancons.length !== S._qn || !$("#q-res").innerHTML) { S._qn = acum.cancons.length; pintaQualitat(); }
+        else if ($("#q-cap")) $("#q-cap").innerHTML = capQualitat();
+      },
+    });
+    if (teResultat(e)) { posa(e.resultat, false); if (S.vista === "qualitat") pintaQualitat(); }
   };
   if (S.qualitat) pintaQualitat();
 };
+function capQualitat() {
+  const qq = S.qualitat, n = qq.cancons.filter((x) => x.dubtosa).length;
+  return qq.enMarxa ? `<div class="vinil petit gira"><span></span></div><h2 style="margin:0">Comprovant... ${n} sospitoses de ${num(qq.mirades)} mirades</h2><span class="suau petit">Ja les pots escoltar, mirar i tornar a buscar.</span>`
+    : `<h2 style="margin:0">${n} sospitoses de ${num(qq.mirades)}</h2>`;
+}
 function pintaQualitat() {
   const qq = S.qualitat;
   const vis = qq.cancons.slice(0, 800);
   $("#q-res").innerHTML = `
-    <div class="fila mb"><h2 style="margin:0">${qq.cancons.filter((x) => x.dubtosa).length} sospitoses de ${num(qq.mirades)}</h2><span class="espai"></span>${botonsMarca("qual")}</div>
+    <div class="fila mb"><div class="fila" id="q-cap">${capQualitat()}</div><span class="espai"></span>${botonsMarca("qual")}</div>
     <div class="targeta"><table class="taula"><thead><tr><th></th><th>Cançó</th><th class="num">kbps</th><th>Tall de freqüències (kHz)</th><th></th></tr></thead><tbody>
     ${vis.map((x) => `<tr><td style="width:34px"><input type="checkbox" data-p="${h(x.path)}" ${S.qualTriades.has(x.path) ? "checked" : ""}></td>
       <td><div class="canco"><div class="txt"><div class="t">${h(x.titol || x.nom)}</div><div class="a">${h(x.artista)}</div></div></div></td><td class="num">${x.br || ""}</td><td>${khzBarra(x.khz, qq.minim)}</td>
@@ -41,7 +60,7 @@ async function buscaMillors(paths) {
   if (!paths.length) return toast("Marca alguna cançó.", "avis");
   mostra("activitat");
   const e = await feina("millors", { paths, opcions: {}, _titol: paths.length === 1 ? "Buscant una versió millor" : `Millors versions de ${paths.length}` });
-  if (e && e.estat === "fet") { S.millors = e.resultat; avisFet(`${e.resultat.fets.length} versions millors a ${h(S.ini.noms.millors)}.`); pintaResultat(e); }
+  if (teResultat(e)) { S.millors = e.resultat; avisFet(`${e.resultat.fets.length} versions millors a ${h(S.ini.noms.millors)}.`); pintaResultat(e); }
 }
 function resultatMillors(r) {
   return `<div class="targeta"><div class="fila mb"><h2 style="margin:0">Versions millors trobades (${r.fets.length})</h2><span class="espai"></span>${r.fets.length ? `<button class="btn prim" id="m-subst">Substituir les marcades</button>` : ""}</div>
@@ -54,6 +73,6 @@ function lligaMillors(r) {
     const parelles = $$("input[data-m]").filter((x) => x.checked).map((x) => r.fets[+x.dataset.m]);
     if (!parelles.length) return;
     const e = await feina("substitueix", { parelles, _titol: "Substituint" });
-    if (e && e.estat === "fet") { toast(`${e.resultat.substituides} substituïdes.`, "ok"); S.millors = null; S.qualitat = null; }
+    if (teResultat(e)) { toast(`${e.resultat.substituides} substituïdes.`, "ok"); S.millors = null; S.qualitat = null; }
   };
 }

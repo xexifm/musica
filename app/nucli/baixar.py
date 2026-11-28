@@ -136,6 +136,12 @@ def baixar(f, tracks, opcions=None):
         f.say("   No hi ha res a baixar.")
         return {"fets": [], "fallats": [], "rebutjats": [], "gates": []}
     usar_sc = opcions.get("soundcloud", cfg["fonts"].get("soundcloud", True))
+    # el que ja s'ha baixat es veu a mesura; si s'atura, les que falten son "no baixades"
+    f.parcial = lambda: {
+        "fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],
+        "fallats": [track_publica(t) for t in pendents if not t.get("_ok")] if f.aturant else [],
+        "rebutjats": b.rebutjats, "gates": b.gates,
+        "pendents": sum(1 for t in pendents if not t.get("_ok"))}
     tmp = os.path.join(k["noves"], "_tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp, exist_ok=True)

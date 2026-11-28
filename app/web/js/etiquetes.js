@@ -15,42 +15,100 @@ VISTES.etiquetes = async () => {
   if ($("#e-desfes")) $("#e-desfes").onclick = async () => {
     if (!(await confirma("Desfer l'últim etiquetatge", `Tornaré a posar els camps de text tal com eren el ${h(bk.quan)} (${bk.n} fitxers). Les caràtules no es poden desfer.`, "Desfer"))) return;
     const e = await feina("desfes", { _titol: "Desfent l'últim etiquetatge" });
-    if (e && e.estat === "fet") toast(`${e.resultat.restaurats} fitxers restaurats.`, "ok");
+    if (teResultat(e)) toast(`${e.resultat.restaurats} fitxers restaurats.`, "ok");
   };
+  if (S.etiq && S.etiq.buscant) { $("#e-proposa").disabled = true; $("#e-proposa").lastChild.textContent = "Buscant..."; }
   $("#e-proposa").onclick = async () => {
     const camps = $$("#e-camps .pastilla.on").map((p) => p.dataset.v);
     if (!camps.length) return toast("Tria què vols repassar.", "avis");
     const c = await valorCarpeta("e-carpeta"); if (!c) return;
     S.etiqCarpeta = $("#e-carpeta").value; S.etiqCamps = camps;
-    const e = await feina("etiquetar", { quina: c, camps, _titol: "Preparant canvis d'etiquetes" });
-    if (e && e.estat === "fet") {
-      S.etiq = e.resultat; S.etiqDec = {};
-      S.etiq.propostes.forEach((p) => { S.etiqDec[p.path] = Object.fromEntries(Object.keys(p.canvis).map((k) => [k, true])); });
-      if (S.vista === "etiquetes") pintaEtiquetes();
+    S.etiq = { propostes: [], feina_id: null, buscant: true }; S.etiqDec = {}; S.etiqFets = new Set();
+    $("#e-proposa").disabled = true;
+    pintaEtiquetes();
+    // les propostes van sortint a mesura que es troben, i les pots aplicar sense esperar
+    const e = await feina("etiquetar", { quina: c, camps, _titol: "Preparant canvis d'etiquetes" }, {
+      enParcial: (acum) => {
+        if (!S.etiq || !S.etiq.buscant) return;
+        S.etiq.feina_id = acum.feina_id;
+        const nous = (acum.propostes || []).slice(S.etiq.propostes.length);
+        nous.forEach((p) => { S.etiqDec[p.path] = Object.fromEntries(Object.keys(p.canvis).map((k) => [k, true])); });
+        S.etiq.propostes.push(...nous);
+        if (S.vista === "etiquetes") afegeixPropostes(nous);
+      },
+    });
+    if (!S.etiq) return;
+    S.etiq.buscant = false;
+    if ($("#e-proposa")) $("#e-proposa").disabled = false;
+    if (teResultat(e)) {
+      S.etiq.feina_id = e.resultat.feina_id;
+      const nous = e.resultat.propostes.slice(S.etiq.propostes.length);
+      nous.forEach((p) => { S.etiqDec[p.path] = Object.fromEntries(Object.keys(p.canvis).map((k) => [k, true])); });
+      S.etiq.propostes.push(...nous);
     }
+    if (S.vista === "etiquetes") pintaEtiquetes();
   };
   if (S.etiq) pintaEtiquetes();
 };
+
+function targetaProposta(p, i) {
+  const img = (m, t) => `<figure>${m && m.src ? `<img src="${m.src}">` : `<div class="buit">cap</div>`}<figcaption>${t}${m && m.w ? ` · ${m.w}×${m.h} · ${m.kb} KB` : ""}</figcaption></figure>`;
+  const d = S.etiqDec[p.path] || {};
+  return `<div class="targeta proposta" data-prop="${i}"><div class="fila"><b>${h(p.nom)}</b><span class="espai"></span>${botonsFitxer(p.path)}</div>
+      ${p.canvis.titol ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="titol" ${d.titol ? "checked" : ""}><span class="suau">Títol/artista</span><div class="de-a"><span class="vell">${h(p.canvis.titol.actual)}</span>→<span class="nou">${h(p.canvis.titol.proposat)}</span><span class="apagat petit">${h(p.canvis.titol.font)}</span></div></div>` : ""}
+      ${p.canvis.any ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="any" ${d.any ? "checked" : ""}><span class="suau">Any</span><div class="de-a"><span class="vell">${h(p.canvis.any.actual || "(buit)")}</span>→<span class="nou">${h(p.canvis.any.proposat)}</span><span class="apagat petit">${h(p.canvis.any.font)}</span></div></div>` : ""}
+      ${p.canvis.caratula ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="caratula" ${d.caratula ? "checked" : ""}><span class="suau">Caràtula</span><div class="caratules">${img(p.canvis.caratula.actual, "la teva")}<span class="suau">→</span>${img(p.canvis.caratula.proposat, "proposada")}</div></div>` : ""}
+      ${p.canvis.brossa ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="brossa" ${d.brossa ? "checked" : ""}><span class="suau">Brossa</span><div class="de-a"><span class="mono apagat">${h(p.canvis.brossa.camps.join(", "))}</span></div></div>` : ""}
+    </div>`;
+}
+const etiqPendents = () => S.etiq.propostes.filter((p) => !S.etiqFets.has(p.path));
+const etiqNCanvis = () => etiqPendents().reduce((a, p) => a + Object.values(S.etiqDec[p.path] || {}).filter(Boolean).length, 0);
+function etiqCapcalera() {
+  const n = etiqPendents().length;
+  return S.etiq.buscant
+    ? `<div class="vinil petit gira"><span></span></div><h2 style="margin:0">Buscant... ${n} amb canvis fins ara</h2><span class="suau petit">Ja les pots revisar i aplicar: no cal esperar que acabi.</span>`
+    : `<h2 style="margin:0">${n} fitxers amb canvis proposats</h2>`;
+}
+function lligaTargetes(arrel) {
+  $$("input[data-k]", arrel).forEach((x) => (x.onchange = () => {
+    S.etiqDec[S.etiq.propostes[+x.dataset.i].path][x.dataset.k] = x.checked;
+    $("#e-n").textContent = etiqNCanvis();
+  }));
+}
+function afegeixPropostes(nous) {
+  const llista = $("#e-llista");
+  if (!llista) return pintaEtiquetes();
+  const ini = S.etiq.propostes.length - nous.length;
+  const tmp = document.createElement("div");
+  tmp.innerHTML = nous.map((p, j) => targetaProposta(p, ini + j)).join("");
+  lligaTargetes(tmp);
+  $("#e-buit") && $("#e-buit").remove();
+  llista.append(...tmp.children);
+  $("#e-cap").innerHTML = etiqCapcalera();
+  $("#e-n").textContent = etiqNCanvis();
+}
 function pintaEtiquetes() {
   const P = S.etiq.propostes;
-  const nCanvis = () => Object.values(S.etiqDec).reduce((a, d) => a + Object.values(d).filter(Boolean).length, 0);
-  const img = (m, t) => `<figure>${m && m.src ? `<img src="${m.src}">` : `<div class="buit">cap</div>`}<figcaption>${t}${m && m.w ? ` · ${m.w}×${m.h} · ${m.kb} KB` : ""}</figcaption></figure>`;
+  const pend = P.map((p, i) => [p, i]).filter(([p]) => !S.etiqFets.has(p.path));
   $("#e-res").innerHTML = `
-    <div class="fila mb"><h2 style="margin:0">${P.length} fitxers amb canvis proposats</h2><span class="espai"></span>${botonsMarca("etiq")}</div>
-    ${P.length ? P.map((p, i) => `<div class="targeta proposta"><div class="fila"><b>${h(p.nom)}</b><span class="espai"></span>${botonsFitxer(p.path)}</div>
-      ${p.canvis.titol ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="titol" ${S.etiqDec[p.path].titol ? "checked" : ""}><span class="suau">Títol/artista</span><div class="de-a"><span class="vell">${h(p.canvis.titol.actual)}</span>→<span class="nou">${h(p.canvis.titol.proposat)}</span><span class="apagat petit">${h(p.canvis.titol.font)}</span></div></div>` : ""}
-      ${p.canvis.any ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="any" ${S.etiqDec[p.path].any ? "checked" : ""}><span class="suau">Any</span><div class="de-a"><span class="vell">${h(p.canvis.any.actual || "(buit)")}</span>→<span class="nou">${h(p.canvis.any.proposat)}</span><span class="apagat petit">${h(p.canvis.any.font)}</span></div></div>` : ""}
-      ${p.canvis.caratula ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="caratula" ${S.etiqDec[p.path].caratula ? "checked" : ""}><span class="suau">Caràtula</span><div class="caratules">${img(p.canvis.caratula.actual, "la teva")}<span class="suau">→</span>${img(p.canvis.caratula.proposat, "proposada")}</div></div>` : ""}
-      ${p.canvis.brossa ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="brossa" ${S.etiqDec[p.path].brossa ? "checked" : ""}><span class="suau">Brossa</span><div class="de-a"><span class="mono apagat">${h(p.canvis.brossa.camps.join(", "))}</span></div></div>` : ""}
-    </div>`).join("") : `<div class="targeta suau">Res a proposar: tot està com toca.</div>`}
-    <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="e-n">${nCanvis()}</b> canvis marcats</span><span class="espai"></span><button class="btn prim gran" id="e-aplica">${ico("check")}Aplicar els marcats</button></div>`;
-  $$("input[data-k]", $("#e-res")).forEach((x) => (x.onchange = () => { S.etiqDec[P[+x.dataset.i].path][x.dataset.k] = x.checked; $("#e-n").textContent = nCanvis(); }));
-  $("[data-marca='etiq']").onclick = () => { P.forEach((p) => Object.keys(p.canvis).forEach((k) => (S.etiqDec[p.path][k] = true))); pintaEtiquetes(); };
-  $("[data-desmarca='etiq']").onclick = () => { P.forEach((p) => Object.keys(p.canvis).forEach((k) => (S.etiqDec[p.path][k] = false))); pintaEtiquetes(); };
+    <div class="fila mb" id="e-cap-fila"><div class="fila" id="e-cap">${etiqCapcalera()}</div><span class="espai"></span>${botonsMarca("etiq")}</div>
+    <div id="e-llista">${pend.map(([p, i]) => targetaProposta(p, i)).join("")}</div>
+    ${pend.length ? "" : `<div class="targeta suau" id="e-buit">${S.etiq.buscant ? "Encara no n'he trobat cap amb canvis. Van sortint aquí a mesura que les trobo." : "Res a proposar: tot està com toca."}</div>`}
+    <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="e-n">${etiqNCanvis()}</b> canvis marcats</span><span class="espai"></span><button class="btn prim gran" id="e-aplica">${ico("check")}Aplicar els marcats</button></div>`;
+  lligaTargetes($("#e-res"));
+  const totes = (v) => () => { etiqPendents().forEach((p) => Object.keys(p.canvis).forEach((k) => (S.etiqDec[p.path][k] = v))); pintaEtiquetes(); };
+  $("[data-marca='etiq']").onclick = totes(true);
+  $("[data-desmarca='etiq']").onclick = totes(false);
   $("#e-aplica").onclick = async () => {
-    const decisions = P.map((p) => ({ path: p.path, ...S.etiqDec[p.path] })).filter((d) => d.titol || d.any || d.caratula || d.brossa);
+    const decisions = etiqPendents().map((p) => ({ path: p.path, ...S.etiqDec[p.path] })).filter((d) => d.titol || d.any || d.caratula || d.brossa);
     if (!decisions.length) return toast("No hi ha cap canvi marcat.", "avis");
+    if (!S.etiq.feina_id) return toast("Encara no hi ha cap proposta.", "avis");
     const e = await feina("etiquetar_aplica", { feina_id: S.etiq.feina_id, decisions, _titol: "Aplicant etiquetes" });
-    if (e && e.estat === "fet") { toast(`${e.resultat.fets.length} fitxers etiquetats.`, "ok"); S.etiq = null; S.ini = await api().estat_inicial(); mostra("etiquetes"); }
+    if (teResultat(e)) {
+      decisions.forEach((d) => S.etiqFets.add(d.path));      // les aplicades surten de la llista
+      toast(`${e.resultat.fets.length} fitxers etiquetats.${S.etiq.buscant ? " Continuo buscant les altres." : ""}`, "ok");
+      S.ini = await api().estat_inicial();
+      if (S.vista === "etiquetes") pintaEtiquetes();
+    }
   };
 }

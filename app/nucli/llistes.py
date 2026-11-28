@@ -57,13 +57,22 @@ def llistes_disponibles(f):
 
 
 def compara(f, ids):
-    """Llegeix les llistes 'ids' i mira que en tens i que et falta."""
+    """Llegeix les llistes 'ids' i mira que en tens i que et falta. Cada llista
+       es compara tan bon punt es llegeix: la finestra les va ensenyant una a una."""
     cfg = config.carrega()
     k = _carpetes(cfg)
     sp = Spotify(f, cfg)
-    f.say("== Llegint les llistes d'Spotify ==")
     noms = cfg["llistes"]["noms"]
-    dades_llistes = []
+    f.say("== Mirant que ja tens ==")
+    idx = biblioteca.index_actual(f, cfg)
+    f.say("   %d fitxers a %s i %s" % (len(idx.items), os.path.basename(k["coleccio"]),
+                                       os.path.basename(k["noves"] or "")))
+    f.say("")
+    f.say("== Llegint les llistes d'Spotify ==")
+    ign = ignorades()
+    out, vistos = [], set()
+    total = [0]
+    f.parcial = lambda: {"llistes": out, "total_falten": total[0]}
     for i, pid in enumerate(ids, 1):
         f.comprova()
         nom = noms.get(pid) or ("Cancons que m'agraden" if pid == LIKED else pid)
@@ -77,17 +86,6 @@ def compara(f, ids):
                 f.say("       Spotify no deixa llegir aquesta llista. Si no es teva, des del febrer del")
                 f.say("       2026 nomes es pot llegir la pagina publica (fins a 100 cancons).")
             tr = []
-        f.say("   %-24s %4d cancons%s" % (nom[:24], len(tr), ("   [!] " + avis) if avis else ""))
-        dades_llistes.append((pid, nom, tr, avis))
-
-    f.say("")
-    f.say("== Mirant que ja tens ==")
-    idx = biblioteca.index_actual(f, cfg)
-    f.say("   %d fitxers a %s i %s" % (len(idx.items), os.path.basename(k["coleccio"]),
-                                       os.path.basename(k["noves"] or "")))
-    ign = ignorades()
-    out, vistos, total_falten = [], set(), 0
-    for pid, nom, tr, avis in dades_llistes:
         falten, tens, les_tens = [], 0, []
         for t in tr:
             t["clau"] = clau_canco(t["artists"], t["title"])
@@ -101,11 +99,12 @@ def compara(f, ids):
             t["repetida"] = t["clau"] in vistos
             vistos.add(t["clau"])
             falten.append(track_publica(t) | {"repetida": t["repetida"]})
-        n_pend = sum(1 for t in falten if not t["ignorada"] and not t["repetida"])
-        total_falten += n_pend
-        f.say("   %-24s en falten %3d de %3d" % (nom[:24], len(falten), len(tr)))
+        total[0] += sum(1 for t in falten if not t["ignorada"] and not t["repetida"])
+        f.say("   %-24s %4d cancons, en falten %3d%s" % (nom[:24], len(tr), len(falten),
+                                                         ("   [!] " + avis) if avis else ""))
         out.append({"id": pid, "nom": nom, "total": len(tr), "tens": tens,
                     "falten": falten, "les_tens": les_tens, "avis": avis})
+    total_falten = total[0]
     f.progres(len(ids), len(ids), "")
     f.say("")
     f.say("   TOTAL QUE ET FALTA: %d" % total_falten)

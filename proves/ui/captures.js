@@ -45,6 +45,14 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
     await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
   }
+  // etiquetes mentre encara busca (les propostes surten a mesura)
+  await pg.evaluate(() => { window.__LENT = true; mostra("etiquetes"); });
+  await espera(600);
+  await pg.click("#e-proposa");
+  await espera(1500);
+  await pg.screenshot({ path: path.join(SORTIDA, "etiquetes-buscant.png") });
+  await pg.evaluate(() => { window.__LENT = false; });
+  await espera(1200);
   // mode festa en marxa
   await pg.evaluate(() => { window.__FESTA = "marxa"; mostra("festa"); });
   await espera(1500);

@@ -23,7 +23,7 @@ async function carregaLlistes(forca) {
   if (!S.llistes || forca) {
     $("#portades").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint les teves llistes d'Spotify...<br><span class="apagat petit">Si és el primer cop, s'obrirà el navegador perquè donis permís.</span></div>`;
     const e = await feina("llistes");
-    if (!e || e.estat !== "fet") { $("#portades").innerHTML = `<div class="targeta"><h2>No he pogut llegir les llistes</h2><p class="suau">${h(e && e.error)}</p><button class="btn" onclick="carregaLlistes(true)">Tornar-ho a provar</button></div>`; return; }
+    if (!teResultat(e)) { $("#portades").innerHTML = `<div class="targeta"><h2>No he pogut llegir les llistes</h2><p class="suau">${h(e && e.error)}</p><button class="btn" onclick="carregaLlistes(true)">Tornar-ho a provar</button></div>`; return; }
     S.llistes = e.resultat.llistes;
     S.seleccio = new Set(e.resultat.seleccionades);
     S.preferides = new Set(e.resultat.preferides || S.ini.config.llistes.preferides || []);
@@ -94,13 +94,21 @@ async function afegeixLlista() {
 
 async function compara() {
   $("#comparacio").innerHTML = `<div class="targeta buit-gran mt"><div class="vinil gira"><span></span></div>Llegint les llistes i comparant amb la col·lecció...</div>`;
-  const e = await feina("compara", { ids: [...S.seleccio], _titol: "Mirant què et falta" });
-  if (!e || e.estat !== "fet") { $("#comparacio").innerHTML = ""; return; }
-  S.comparacio = e.resultat;
   S.triades = new Set();
-  S.comparacio.llistes.forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida) S.triades.add(t.clau); }));
-  pintaPortades();
-  pintaComparacio();
+  let vistes = 0;
+  const posa = (r) => {
+    r.llistes.slice(vistes).forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida) S.triades.add(t.clau); }));
+    vistes = r.llistes.length;
+    S.comparacio = r;
+    pintaPortades();
+    pintaComparacio();
+  };
+  // cada llista surt tan bon punt s'ha llegit i comparat
+  const e = await feina("compara", { ids: [...S.seleccio], _titol: "Mirant què et falta" }, {
+    enParcial: (acum) => { if (acum.llistes && acum.llistes.length > vistes) posa({ ...acum, enMarxa: true }); },
+  });
+  if (!teResultat(e)) { if (!S.comparacio) $("#comparacio").innerHTML = ""; return; }
+  posa(e.resultat);
   const c = $("#comparacio");
   if (c && S.vista === "llistes") c.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -162,7 +170,7 @@ function pintaComparacio() {
     if (!tracks.length) return toast("No has triat cap cançó.", "avis");
     mostra("activitat");
     const e = await feina("baixar", { tracks, opcions: { soundcloud: $("#c-sc") ? $("#c-sc").checked : true }, _titol: `Baixant ${tracks.length} cançons` });
-    if (e && e.estat === "fet") { S.comparacio = null; S.tauler = null; avisFet(`${e.resultat.fets.length} cançons noves a ${h(S.ini.noms.noves)}.`); }
+    if (teResultat(e)) { S.comparacio = null; S.tauler = null; avisFet(`${e.resultat.fets.length} cançons noves a ${h(S.ini.noms.noves)}.`); }
   };
 }
 function avisFet(t) { toast("<b>Fet!</b> " + t, "ok"); }

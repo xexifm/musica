@@ -9,18 +9,30 @@ REM  - Torna a instal.lar les llibreries si han canviat.
 REM  - Torna a obrir el programa.
 REM
 REM  La configuracio NO es toca: viu a %LOCALAPPDATA%\Musica, fora d'aqui.
+REM  En acabar, aquesta finestra es tanca sola (si hi ha un error, s'espera
+REM  que premis una tecla perque el puguis llegir).
 REM  ASCII PUR (vegeu Musica.bat).
 REM ===========================================================================
+
+REM --- Es copia a %TEMP% i s'executa des d'alla ---
+REM  El git reescriu AQUEST mateix fitxer en actualitzar, i el cmd llegeix els
+REM  .bat a trossos mentre els executa: si canvia a mig cami, executa linies
+REM  barrejades. Des de la copia no passa.
+if /i not "%~1"=="/copia" (
+  copy /y "%~f0" "%TEMP%\musica_actualitzar.bat" >nul
+  "%TEMP%\musica_actualitzar.bat" /copia "%~dp0."
+)
 setlocal EnableDelayedExpansion
 title Actualitzar Musica
-cd /d "%~dp0"
+set "PROG=%~f2"
+cd /d "%PROG%"
 set "GIT_ASK_YESNO=false"
 
 where git >nul 2>&1
 if errorlevel 1 (
   echo  No trobo el Git. Executa suport\Instalar.bat, que l'instal.la.
   pause
-  exit /b 1
+  exit 1
 )
 
 REM --- tancar el programa si esta obert ---
@@ -50,7 +62,7 @@ if errorlevel 1 (
   echo.
   echo  ERROR: no s'ha pogut connectar a GitHub. Comprova la xarxa.
   pause
-  exit /b 1
+  exit 1
 )
 
 REM --- canvis locals al codi: copia de seguretat ---
@@ -74,13 +86,15 @@ echo  === Versio nova ===
 git log -1 --format="   %%h  %%cd  %%s" --date=format:"%%d/%%m/%%Y %%H:%%M"
 echo.
 
-call "%~dp0suport\Preparar.bat"
+call "%PROG%\suport\Preparar.bat"
 if errorlevel 1 (
   pause
-  exit /b 1
+  exit 1
 )
 
+REM --- obrir el programa directament (sense passar per Musica.bat, que deixaria
+REM     una altra finestra negra oberta) i tancar aquesta finestra ---
 echo  Fet. Obro el programa.
-start "" "%~dp0Musica.bat"
+start "" "%LOCALAPPDATA%\Musica\entorn\Scripts\pythonw.exe" "%PROG%\app\main.py"
 timeout /t 2 /nobreak >nul
-exit /b 0
+exit

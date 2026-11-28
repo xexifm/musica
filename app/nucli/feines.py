@@ -58,6 +58,11 @@ class Feina:
         self._bloq = threading.Lock()
         self.interna = {}               # dades que no viatgen a la finestra (bytes de caratules...)
         self.exclusiva = True
+        # Resultat PARCIAL: el que la feina porta trobat/fet fins ara. Un dict (o una
+        # funcio que en torna un) amb llistes que nomes creixen. La finestra el va
+        # demanant per trossos (nomes el que es nou) i, si la feina s'atura o falla,
+        # es converteix en el resultat: no es perd res del que ja s'havia fet.
+        self.parcial = None
 
     # --- registre ---------------------------------------------------------
     def say(self, msg=""):
@@ -108,12 +113,42 @@ class Feina:
         except ValueError:
             pass
 
+    # --- resultat parcial -------------------------------------------------------
+    def instantania(self):
+        """Copia del resultat parcial (None si la feina no en te)."""
+        p = self.parcial
+        if p is None:
+            return None
+        try:
+            p = p() if callable(p) else p
+        except Exception:
+            return None
+        return {k: (list(v) if isinstance(v, list) else v) for k, v in p.items()}
+
+    def _parcial_nou(self, ja):
+        """Nomes el que la finestra encara no te: de cada llista, els elements
+           a partir dels que ja te ('ja' = {clau: quants})."""
+        p = self.instantania()
+        if p is None:
+            return None, None
+        ja = ja or {}
+        nou, n = {}, {}
+        for k, v in p.items():
+            if isinstance(v, list):
+                nou[k] = v[ja.get(k, 0):]
+                n[k] = len(v)
+            else:
+                nou[k] = v
+        return nou, n
+
     # --- per a la finestra ----------------------------------------------------
-    def estat_dict(self, desde=0):
+    def estat_dict(self, desde=0, ja=None):
         with self._bloq:
             linies = self.log[desde:]
             n = len(self.log)
+        parcial, parcial_n = self._parcial_nou(ja) if self.estat == "corrent" else (None, None)
         return {
+            "parcial": parcial, "parcial_n": parcial_n,
             "id": self.id, "tipus": self.tipus, "titol": self.titol, "estat": self.estat,
             "fet": self.fet, "total": self.total, "text": self.text_progres,
             "log": linies, "log_n": n, "error": self.error,
@@ -155,11 +190,18 @@ class Gestor:
                 f.resultat = funcio(f, *args, **kw)
                 f.estat = "aturada" if f.aturant else "fet"
             except Aturada:
-                f.estat = "aturada"
+                f.resultat = f.instantania()
                 f.say("")
-                f.say("   Aturat a peticio teva.")
+                f.say("   Aturat a peticio teva." + (" Es conserva el que ja s'havia fet." if f.resultat else ""))
+                if not f.report:
+                    try:
+                        escriu_report(f, f.titol + " (aturat)", [("Estat", "aturat a peticio teva")], [])
+                    except Exception:
+                        pass
+                f.estat = "aturada"
             except Exception as e:
                 f.error = missatge_error(e)
+                f.resultat = f.instantania()
                 f.say("")
                 f.say("   !! " + f.error)
                 f.say(traceback.format_exc())

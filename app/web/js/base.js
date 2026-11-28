@@ -20,7 +20,7 @@ const S = {
   cerca: null, cercaTriades: {}, soulseek: null, etiquetarCom: null,
   remix: null, remixTriades: new Set(), remixFiltre: { text: "", genere: "", energia: "", amaga: true },
   qualitat: null, qualTriades: new Set(), millors: null,
-  etiq: null, etiqDec: {}, dup: null, dupDec: {},
+  etiq: null, etiqDec: {}, etiqFets: new Set(), dup: null, dupDec: {},
   moure: null, moureEdits: {}, moureTriades: new Set(), moureFiltre: "totes",
   tauler: null, sonant: null,
 };
@@ -68,22 +68,39 @@ function pregunta(titol, text, botons) {
 const confirma = (titol, text, ok = "D'acord") => pregunta(titol, text, [{ text: "Cancel·lar", valor: false, cls: "fantasma" }, { text: ok, valor: true, cls: "prim" }]);
 
 /* ------------------------------------------------------------------ feines */
-const LLEUGERES = ["llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
+const LLEUGERES = ["etiquetar_aplica", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
 
-async function feina(tipus, params = {}, { silenci = false } = {}) {
+// Una feina que ha acabat, o que s'ha aturat o ha fallat pero porta el que havia fet fins aleshores
+const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].includes(e.estat));
+
+/* Engega una feina i en segueix l'estat. 'enParcial(acumulat, e)' es crida cada
+   cop que arriba alguna cosa nova del resultat parcial (el que la feina porta
+   trobat fins ara), perque la vista ho pugui anar ensenyant. */
+async function feina(tipus, params = {}, { silenci = false, enParcial = null } = {}) {
   const r = await api().comenca(tipus, params);
   if (!r || r.error) { toast(h(r ? r.error : "No s'ha pogut començar"), "err"); return null; }
   const id = r.id;
-  let desde = 0;
-  const log = [];
+  let desde = 0, ja = {};
+  const log = [], acum = {};
   const principal = !LLEUGERES.includes(tipus);
-  if (principal) comencaActivitat({ id, titol: params._titol || tipus, log });
+  if (principal) comencaActivitat({ id, tipus, titol: params._titol || tipus, log, parcial: acum });
   for (;;) {
     await dorm(450);
-    const e = await api().feina(id, desde);
+    const e = await api().feina(id, desde, ja);
     if (!e) return null;
     log.push(...e.log);
     desde = e.log_n;
+    if (e.parcial) {
+      const nou = Object.entries(e.parcial).some(([k, v]) => (Array.isArray(v) ? v.length : acum[k] !== v));
+      for (const [k, v] of Object.entries(e.parcial)) {
+        if (Array.isArray(v)) (acum[k] = acum[k] || []).push(...v); else acum[k] = v;
+      }
+      ja = e.parcial_n || ja;
+      if (nou) {
+        if (enParcial) { try { enParcial(acum, e); } catch (err) { console.error(err); } }
+        if (principal && S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) pintaResultat({ tipus, estat: "corrent", resultat: acum });
+      }
+    }
     if (principal) pintaActivitat(e);
     if (S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) pintaConsola(log, e);
     if (e.estat !== "corrent") {
@@ -94,7 +111,7 @@ async function feina(tipus, params = {}, { silenci = false } = {}) {
       }
       const veure = principal ? () => { S.feinaAct = e; mostra("activitat"); } : null;
       if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
-      else if (e.estat === "aturada" && !silenci) toast("Aturat.", "avis");
+      else if (e.estat === "aturada" && !silenci) toast(e.resultat ? "Aturat. Es conserva el que s'havia fet fins ara." : "Aturat.", "avis", e.resultat && veure);
       else if (e.estat === "fet" && principal && S.vista !== "activitat") toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
       return e;
     }

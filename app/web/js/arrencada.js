@@ -24,7 +24,7 @@ async function autoDesDeFinestra() {
   const cfg = S.ini.config;
   if (!cfg.llistes.seleccionades.length) return;
   const e = await feina("compara", { ids: cfg.llistes.seleccionades, _titol: "Baixada programada: mirant què falta" });
-  if (!e || e.estat !== "fet") return;
+  if (!teResultat(e)) return;
   const tracks = e.resultat.llistes.flatMap((l) => l.falten.filter((t) => !t.ignorada && !t.repetida));
   if (!tracks.length) return toast("Baixada programada: no falta res.", "ok");
   await feina("baixar", { tracks, opcions: { soundcloud: cfg.programada.inclou_soundcloud }, _titol: `Baixada programada: ${tracks.length} cançons` });

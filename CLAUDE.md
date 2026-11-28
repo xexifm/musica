@@ -90,6 +90,19 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 15. **Configuracio**: es desa sola en canviar un camp (no hi ha boto Desar).
    La baixada programada te el seu boto perque registra una tasca de Windows.
 
+18. **Resultats parcials** (tots els processos): l'accio posa a `f.parcial` un
+   dict (o una funcio que el torna) amb llistes que NOMES CREIXEN; la finestra
+   les demana per trossos (`api.feina(id, desde, ja)`, `ja` = quants en te de
+   cada llista) i `feina(..., {enParcial})` a `base.js` les acumula. Si la feina
+   s'atura o falla, `instantania()` passa a ser el resultat: no es perd res. Les
+   vistes fan servir `teResultat(e)` (fet, aturada o error amb resultat), no
+   `estat === "fet"`. Etiquetes: la cerca de propostes es lleugera (no
+   exclusiva) perque es puguin aplicar les que ja han sortit mentre busca.
+19. **Actualitzar.bat** es copia a %TEMP% i s'executa des d'alla (el git el
+   reescriu a mig cami), obre el programa amb pythonw directament i acaba amb
+   `exit`; l'app el llanca amb `cmd /c` en una consola nova. Aixi no queda cap
+   finestra negra oberta.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

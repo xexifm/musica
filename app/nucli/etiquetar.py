@@ -30,6 +30,9 @@ def etiquetar_proposa(f, quina, camps):
     f.say("   Album (energia), genere, BPM i tonalitat no es toquen mai.")
     propostes = []
     caratules = {}
+    res = {"propostes": propostes, "arrel": arrel, "feina_id": f.id}
+    f.parcial = res                       # la finestra les va ensenyant a mesura que surten
+    f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
     remixos_dir = os.path.normcase(k["remixos"]) if k["remixos"] else "\0"
     for i, p in enumerate(fitxers, 1):
         f.comprova()
@@ -70,20 +73,20 @@ def etiquetar_proposa(f, quina, camps):
                               "remix": remix, "es_nou": es_nou, "canvis": canvis})
             f.say("   [%d/%d] %s - %s: %s" % (i, len(fitxers), art, tit, ", ".join(canvis)))
     f.progres(len(fitxers), len(fitxers), "")
-    f.interna["caratules"] = caratules
     f.say("")
     f.say("   %d fitxers amb canvis proposats." % len(propostes))
-    return {"propostes": propostes, "arrel": arrel, "feina_id": f.id}
+    return res
 
 
 def etiquetar_aplica(f, feina_proposta, decisions):
     """decisions: [{path, titol:bool, any:bool, caratula:bool, brossa:bool}]"""
     cfg = config.carrega()
     pref = cfg["etiquetes"]["prefix_remix"]
-    res = feina_proposta.resultat or {}
+    res = feina_proposta.resultat or feina_proposta.instantania() or {}
     caratules = feina_proposta.interna.get("caratules", {})
     per_path = {p["path"]: p for p in res.get("propostes", [])}
     copia, fets = [], []
+    f.parcial = {"fets": fets}
     for i, d in enumerate(decisions, 1):
         f.comprova()
         p = d["path"]
