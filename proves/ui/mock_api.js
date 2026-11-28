@@ -17,6 +17,7 @@
     programes: { mp3tag: "" },
     moure: { obligatoris: ["titol", "artista", "energia", "genere", "any"], qualitat_ok: true, inclou_remixos: true },
     rekordbox: { activa: true, xml: "", per_genere: true, per_energia: true, per_llista: true },
+    festa: { llista: "a", interval: 30, kbps_minim: 192, genere: "Automatic", subcarpeta: "Festa", reintents: 3 },
     programada: { activa: true, hora: "03:30", dies: ["DL", "DT", "DC", "DJ", "DV", "DS", "DG"], inclou_soundcloud: true },
   };
   const ini = {
@@ -83,6 +84,10 @@
       return { id, tipus: f.tipus, titol: (f.params && f.params._titol) || f.tipus, estat: corrent ? "corrent" : "fet", fet: 3, total: 7, text: "Downloading: Mau P - Drugs From Amsterdam.mp3", log: f.t === 1 ? log : [], log_n: log.length, error: "", resultat: corrent ? null : resultats[f.tipus], segons: 154, report: "x", exclusiva: true }; },
     audio: (p) => ({ url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artista: "Fisher", khz: 20.1, caratula: null }),
     espectre: () => ({ src: C(5), khz: 16.2, minim: 19, artista: "Rosalía", titol: "Despechá", nom: "x.mp3" }),
+    festa_estat: () => window.__FESTA ? ({ data: "2026-11-28", nom: "Festa d'aniversari", llista: "a", carpeta: P + "3 Col·lecció\\Festa\\2026-11-28", en_marxa: window.__FESTA === "marxa", feina_id: "festa1", propera: Date.now() / 1000 + 18,
+      peticions: [["Mau P", "Drugs From Amsterdam", "baixant", 2], ["Rosalía", "Despechá", "pendent", 6], ["Dua Lipa", "Houdini", "llesta", 1], ["Fisher", "Losing It", "ja_la_tens", 5], ["Txarango", "Tanca els ulls", "no_trobada", 3], ["Bad Bunny", "Tití Me Preguntó", "llesta", 7]]
+        .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
+    feina_actual: () => null, obre_spotify: () => true,
     pla_carpetes: () => ({ base: P.slice(0, -1), programa_dins: true, programa: P + "0 Programa MUSICA", estructura: ["1 Noves", "1 Noves\\Remixos", "2 Per revisar\\Millors versions", "2 Per revisar\\Rebutjades", "3 Col·lecció"],
       moviments: [{ id: "remixos", que: "Els remixos", de: P + "_NOU\\REMIXOS", a: P + "1 Noves\\Remixos", n: 15 }, { id: "rebutjats", que: "Les rebutjades", de: P + "_NOU\\_rebutjats", a: P + "2 Per revisar\\Rebutjades", n: 12 },
         { id: "coleccio", que: "La col·lecció", de: P + "MUSICA", a: P + "3 Col·lecció", n: 3184 }, { id: "noves", que: "Les noves", de: P + "_NOU", a: P + "1 Noves", n: 31 }, { id: "antic:_sistema", que: "Fitxer del sistema antic", de: P + "_sistema", a: P + "Antic sistema (es pot esborrar)\\_sistema", n: 0 }] }),

@@ -240,15 +240,15 @@ class Sockseek:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    def baixa_cerca(self, query, outdir, banned=None, minim=None):
+    def baixa_cerca(self, query, outdir, banned=None, minim=None, extra=None, timeout=420):
         """Baixa el primer resultat bo d'una cerca en mode canco.
            Torna (path_o_None, sortida)."""
         tmp = tempfile.mkdtemp(prefix="ss_", dir=outdir)
-        args = [query, "-o", tmp, "-s", "-n", "1", "-v"] + self.args_qualitat(minim)
+        args = [query, "-o", tmp, "-s", "-n", "1", "-v"] + self.args_qualitat(minim) + list(extra or [])
         if banned:
             args += ["--banned-users", ",".join(banned)]
         try:
-            _c, sortida = self.corre(args, silenci=True, timeout=420)
+            _c, sortida = self.corre(args, silenci=True, timeout=timeout)
             trobats = fitxers_mp3(tmp)
             if not trobats:
                 return None, sortida

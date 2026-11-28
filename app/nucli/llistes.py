@@ -1,0 +1,125 @@
+# -*- coding: utf-8 -*-
+"""
+Llistes d'Spotify: llegir-les, comparar amb el que tens i ignorar cancons.
+"""
+import os
+import time
+
+from . import biblioteca, config
+from .feines import escriu_report
+from .spotify import LIKED, ErrorSpotify, Spotify
+from .text import clau_canco
+from .comu import _carpetes, track_publica
+
+
+# ---------------------------------------------------------------------------
+#  Ignorades ("no me la tornis a proposar")
+# ---------------------------------------------------------------------------
+def ignorades():
+    return config.llegeix_json(config.ruta_dades("ignorades.json"), {}) or {}
+
+
+def ignora(tracks, si=True):
+    d = ignorades()
+    for t in tracks:
+        k = t.get("clau") or clau_canco(t["artists"], t["title"])
+        if si:
+            d[k] = {"artistes": t["artists"], "titol": t["title"], "quan": time.strftime("%d/%m/%Y")}
+        else:
+            d.pop(k, None)
+    config.escriu_json(config.ruta_dades("ignorades.json"), d)
+    return d
+
+
+# ---------------------------------------------------------------------------
+#  LLISTES: llegir-les i comparar amb el que tens
+# ---------------------------------------------------------------------------
+def llistes_disponibles(f):
+    """Totes les teves llistes d'Spotify + les afegides a ma + 'Cancons que m'agraden'."""
+    cfg = config.carrega()
+    sp = Spotify(f, cfg)
+    f.say("== Llegint les teves llistes d'Spotify ==")
+    llistes = sp.les_meves_llistes()
+    vistes = {l["id"] for l in llistes}
+    for m in cfg["llistes"]["manuals"]:
+        if m["id"] not in vistes:
+            llistes.append({"id": m["id"], "nom": m["nom"], "propietari": "", "meva": False,
+                            "total": None, "imatge": "", "manual": True})
+    llistes.insert(0, {"id": LIKED, "nom": "Cancons que m'agraden", "propietari": "", "meva": True,
+                       "total": None, "imatge": "", "liked": True})
+    noms = dict(cfg["llistes"]["noms"])
+    for l in llistes:
+        noms[l["id"]] = l["nom"]
+    config.actualitza({"llistes": {"noms": noms}})
+    f.say("   %d llistes" % (len(llistes) - 1))
+    return {"llistes": llistes, "seleccionades": cfg["llistes"]["seleccionades"],
+            "preferides": cfg["llistes"].get("preferides", [])}
+
+
+def compara(f, ids):
+    """Llegeix les llistes 'ids' i mira que en tens i que et falta."""
+    cfg = config.carrega()
+    k = _carpetes(cfg)
+    sp = Spotify(f, cfg)
+    f.say("== Llegint les llistes d'Spotify ==")
+    noms = cfg["llistes"]["noms"]
+    dades_llistes = []
+    for i, pid in enumerate(ids, 1):
+        f.comprova()
+        nom = noms.get(pid) or ("Cancons que m'agraden" if pid == LIKED else pid)
+        f.progres(i - 1, len(ids), "Llegint " + nom)
+        avis = ""
+        try:
+            tr, avis = sp.cancons_llista(pid)
+        except ErrorSpotify as e:
+            f.say("   [!] %s: %s" % (nom, e))
+            if e.codi == 403:
+                f.say("       Spotify no deixa llegir aquesta llista. Si no es teva, des del febrer del")
+                f.say("       2026 nomes es pot llegir la pagina publica (fins a 100 cancons).")
+            tr = []
+        f.say("   %-24s %4d cancons%s" % (nom[:24], len(tr), ("   [!] " + avis) if avis else ""))
+        dades_llistes.append((pid, nom, tr, avis))
+
+    f.say("")
+    f.say("== Mirant que ja tens ==")
+    idx = biblioteca.index_actual(f, cfg)
+    f.say("   %d fitxers a %s i %s" % (len(idx.items), os.path.basename(k["coleccio"]),
+                                       os.path.basename(k["noves"] or "")))
+    ign = ignorades()
+    out, vistos, total_falten = [], set(), 0
+    for pid, nom, tr, avis in dades_llistes:
+        falten, tens, les_tens = [], 0, []
+        for t in tr:
+            t["clau"] = clau_canco(t["artists"], t["title"])
+            path = idx.te(t["artists"], t["title"])
+            if path:
+                tens += 1
+                les_tens.append(track_publica(t) | {"path": path, "nom": os.path.basename(path)})
+                continue
+            t["llista"] = nom
+            t["ignorada"] = t["clau"] in ign
+            t["repetida"] = t["clau"] in vistos
+            vistos.add(t["clau"])
+            falten.append(track_publica(t) | {"repetida": t["repetida"]})
+        n_pend = sum(1 for t in falten if not t["ignorada"] and not t["repetida"])
+        total_falten += n_pend
+        f.say("   %-24s en falten %3d de %3d" % (nom[:24], len(falten), len(tr)))
+        out.append({"id": pid, "nom": nom, "total": len(tr), "tens": tens,
+                    "falten": falten, "les_tens": les_tens, "avis": avis})
+    f.progres(len(ids), len(ids), "")
+    f.say("")
+    f.say("   TOTAL QUE ET FALTA: %d" % total_falten)
+    config.escriu_json(config.ruta_dades("ultima_comparacio.json"), {
+        "quan": time.time(),
+        "llistes": [{"id": l["id"], "nom": l["nom"], "total": l["total"], "tens": l["tens"],
+                     "falten": len([t for t in l["falten"] if not t["ignorada"]]),
+                     "cancons": [[t["artists"], t["title"]] for t in l["les_tens"] + l["falten"]]}
+                    for l in out]})
+    linies = []
+    for l in out:
+        for t in l["falten"]:
+            if not t["ignorada"] and not t["repetida"]:
+                linies.append("   [%-14s] %s - %s" % (l["nom"][:14], ", ".join(t["artists"]), t["title"]))
+    escriu_report(f, "Mirar que falta", [("Llistes", len(out)), ("Et falten", total_falten)],
+                  [("ET FALTEN", "", linies)])
+    return {"llistes": out, "total_falten": total_falten}

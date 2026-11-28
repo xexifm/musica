@@ -86,10 +86,15 @@ ha **Activitat**: el que està fent el programa ara mateix, amb el progrés i un
 creu per aturar-ho. A baix de la finestra apareix el **reproductor** quan
 escoltes una cançó (espai = play/pausa).
 
+Si tanques la finestra amb una feina en marxa, et pregunta abans. Si una
+feina llarga acaba mentre fas una altra cosa, t'avisa amb una notificació.
+
 Cada eina té a dalt a la dreta un botó ⚙ que porta a la seva part de la
 configuració. A totes les llistes hi ha **Marca-les totes / Desmarca-les totes**.
 
-A cada cançó: ▶ escoltar · 〰 veure l'**espectre** (amb la línia on talla) ·
+A cada cançó: 🎧 escoltar-la a **Spotify** · ▶ escoltar el teu fitxer (el
+reproductor té anterior/següent i passa sol a la següent de la llista) ·
+〰 veure l'**espectre** (amb la línia on talla) ·
 🏷 obrir-la amb Mp3tag (si el tens) · 📁 mostrar-la a la carpeta.
 
 ### Inici
@@ -108,6 +113,7 @@ gràfics d'**energia**, **gèneres** i **dècades** de la col·lecció.
   directament a Soulseek, triant tu el fitxer.
 - **Remixos**: tries cançons de la col·lecció i en busca un remix. Van a
   `1 Noves\Remixos` amb «REMIX» davant de l'artista.
+- **Mode festa**: vegeu el punt 5.
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate i tall de
 freqüències). Les tallades van a Rebutjades i es busca una altra font (fins a 3).
@@ -154,7 +160,39 @@ sessió. (Els noms dels menús poden variar una mica segons la versió.)
 
 ---
 
-## 5. Baixada programada
+## 5. Mode festa
+
+Per a les sessions: una llista d'Spotify **compartida** on la gent afegeix
+cançons durant la festa, i el programa les baixa soles i les deixa preparades al
+rekordbox.
+
+1. **Abans**: a Spotify fes una llista **teva** i activa *Convida
+   col·laboradors*. Passa l'enllaç (o el codi QR) a la gent; necessiten compte
+   d'Spotify. Al rekordbox, crea un cop una **llista intel·ligent** amb la regla
+   *Gènere és «Automatic»* i activa l'anàlisi automàtica en importar.
+2. **Durant**: a *Mode festa*, tria la llista i *Començar la festa*. Cada 30
+   segons mira si hi ha cançons noves:
+   - les que ja tens no es baixen, però surten a la llista de la festa;
+   - les altres es busquen a Soulseek (prefereix 320 kbps, accepta des de 192,
+     **sense** mirar els kHz: a la festa mana la rapidesa) i es desen a
+     `3 Col·lecció\Festa\<data>` amb títol, artista, any, caràtula i el gènere
+     **«Automatic»**. Cada una triga d'1 a 5 minuts; les que no surten es tornen
+     a buscar cada 5 minuts (3 cops).
+   - quan n'arriba una, t'avisa (també amb una notificació de Windows si no
+     estàs mirant el programa).
+3. Al rekordbox: **rekordbox xml › Musica › Festes › Festa <data>** › clic
+   dret › **Importar**. S'analitzen soles i surten a la llista intel·ligent.
+   El rekordbox no rellegeix el XML sol: fes-ho quan vegis que n'han arribat.
+4. **Després**: *Aturar la festa*. Les cançons queden a la carpeta de la festa:
+   les pots repassar (Qualitat, Etiquetes) i quedar-te-les, o esborrar la carpeta.
+
+Mentre la festa està en marxa, la resta de baixades esperen (Soulseek només
+deixa una connexió per usuari) i el programa ha d'estar obert. Si el tanques i
+el tornes a obrir el mateix dia, pots *Continuar la festa d'avui*.
+
+---
+
+## 6. Baixada programada
 A Configuració › Baixada programada: hora i dies. Una tasca del Programador de
 tasques de Windows mira què falta de les llistes marcades (menys les
 ignorades), ho baixa a `1 Noves` i t'avisa amb una notificació.
@@ -164,7 +202,7 @@ Soulseek amb el mateix usuari, un dels dos queda fora.
 
 ---
 
-## 6. Quan alguna cosa no va
+## 7. Quan alguna cosa no va
 
 | Què veus | Què passa |
 |---|---|

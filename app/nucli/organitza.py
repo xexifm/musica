@@ -306,6 +306,15 @@ def exporta_rekordbox(f):
     k = config.carpetes(cfg)
     rb = cfg["rekordbox"]
     items = [(p, e) for p, e in biblioteca.escaneja([k["coleccio"]], f) if p.lower().endswith(EXT_AUDIO)]
+    festes = _llistes_festa(cfg, k)
+    dins = {p for p, _e in items}
+    for _n, ps in festes:                # peticions que ja tenies fora de la col.leccio (a 1 Noves)
+        for p in ps:
+            if p not in dins and os.path.isfile(p):
+                e = biblioteca.info(p)
+                if e is not None:
+                    items.append((p, e))
+                    dins.add(p)
     f.say("== Escrivint el rekordbox.xml (%d cancons) ==" % len(items))
     arrel = ET.Element("DJ_PLAYLISTS", Version="1.0.0")
     ET.SubElement(arrel, "PRODUCT", Name="Musica", Version="2", Company="")
@@ -334,6 +343,7 @@ def exporta_rekordbox(f):
                 ET.SubElement(pl, "TRACK", Key=ids[p])
         carpetes.append(nom)
 
+    carpeta("Festes", festes)
     if rb.get("per_genere", True):
         g = defaultdict(list)
         for p, e in items:
@@ -365,6 +375,26 @@ def exporta_rekordbox(f):
     f.say("   %s" % desti)
     config.escriu_json(config.ruta_dades("rekordbox.json"), {"quan": time.time(), "n": len(items), "xml": desti})
     return desti
+
+
+def _llistes_festa(cfg, k):
+    """Una llista per festa: el que hi ha a cada carpeta 3 Col.leccio/Festa/<data>
+       i, de la festa actual, tambe les peticions que ja tenies."""
+    from . import festa
+    base = os.path.join(k["coleccio"], cfg["festa"].get("subcarpeta") or "Festa")
+    grups = {}
+    if os.path.isdir(base):
+        for d in sorted(os.listdir(base), reverse=True):
+            cami = os.path.join(base, d)
+            if os.path.isdir(cami):
+                grups["Festa " + d] = biblioteca.fitxers_audio(cami)
+    nom, ps = festa.paths_festa()
+    if nom:
+        actual = grups.setdefault(nom, [])
+        for p in ps:
+            if p not in actual:
+                actual.append(p)
+    return [(n, ps) for n, ps in grups.items() if ps]
 
 
 def estat_rekordbox():

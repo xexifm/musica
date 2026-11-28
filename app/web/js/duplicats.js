@@ -1,0 +1,42 @@
+/* Musica - duplicats.js
+   Duplicats. */
+"use strict";
+
+/* ================================================================== DUPLICATS */
+VISTES.duplicats = () => {
+  vista().innerHTML = capEina("Duplicats", `Agrupo les còpies de la mateixa cançó (un remix <i>no</i> és un duplicat de l'original) i et proposo quedar-te la de més qualitat: tall d'espectre, després bitrate, després mida. Les altres van a <b>${h(S.ini.noms.rebutjats)}</b>, no s'esborra res.`, "qualitat") + `
+    <div class="targeta fila mb">${selectorCarpeta("d-carpeta", S.dupCarpeta || "coleccio")}<span class="espai"></span><button class="btn prim" id="d-busca">${ico("duplicats")}Buscar duplicats</button></div>
+    <div id="d-res"></div>`;
+  $("#d-busca").onclick = async () => {
+    const c = await valorCarpeta("d-carpeta"); if (!c) return;
+    S.dupCarpeta = $("#d-carpeta").value;
+    const e = await feina("duplicats", { quina: c, _titol: "Buscant duplicats" });
+    if (e && e.estat === "fet") {
+      S.dup = e.resultat; S.dupQuina = c; S.dupDec = {};
+      S.dup.grups.forEach((g, i) => (S.dupDec[i] = { on: true, conserva: g.fitxers[0].path }));
+      if (S.vista === "duplicats") pintaDuplicats();
+    }
+  };
+  if (S.dup) pintaDuplicats();
+};
+function pintaDuplicats() {
+  const G = S.dup.grups;
+  $("#d-res").innerHTML = `<div class="fila mb"><h2 style="margin:0">${G.length} grups amb duplicats</h2><span class="espai"></span>${G.length ? botonsMarca("dup") : ""}</div>
+    ${G.map((g, i) => `<div class="targeta"><div class="fila mb"><label class="fila"><input type="checkbox" data-g="${i}" ${S.dupDec[i].on ? "checked" : ""}><b>Netejar aquest grup</b></label></div>
+      <table class="taula"><tbody>${g.fitxers.map((f) => `<tr><td style="width:30px"><input type="radio" name="g${i}" data-gi="${i}" value="${h(f.path)}" ${S.dupDec[i].conserva === f.path ? "checked" : ""}></td>
+        <td>${h(f.nom)}<div class="apagat petit">${h(f.carpeta)}</div></td><td class="num">${f.br} kbps</td><td class="num">${f.mb} MB</td><td>${khzBarra(f.khz, S.ini.config.qualitat.khz_minim)}</td>
+        <td>${S.dupDec[i].conserva === f.path ? `<span class="etiqueta ok">es queda</span>` : `<span class="etiqueta err">a Rebutjades</span>`}</td><td class="acc">${botonsFitxer(f.path)}</td></tr>`).join("")}</tbody></table></div>`).join("")}
+    ${G.length ? `<div class="barra-accio"><span class="espai"></span><button class="btn prim gran" id="d-aplica">Netejar els grups marcats</button></div>` : `<div class="targeta suau">Cap duplicat. Ben endreçat!</div>`}`;
+  if (G.length) {
+    $("[data-marca='dup']").onclick = () => { G.forEach((g, i) => (S.dupDec[i].on = true)); pintaDuplicats(); };
+    $("[data-desmarca='dup']").onclick = () => { G.forEach((g, i) => (S.dupDec[i].on = false)); pintaDuplicats(); };
+  }
+  $$("input[data-g]").forEach((x) => (x.onchange = () => (S.dupDec[+x.dataset.g].on = x.checked)));
+  $$("input[data-gi]").forEach((x) => (x.onchange = () => { S.dupDec[+x.dataset.gi].conserva = x.value; pintaDuplicats(); }));
+  if ($("#d-aplica")) $("#d-aplica").onclick = async () => {
+    const decisions = G.map((g, i) => ({ conserva: S.dupDec[i].conserva, treu: g.fitxers.map((f) => f.path).filter((p) => p !== S.dupDec[i].conserva), on: S.dupDec[i].on })).filter((d) => d.on);
+    if (!decisions.length) return;
+    const e = await feina("duplicats_aplica", { quina: S.dupQuina, decisions, _titol: "Netejant duplicats" });
+    if (e && e.estat === "fet") { toast(`${e.resultat.moguts} còpies apartades.`, "ok"); S.dup = null; mostra("duplicats"); }
+  };
+}

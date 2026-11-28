@@ -36,6 +36,7 @@ FEINES = {
     "rekordbox": ("Escrivint el rekordbox.xml", organitza.exporta_rekordbox, False),
     "tauler": ("Llegint la col.leccio", lambda f: biblioteca.estadistiques(f), False),
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
+    "festa": ("Mode festa", accions.festa, True),
     "desfes": ("Desfent l'ultim etiquetatge", etiquetes.desfes, True),
 }
 
@@ -45,6 +46,7 @@ class Api:
         self._finestra = None
         self._missatges = []
         self._bloq = threading.Lock()
+        GESTOR.en_acabar.append(self._avis_fi)
 
     # pywebview no ha de veure la finestra com a part de l'API
     def posa_finestra(self, w):
@@ -252,6 +254,55 @@ class Api:
         a, t = biblioteca.art_tit(path)
         return {"src": "data:image/jpeg;base64," + base64.b64encode(img).decode("ascii"), "khz": tall,
                 "minim": minim, "artista": a, "titol": t, "nom": os.path.basename(path)}
+
+    def _avis_fi(self, f):
+        """Notificacio de Windows quan acaba una feina llarga i no mires el programa."""
+        if not f.exclusiva or f.tipus == "festa" or (f.fi or 0) - f.inici < 60 or sistema.finestra_al_davant():
+            return
+        r = f.resultat or {}
+        if f.estat == "error":
+            text = f.error[:180]
+        elif f.tipus in ("baixar", "remixos"):
+            text = "%d baixades, %d no trobades." % (len(r.get("fets", [])), len(r.get("fallats", r.get("sense", []))))
+        elif f.tipus == "millors":
+            text = "%d versions millors." % len(r.get("fets", []))
+        else:
+            text = {"fet": "Fet.", "aturada": "Aturat."}.get(f.estat, f.estat)
+        sistema.notifica_fons("Musica: " + f.titol, text)
+
+    # ------------------------------------------------------------ mode festa
+    def festa_estat(self):
+        from nucli import festa
+        e = festa.estat()
+        if not e:
+            return None
+        e = dict(e)
+        f = GESTOR.actual
+        e["en_marxa"] = bool(f and f.tipus == "festa" and f.estat == "corrent")
+        e["feina_id"] = f.id if e["en_marxa"] else None
+        e["peticions"] = [dict(e["peticions"][c], clau=c) for c in reversed(e.get("ordre", []))
+                          if c in e["peticions"]]
+        return e
+
+    # ------------------------------------------------------------ Spotify
+    def obre_spotify(self, track_id="", artista="", titol=""):
+        """Obre la canco a l'app d'Spotify (si hi es) o al navegador."""
+        import urllib.parse
+        import webbrowser
+        if track_id:
+            if sistema.ES_WIN:
+                try:
+                    os.startfile("spotify:track:" + track_id)
+                    return True
+                except Exception:
+                    pass
+            webbrowser.open("https://open.spotify.com/track/" + track_id)
+            return True
+        q = ("%s %s" % (artista, titol)).strip()
+        if q:
+            webbrowser.open("https://open.spotify.com/search/" + urllib.parse.quote(q))
+            return True
+        return False
 
     # ------------------------------------------------------------ ordenar
     def pla_carpetes(self):

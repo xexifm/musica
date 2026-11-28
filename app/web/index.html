@@ -25,6 +25,10 @@
   <symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-config" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M7 5v14M19 5 9 12l10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-seguent" viewBox="0 0 24 24"><path d="M17 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spotify" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-festa" viewBox="0 0 24 24"><path d="M4 20 9 7l8 8zM9 7l2-4M15 5l1-2M19 9l2-1M17 12h3M13 4l1 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
   <symbol id="i-volum" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-moure" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3zM10 14h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -55,6 +59,7 @@
       <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
       <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca a mà</a>
       <a data-v="remixos"><svg><use href="#i-remix"/></svg>Remixos</a>
+      <a data-v="festa"><svg><use href="#i-festa"/></svg>Mode festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
       <div class="sep">2 · Comprovar</div>
       <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat</a>
       <div class="sep">3 · Ordenar</div>
@@ -79,7 +84,9 @@
 <div id="reproductor" hidden>
   <div class="rp-esq"><div class="rp-cov" id="rp-cov"></div><div class="rp-tit"><b id="rp-titol"></b><small id="rp-artista"></small></div></div>
   <div class="rp-mig">
+    <button class="ico" id="rp-ant" title="Anterior"><svg><use href="#i-anterior"/></svg></button>
     <button class="rp-play" id="rp-play" title="Reproduir / pausa (espai)"><svg><use href="#i-play"/></svg></button>
+    <button class="ico" id="rp-seg" title="Següent"><svg><use href="#i-seguent"/></svg></button>
     <span class="rp-t" id="rp-ara">0:00</span>
     <input type="range" id="rp-pos" min="0" max="1000" value="0">
     <span class="rp-t" id="rp-dur">0:00</span>
@@ -96,6 +103,19 @@
 <div id="toasts"></div>
 <div id="modal" hidden><div class="modal-caixa" id="modal-caixa"></div></div>
 
-<script src="app.js"></script>
+<script src="js/base.js"></script>
+<script src="js/inici.js"></script>
+<script src="js/llistes.js"></script>
+<script src="js/cerca.js"></script>
+<script src="js/activitat.js"></script>
+<script src="js/remixos.js"></script>
+<script src="js/qualitat.js"></script>
+<script src="js/etiquetes.js"></script>
+<script src="js/moure.js"></script>
+<script src="js/duplicats.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/festa.js"></script>
+<script src="js/config.js"></script>
+<script src="js/arrencada.js"></script>
 </body>
 </html>

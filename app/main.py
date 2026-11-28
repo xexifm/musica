@@ -123,6 +123,10 @@ def obre_finestra(debug=False):
         finestra.events.shown += lambda: threading.Thread(target=sistema.prepara_finestra, daemon=True).start()
     except Exception:
         pass
+    try:
+        finestra.events.closing += _en_tancar
+    except Exception:
+        pass
     _neteja_temporals()
     try:
         webview.start(debug=debug, http_server=True, private_mode=False,
@@ -132,6 +136,22 @@ def obre_finestra(debug=False):
         GESTOR.atura_tot()
         _esborra_pid()
     return 0
+
+
+def _en_tancar():
+    """Abans de tancar: si hi ha una feina en marxa, pregunta. Tornar False atura el tancament."""
+    from nucli import sistema
+    from nucli.feines import GESTOR
+    f = GESTOR.actual
+    if f is None or f.estat != "corrent":
+        return True
+    if f.tipus == "festa":
+        text = ("El mode festa esta en marxa: si tanques, les noves peticions ja no es baixaran.\n\n"
+                "Vols tancar igualment?")
+    else:
+        text = ("Hi ha una feina en marxa: %s.\n\nSi tanques, s'aturara (el que ja s'ha fet es queda).\n\n"
+                "Vols tancar igualment?" % f.titol)
+    return bool(sistema.pregunta_si_no("Musica", text))
 
 
 def _neteja_temporals():

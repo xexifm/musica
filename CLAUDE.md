@@ -29,7 +29,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/main.py` | Entrada. Instancia unica (port 47821), `--auto`, `--crea-acces`, AppUserModelID. |
 | `app/api.py` | Metodes que crida la finestra. Taula `FEINES`: tipus -> (titol, funcio, exclusiva). |
 | `app/nucli/feines.py` | Feines en segon pla (registre, progres, aturar) i reports. Nomes UNA exclusiva alhora. |
-| `app/nucli/accions.py` | Totes les accions. Les que eren "s/n per consola" ara son PROPOSAR -> finestra -> APLICAR. |
+| `app/nucli/accions.py` | Porta d'entrada (nomes reexporta). Cada tasca te el seu modul: `comu` (utilitats), `llistes`, `baixar` (+ resultat a ma, baixada programada), `remixos`, `qualitat`, `etiquetar`, `duplicats`, `cerca`, `diagnostic`, `festa`. Les que eren "s/n per consola" son PROPOSAR -> finestra -> APLICAR. |
+| `app/nucli/festa.py` | Mode festa: bucle que mira una llista compartida, baixa les peticions (>=192, sense kHz) a `3 Col.leccio\Festa\<data>` amb genere "Automatic", estat a `festa.json`. |
 | `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 2: `carpetes.base` + derivades). Secrets DPAPI. Migracio v1 i importacio del sistema antic. |
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), MOURE a la col.leccio (editor d'etiquetes), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
@@ -40,7 +41,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/soundcloud.py` | Nomes descarregues obertes (`/tracks/{id}/download`). Mai streaming. |
 | `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma JPEG (substitueix l'Spek). |
 | `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
-| `app/web/` | La finestra: `index.html`, `estil.css`, `app.js` (vanilla, sense dependencies). |
+| `app/web/` | La finestra: `index.html`, `estil.css` i `js/` (vanilla, sense dependencies, un fitxer per pantalla; `base.js` primer i `arrencada.js` l'ultim, comparteixen l'ambit global). |
 
 ## Regles
 
@@ -51,6 +52,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 3. **Els `.bat` en ASCII pur i CRLF** (`.gitattributes`). Amb accents es trenquen.
 4. **Album (energia +0..+4) i Genere no els omple mai el programa**; BPM i
    tonalitat tampoc es toquen. Es la manera de treballar de l'usuari.
+   UNICA excepcio (demanada per l'usuari): el mode festa posa el genere
+   configurat ("Automatic") perque una llista intel.ligent del rekordbox les reculli.
 5. **La contrasenya de Soulseek no s'escriu mai en clar fora de la config
    xifrada**: `Sockseek.__enter__` fa un .conf temporal i l'esborra.
 6. El CSS ha de tenir `[hidden] { display: none !important; }`: sense aixo el
@@ -103,9 +106,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
   pythonnet pot anar per darrere de les versions noves de Python: per aixo
   `Preparar.bat` prefereix 3.12/3.13.
 
+16. **Mode festa** (decidit amb l'usuari): una carpeta per festa (data), minim
+   192 kbps (prefereix 320), les que ja tens no es baixen pero surten a la llista
+   de la festa del rekordbox.xml (node "Festes"). Mentre corre es una feina
+   exclusiva: les altres baixades esperen. El rekordbox NO rellegeix el XML sol:
+   l'usuari ha de fer Importar a la llista de la festa (esta explicat a la pantalla).
+17. **Tancar la finestra** amb una feina en marxa: `main._en_tancar` pregunta
+   (MessageBox) i torna False per no tancar. **Notificacio de Windows** en acabar
+   una feina de mes d'un minut si no mires el programa (`api._avis_fi`) i per a
+   cada peticio de la festa que arriba.
+
 ## Pendent / idees
 
 - No s'ha pogut provar a Windows des de la sessio on es va escriure (Linux):
-  la identitat de la finestra a la barra (ronda 2), la tasca programada i el
-  toast estan escrits pero no executats. La ronda 1 l'usuari la va provar: la
+  la identitat de la finestra a la barra (ronda 2), la tasca programada, el
+  toast, la pregunta en tancar (`events.closing` retornant False) i el mode
+  festa amb sockseek i Spotify de debo estan escrits pero no executats. La ronda 1 l'usuari la va provar: la
   finestra funcionava pero a la barra sortia el Python.

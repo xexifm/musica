@@ -397,3 +397,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .portades.compactes .portada .marc { top: 13px; right: 13px; width: 22px; height: 22px; }
 .portades.compactes .portada .estrella { top: 13px; left: 13px; width: 24px; height: 24px; }
 #comparacio { scroll-margin-top: 10px; }
+
+/* reproductor: anterior / seguent */
+#rp-ant[disabled], #rp-seg[disabled] { opacity: .35; pointer-events: none; }
+.ico.spotify:hover { color: #1ed760; }
+/* taules amb columnes fixes (Llistes: totes alineades) */
+.taula.fixa { table-layout: fixed; }
+.taula.fixa td { overflow: hidden; }
+
+/* mode festa */
+.festa-viva { border-color: rgba(255, 79, 216, .45); box-shadow: 0 0 40px rgba(255, 79, 216, .12); }
+.xifres-festa { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.xifra-festa { background: rgba(255, 255, 255, .03); border: 1px solid var(--vora); border-radius: 12px; padding: 10px 14px; }
+.xifra-festa b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.xifra-festa small { color: var(--suau); }
+.xifra-festa.ok b { color: var(--ok); } .xifra-festa.err b { color: var(--err); } .xifra-festa.lila b { color: #cdbdff; }

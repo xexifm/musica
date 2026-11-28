@@ -288,6 +288,33 @@ def notifica(titol, text):
         pass
 
 
+def notifica_fons(titol, text):
+    """Com notifica(), pero sense fer esperar qui la crida."""
+    import threading
+    threading.Thread(target=notifica, args=(titol, text), daemon=True).start()
+
+
+def finestra_al_davant():
+    """True si la finestra del programa es la que l'usuari te davant."""
+    if not ES_WIN:
+        return True
+    try:
+        import ctypes
+        return ctypes.windll.user32.GetForegroundWindow() in finestres_meves()
+    except Exception:
+        return True
+
+
+def pregunta_si_no(titol, text):
+    """Pregunta Si/No amb un quadre de Windows (sincron, des de qualsevol fil)."""
+    if not ES_WIN:
+        return True
+    import ctypes
+    hwnds = finestres_meves()
+    r = ctypes.windll.user32.MessageBoxW(hwnds[0] if hwnds else None, text, titol, 0x4 | 0x30 | 0x100)
+    return r == 6       # IDYES
+
+
 # ---------------------------------------------------------------------------
 #  Acces directe (per ancorar-lo a la barra de tasques)
 # ---------------------------------------------------------------------------

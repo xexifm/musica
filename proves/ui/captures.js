@@ -9,7 +9,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "qualitat", "etiquetes", "moure", "duplicats", "reports", "config"];
+const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "moure", "duplicats", "reports", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -43,6 +43,12 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
     await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
   }
+  // mode festa en marxa
+  await pg.evaluate(() => { window.__FESTA = "marxa"; mostra("festa"); });
+  await espera(1500);
+  await pg.screenshot({ path: path.join(SORTIDA, "festa-marxa.png") });
+  await pg.evaluate(() => { window.__FESTA = "feta"; mostra("inici"); });
+  await espera(500);
   // la llista de posada a punt (primer cop)
   await pg.evaluate(() => { S.ini.falta = ["sockseek", "soulseek"]; S.ini.config.spotify.refresh_token_posat = false; mostra("inici"); });
   await espera(1200);

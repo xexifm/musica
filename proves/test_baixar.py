@@ -114,3 +114,45 @@ def test_atura_tot_atura_la_feina():
     time.sleep(0.1)
     g.atura_tot(espera=3)
     assert f.estat == "aturada"
+
+
+def test_mode_festa(entorn, monkeypatch):
+    import time
+    import xml.etree.ElementTree as ET
+    from mutagen import File as MFile
+    from nucli import etiquetes, festa, organitza, spotify
+    from nucli.feines import Gestor
+    k = config.carpetes()
+    os.makedirs(k["coleccio"])
+    ja = os.path.join(k["coleccio"], "Ja - La tinc.mp3")
+    import shutil
+    shutil.copy(os.environ["FALS_BO"], ja)
+    etiquetes.escriu_nova(ja, "Ja", "La tinc", "2001", None)
+    llista = [{"title": "La tinc", "artists": ["Ja"], "dur": 8, "id": "a"},
+              {"title": "Nova de la festa", "artists": ["Convidat"], "dur": 8, "id": "b", "year": "2024"}]
+    monkeypatch.setattr(spotify.Spotify, "connecta", lambda self, **kw: "token")
+    monkeypatch.setattr(spotify.Spotify, "cancons_llista", lambda self, pid: (list(map(dict, llista)), ""))
+    g = Gestor()
+    f = g.comenca("festa", "Festa", festa.festa, "llista1", "La festa")
+    fi = time.time() + 20
+    while time.time() < fi:
+        e = festa.estat() or {}
+        if any(p.get("estat") == festa.LLESTA for p in e.get("peticions", {}).values()):
+            break
+        time.sleep(0.2)
+    g.atura_tot(espera=10)
+    assert f.estat == "aturada", "\n".join(f.log)
+    e = festa.estat()
+    est = {p["title"]: p for p in e["peticions"].values()}
+    assert est["La tinc"]["estat"] == festa.JA and est["La tinc"]["path"] == ja
+    nova = est["Nova de la festa"]
+    assert nova["estat"] == festa.LLESTA
+    assert os.path.dirname(nova["path"]) == os.path.join(k["coleccio"], "Festa", time.strftime("%Y-%m-%d"))
+    a = MFile(nova["path"], easy=True)
+    assert a["genre"] == ["Automatic"] and a["title"] == ["Nova de la festa"] and a["artist"] == ["Convidat"]
+    # el rekordbox.xml te la llista de la festa amb les dues
+    arrel = ET.parse(organitza.ruta_xml()).getroot()
+    nodes = {n.get("Name"): n for n in arrel.iter("NODE")}
+    pl = nodes["Festa " + time.strftime("%Y-%m-%d")]
+    assert len(pl.findall("TRACK")) == 2
+    assert e["en_marxa"] is False

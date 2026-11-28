@@ -212,6 +212,15 @@ DEFECTE = {
     "programes": {
         "mp3tag": "",
     },
+    "festa": {
+        # Mode festa: una llista compartida on la gent afegeix cancons i es baixen soles
+        "llista": "",             # id de la llista d'Spotify
+        "interval": 30,           # cada quants segons es mira la llista
+        "kbps_minim": 192,        # prefereix 320, pero accepta des d'aqui (sense mirar kHz)
+        "genere": "Automatic",    # etiqueta de genere (per a la llista intel.ligent del rekordbox)
+        "subcarpeta": "Festa",    # dins de 3 Col.leccio; a dins, una carpeta per festa (data)
+        "reintents": 3,           # quants cops es torna a buscar una que no surt
+    },
     "programada": {
         "activa": False,
         "hora": "03:30",
