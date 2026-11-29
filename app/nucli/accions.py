@@ -43,10 +43,12 @@ from .qualitat import (
     millors,
     qualitat,
     qualitat_fitxers,
-    substitueix_millors)
+    substitueix,
+    descarta)
 from .etiquetar import (
     etiquetar_aplica,
-    etiquetar_proposa)
+    etiquetar_proposa,
+    descarta_etiquetes)
 from .duplicats import (
     clau_duplicat,
     duplicats_aplica,
@@ -84,7 +86,9 @@ __all__ = [
     "millors",
     "qualitat",
     "qualitat_fitxers",
-    "substitueix_millors",
+    "substitueix",
+    "descarta",
+    "descarta_etiquetes",
     "etiquetar_aplica",
     "etiquetar_proposa",
     "clau_duplicat",

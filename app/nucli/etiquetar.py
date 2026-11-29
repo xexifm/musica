@@ -2,12 +2,41 @@
 """
 Etiquetar: proposar canvis -> la finestra els ensenya -> aplicar els triats.
 """
+import hashlib
 import os
+import time
 
 from . import biblioteca, config, dades, etiquetes
 from .feines import escriu_report
-from .text import atoks, kt, netexja, unic
+from .text import atoks, clau_canco, kt, netexja, unic
 from .comu import _arrel, _carpetes, _durada, _spotify_si_pot
+
+
+# ---------------------------------------------------------------------------
+#  Canvis descartats: no es tornen a proposar
+# ---------------------------------------------------------------------------
+def _ruta_descarts():
+    return config.ruta_dades("etiquetes_descartades.json")
+
+
+def descartats():
+    return config.llegeix_json(_ruta_descarts(), {}) or {}
+
+
+def descarta_etiquetes(claus):
+    """claus: les 'descart' dels canvis que has tret (canco + camp + valor proposat)."""
+    d = descartats()
+    for c in claus:
+        if c:
+            d[c] = time.strftime("%Y-%m-%d")
+    config.escriu_json(_ruta_descarts(), d)
+    return len(d)
+
+
+def _clau_descart(art, tit, camp, valor):
+    if isinstance(valor, (bytes, bytearray)):
+        valor = hashlib.md5(valor).hexdigest()[:16]
+    return "%s|%s|%s" % (clau_canco(art, tit), camp, kt(str(valor)) if camp != "caratula" else valor)
 
 
 # ---------------------------------------------------------------------------
@@ -30,6 +59,16 @@ def etiquetar_proposa(f, quina, camps):
     f.say("   Album (energia), genere, BPM i tonalitat no es toquen mai.")
     propostes = []
     caratules = {}
+    desc = descartats()
+    n_desc = [0]
+
+    def nou(canvis, camp, valor, dada):
+        clau = _clau_descart(art, tit, camp, valor)
+        if clau in desc:
+            n_desc[0] += 1
+            return
+        dada["descart"] = clau
+        canvis[camp] = dada
     res = {"propostes": propostes, "arrel": arrel, "feina_id": f.id}
     f.parcial = res                       # la finestra les va ensenyant a mesura que surten
     f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
@@ -51,23 +90,25 @@ def etiquetar_proposa(f, quina, camps):
                     arts = [art]
                 pa, pt = ", ".join(arts), cand["title"]
                 if kt(pt) != kt(tit) or atoks(pa) != atoks(art):
-                    canvis["titol"] = {"actual": "%s - %s" % (art, tit), "proposat": "%s - %s" % (pa, pt),
-                                       "artista": pa, "titol": pt, "font": font}
+                    nou(canvis, "titol", "%s - %s" % (pa, pt),
+                        {"actual": "%s - %s" % (art, tit), "proposat": "%s - %s" % (pa, pt),
+                         "artista": pa, "titol": pt, "font": font})
         cur_y, cur_c = etiquetes.any_i_caratula(p)
         if vol_any or vol_cover:
             py, pc, font = dades.busca_dades(sp, art, tit, vol_any, vol_cover, dur,
                                              float(cfg["etiquetes"]["llindar_dades"]))
             if vol_any and py and py != cur_y:
-                canvis["any"] = {"actual": cur_y, "proposat": py, "font": font}
+                nou(canvis, "any", py, {"actual": cur_y, "proposat": py, "font": font})
             if vol_cover and pc and (not cur_c or not etiquetes.mateixa_imatge(cur_c, pc)):
                 cid = "c%d" % len(caratules)
-                caratules[cid] = pc
-                canvis["caratula"] = {"actual": etiquetes.miniatura(cur_c) if cur_c else None,
-                                      "proposat": etiquetes.miniatura(pc), "id": cid, "font": font}
+                nou(canvis, "caratula", pc, {"actual": etiquetes.miniatura(cur_c) if cur_c else None,
+                                             "proposat": etiquetes.miniatura(pc), "id": cid, "font": font})
+                if "caratula" in canvis:
+                    caratules[cid] = pc
         if vol_bros:
             br = etiquetes.brossa(p)
             if br:
-                canvis["brossa"] = {"camps": br}
+                nou(canvis, "brossa", ",".join(sorted(br)), {"camps": br})
         if canvis:
             propostes.append({"path": p, "nom": os.path.basename(p), "artista": art, "titol": tit,
                               "remix": remix, "es_nou": es_nou, "canvis": canvis})
@@ -75,6 +116,8 @@ def etiquetar_proposa(f, quina, camps):
     f.progres(len(fitxers), len(fitxers), "")
     f.say("")
     f.say("   %d fitxers amb canvis proposats." % len(propostes))
+    if n_desc[0]:
+        f.say("   (%d canvis que ja havies descartat no es tornen a proposar)" % n_desc[0])
     return res
 
 

@@ -29,6 +29,7 @@ def test_reorganitza_estructura_antiga(tmp_path, mp3_bo):
     _mp3(str(base / "_NOU" / "b.mp3"), mp3_bo, "B", "Dues")
     _mp3(str(base / "_NOU" / "REMIXOS" / "c.mp3"), mp3_bo, "REMIX C", "Tres")
     _mp3(str(base / "_NOU" / "_rebutjats" / "d.mp3"), mp3_bo, "D", "Quatre")
+    _mp3(str(base / "_MILLORS" / "e.mp3"), mp3_bo, "E", "Cinc")
     (base / "_sistema").mkdir()
     (base / "_sistema" / "musica.py").write_text("x")
     (base / "! MUSICA.bat").write_text("x")
@@ -47,11 +48,15 @@ def test_reorganitza_estructura_antiga(tmp_path, mp3_bo):
     assert os.path.isfile(os.path.join(k["coleccio"], "a.mp3"))
     assert os.path.isfile(os.path.join(k["noves"], "b.mp3"))
     assert os.path.isfile(os.path.join(k["remixos"], "c.mp3"))
-    assert os.path.isfile(os.path.join(k["rebutjats"], "d.mp3"))
+    assert os.path.isfile(os.path.join(k["noves"], "e.mp3"))       # les millors versions, a revisar
+    assert not (base / "_MILLORS").exists()
+    # les rebutjades, a la paperera (fora de Windows: <dades>/paperera)
+    assert os.path.isfile(os.path.join(config.carpeta_dades(), "paperera", "_rebutjats", "d.mp3"))
     assert os.path.isfile(str(base / organitza.ANTIC / "_sistema" / "musica.py"))
     assert not (base / "_NOU").exists() and not (base / "MUSICA").exists()
     c = config.carrega()
     assert not c["estructura_antiga"] and c["carpetes"]["coleccio"] == ""
+    assert k["coleccio"] == str(base / "2 M\u00fasica")
     # la memoria segueix els fitxers (no es perden els kHz mesurats)
     assert biblioteca.khz_de(os.path.join(k["coleccio"], "a.mp3")) == 20.5
     assert organitza.pla()["moviments"] == []
@@ -78,9 +83,31 @@ def test_moure_i_rekordbox(tmp_path, mp3_bo):
     tracks = arrel.find("COLLECTION").findall("TRACK")
     assert len(tracks) == 2 and {t.get("Genre") for t in tracks} == {"House", "Pop"}
     loc = [t.get("Location") for t in tracks if t.get("Name") == "Llesta"][0]
-    assert loc.startswith("file://localhost/") and "Col%C2%B7lecci%C3%B3/Llesta.mp3" in loc
+    assert loc.startswith("file://localhost/") and "2%20M%C3%BAsica/Llesta.mp3" in loc
     noms = [n.get("Name") for n in arrel.iter("NODE")]
     assert "Per genere" in noms and "+3" in noms and "House" in noms
+    # la Biblioteca ensenya tambe les de la col.leccio
+    r = organitza.per_moure(Feina("m", "prova"))
+    assert {f["lloc"] for f in r["files"]} == {"coleccio"} and len(r["files"]) == 2
+
+
+def test_passa_de_3_colleccio_a_2_musica(tmp_path, mp3_bo):
+    base = tmp_path / "M"
+    vella = base / "3 Col\u00b7lecci\u00f3"
+    _mp3(str(vella / "a.mp3"), mp3_bo, "A", "Una", "+1", "House")
+    _mp3(str(base / "2 Per revisar" / "Millors versions" / "b.mp3"), mp3_bo, "B", "Dues")
+    _mp3(str(base / "2 Per revisar" / "Rebutjades" / "c.mp3"), mp3_bo, "C", "Tres")
+    config.escriu_json(config.ruta_config(), {"versio_config": 2, "carpetes": {"base": str(base)}})
+    assert config.carpetes()["coleccio"] == str(vella)
+    p = organitza.pla()
+    assert {m["id"] for m in p["moviments"]} == {"coleccio", "millors", "rebutjats"} and p["rekordbox"]
+    organitza.reorganitza(Feina("r", "prova"), [m["id"] for m in p["moviments"]])
+    k = config.carpetes()
+    assert k["coleccio"] == str(base / "2 M\u00fasica")
+    assert os.path.isfile(os.path.join(k["coleccio"], "a.mp3")) and os.path.isfile(os.path.join(k["noves"], "b.mp3"))
+    assert not vella.exists() and not (base / "2 Per revisar").exists()
+    assert not config.carrega()["estructura_antiga"] and organitza.pla()["moviments"] == []
+    assert "2%20M%C3%BAsica/a.mp3" in open(str(base / "rekordbox.xml"), encoding="utf-8").read()
 
 
 def test_location_windows():

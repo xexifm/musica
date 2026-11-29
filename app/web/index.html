@@ -27,7 +27,9 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
   <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M7 5v14M19 5 9 12l10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-seguent" viewBox="0 0 24 24"><path d="M17 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
-  <symbol id="i-spotify" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spotify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M6.6 9.1c3.6-1.1 7.9-.8 11 1.1M7.2 12.4c3-.9 6.5-.6 9.1 1M7.9 15.5c2.4-.7 5-.5 7 .7" fill="none" stroke="#14101d" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-cistella" viewBox="0 0 24 24"><path d="M3 5h2.5l2 10h10l2-7H7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.4" fill="currentColor"/><circle cx="16.5" cy="19" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-biblioteca" viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13.5 4.5l5.5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-festa" viewBox="0 0 24 24"><path d="M4 20 9 7l8 8zM9 7l2-4M15 5l1-2M19 9l2-1M17 12h3M13 4l1 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
   <symbol id="i-volum" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -57,14 +59,14 @@
       <a data-v="inici"><svg><use href="#i-inici"/></svg>Inici</a>
       <div class="sep">1 · Descarregar</div>
       <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
-      <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca a mà</a>
+      <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca</a>
       <a data-v="remixos"><svg><use href="#i-remix"/></svg>Remixos</a>
       <a data-v="festa"><svg><use href="#i-festa"/></svg>Mode festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
       <div class="sep">2 · Comprovar</div>
       <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat</a>
       <div class="sep">3 · Ordenar</div>
+      <a data-v="moure"><svg><use href="#i-biblioteca"/></svg>Biblioteca<b class="xip" id="xip-moure" hidden>0</b></a>
       <a data-v="etiquetes"><svg><use href="#i-etiqueta"/></svg>Etiquetes</a>
-      <a data-v="moure"><svg><use href="#i-moure"/></svg>Moure<b class="xip" id="xip-moure" hidden>0</b></a>
       <a data-v="duplicats"><svg><use href="#i-duplicats"/></svg>Duplicats</a>
       <div class="sep">Altres</div>
       <a data-v="reports"><svg><use href="#i-reports"/></svg>Reports</a>
@@ -98,6 +100,14 @@
     <button class="ico" id="rp-tanca" title="Tancar"><svg><use href="#i-x"/></svg></button>
   </div>
   <audio id="audio" preload="metadata"></audio>
+</div>
+
+<div id="sp-panell" hidden>
+  <div class="fila sp-cap"><svg class="sp-logo"><use href="#i-spotify"/></svg><div class="sp-tit"><b>Spotify</b><small id="sp-de"></small></div><span class="espai"></span>
+    <button class="ico" title="Tancar" onclick="tancaSpotify()"><svg><use href="#i-x"/></svg></button></div>
+  <div id="sp-cos"></div>
+  <div class="fila sp-peu"><button class="btn prim petit" id="sp-sona" onclick="sonaSencera()"><svg><use href="#i-play"/></svg>Sencera al meu Spotify</button><button class="btn petit" id="sp-obre">Obrir a Spotify</button></div>
+  <p class="apagat petit sp-nota">Aquí en sona un tros de 30 s. «Sencera» la fa sonar al teu Spotify obert (PC o mòbil, amb Premium).</p>
 </div>
 
 <div id="toasts"></div>

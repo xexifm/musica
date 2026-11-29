@@ -36,11 +36,12 @@ class Baixada:
         self.fets, self.rebutjats, self.reintentar, self.gates = [], [], [], []
 
     def rebutja(self, fitxer, motiu):
+        """Una baixada que no passa el control: s'esborra (nomes en queda el motiu)."""
         try:
-            desti = mou(fitxer, self.k["rebutjats"])
+            os.remove(fitxer)
         except Exception:
-            desti = fitxer
-        self.rebutjats.append({"nom": os.path.basename(fitxer), "motiu": motiu, "path": desti})
+            pass
+        self.rebutjats.append({"nom": os.path.basename(fitxer), "motiu": motiu})
         self.f.say("   xx  %s  (%s)" % (os.path.basename(fitxer), motiu))
 
     def coincideix(self, path, tracks):
@@ -250,7 +251,7 @@ def baixar(f, tracks, opcions=None):
          ("DESCARREGA GRATUITA A SOUNDCLOUD (a ma)",
           "Aquestes es poden baixar gratis pero l'artista demana seguir-lo abans:",
           ["   %s - %s\n        %s" % (", ".join(g["artists"]), g["title"], g["gate"]) for g in b.gates] or None),
-         ("REBUTJADES  -> son a " + k["rebutjats"], "",
+         ("REBUTJADES  (esborrades)", "",
           ["   %s\n        motiu: %s" % (r["nom"], r["motiu"]) for r in b.rebutjats]),
          ("BAIXADES CORRECTAMENT", "Recorda posar-hi l'energia (+0..+4) a l'Album i el genere.",
           ["   %s - %s" % (", ".join(t["artists"]), t["title"]) for t in b.fets])])

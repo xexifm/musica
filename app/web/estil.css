@@ -400,7 +400,42 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 
 /* reproductor: anterior / seguent */
 #rp-ant[disabled], #rp-seg[disabled] { opacity: .35; pointer-events: none; }
-.ico.spotify:hover { color: #1ed760; }
+.ico.spotify { color: #1ed760; }
+.ico.spotify:hover { color: #3be477; background: rgba(30, 215, 96, .12); }
+.btn.petit { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; gap: 6px; }
+.btn.petit svg { width: 13px; height: 13px; }
+/* les icones de cada fila: juntes (vegeu botonsFitxer a base.js) */
+.acc .ico + .ico { margin-left: 1px; }
+
+/* Spotify dins la finestra (per comparar amb l'arxiu) */
+#sp-panell { position: fixed; right: 16px; bottom: 14px; width: 360px; z-index: 21; background: rgba(30, 24, 44, .97); backdrop-filter: blur(14px);
+  border: 1px solid rgba(30, 215, 96, .35); border-radius: 16px; padding: 10px 12px 8px; box-shadow: var(--ombra); display: grid; gap: 8px; }
+body.amb-rp #sp-panell { bottom: 96px; }
+.sp-cap { gap: 10px; } .sp-logo { width: 22px; height: 22px; color: #1ed760; flex: none; }
+.sp-tit { display: grid; min-width: 0; } .sp-tit small { color: var(--suau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sp-cos iframe { width: 100%; height: 152px; border: 0; border-radius: 12px; display: block; background: #282828; }
+.sp-espera { height: 152px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--suau); }
+.sp-peu { gap: 8px; } .sp-nota { margin: 0; }
+
+/* tornar-la a buscar: la teva i les alternatives */
+.modal-caixa.alternatives { width: min(980px, 94vw); max-height: 88vh; overflow: auto; }
+.alt-grup { border: 1px solid var(--vora); border-radius: 12px; margin-top: 12px; overflow: hidden; }
+.alt-cap { background: rgba(255, 255, 255, .04); padding: 10px 12px; gap: 14px; }
+.alt-nom { min-width: 0; } .alt-nom b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alt-fila { padding: 8px 12px; gap: 14px; border-top: 1px solid var(--vora); }
+.alt-fila.millor { background: rgba(52, 211, 153, .06); }
+.alt-etiq { width: 86px; flex: none; }
+.alt-cap .khz, .alt-fila .khz { width: 190px; flex: none; }
+
+/* llegenda de colors (Qualitat) */
+.llegenda { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--suau); }
+.llegenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+/* botigues (Cerca) */
+.botigues { display: flex; flex-wrap: wrap; gap: 8px; }
+.botiga { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--vora2); background: var(--sup2); cursor: pointer; }
+.botiga:hover { background: var(--sup3); }
+.botiga small { color: var(--suau); }
 /* taules amb columnes fixes (Llistes: totes alineades) */
 .taula.fixa { table-layout: fixed; }
 .taula.fixa td { overflow: hidden; }
@@ -435,3 +470,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .esp-creu .v { position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px solid rgba(255, 255, 255, .55); }
 .esp-creu b { position: absolute; left: var(--x); top: var(--y); transform: translate(10px, -130%); background: rgba(14, 11, 22, .92); border: 1px solid var(--vora2); padding: 3px 9px; border-radius: 7px; font-size: 12.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .esp-creu b.esquerra { transform: translate(calc(-100% - 10px), -130%); }
+.botiga svg { width: 20px; height: 20px; color: var(--cia); flex: none; }
+.info-caixa svg, .toast svg { width: 16px; height: 16px; vertical-align: -3px; }

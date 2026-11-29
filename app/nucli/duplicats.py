@@ -6,10 +6,10 @@ import os
 import re
 from collections import defaultdict
 
-from . import biblioteca, config
+from . import biblioteca, config, sistema
 from .feines import escriu_report
 from .text import atoks, kt, sa
-from .comu import _arrel, _bitrate, _espectre, mou, qualitat_tupla
+from .comu import _arrel, _bitrate, _espectre, qualitat_tupla
 
 
 # ---------------------------------------------------------------------------
@@ -62,25 +62,22 @@ def duplicats_proposa(f, quina):
 
 
 def duplicats_aplica(f, quina, decisions):
-    """decisions: [{conserva: path, treu: [paths]}] -> les 'treu' van a _rebutjats."""
-    cfg = config.carrega()
-    arrel = _arrel(cfg, quina)
-    rebutjat = os.path.join(arrel, "_rebutjats")
+    """decisions: [{conserva: path, treu: [paths]}] -> les 'treu' van a la paperera de Windows."""
     moguts = []
-    f.parcial = lambda: {"moguts": len(moguts), "carpeta": rebutjat}
+    f.parcial = lambda: {"moguts": len(moguts)}
     for d in decisions:
         for s in d.get("treu", []):
             if not os.path.exists(s) or s == d.get("conserva"):
                 continue
             try:
-                mou(s, rebutjat)
+                sistema.a_la_paperera(s)
                 biblioteca.oblida(s)
                 moguts.append((os.path.basename(s), os.path.basename(d.get("conserva", ""))))
-                f.say("   %s  -> _rebutjats" % os.path.basename(s))
+                f.say("   %s  -> paperera" % os.path.basename(s))
             except Exception as e:
                 f.say("   !! %s: %s" % (os.path.basename(s), e))
     biblioteca.desa_cau()
     escriu_report(f, "Netejar duplicats", [("Copies tretes", len(moguts))],
-                  [("DUPLICATS TRETS  -> son a " + rebutjat, "",
+                  [("DUPLICATS TRETS  -> a la paperera de Windows (es poden recuperar)", "",
                     ["   %s\n        (es conserva: %s)" % m for m in moguts])])
-    return {"moguts": len(moguts), "carpeta": rebutjat}
+    return {"moguts": len(moguts)}

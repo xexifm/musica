@@ -34,8 +34,9 @@ def cerca_spotify(f, text):
             nom, trs = sp.de_enllac(l)
             for t in trs:
                 t["clau"] = clau_canco(t["artists"], t["title"])
-                t["tens"] = bool(idx and idx.te(t["artists"], t["title"]))
-                out.append({"linia": "%s  [%s]" % (nom or l, l[:40]), "candidats": [track_publica(t)]})
+                ruta = idx.te(t["artists"], t["title"]) if idx else None
+                t["tens"] = bool(ruta)
+                out.append({"linia": "%s  [%s]" % (nom or l, l[:40]), "candidats": [dict(track_publica(t), path=ruta)]})
             f.say("   %s: %d cancons" % (nom or l, len(trs)))
             continue
         art, tit = (l.split(" - ", 1) + [""])[:2] if " - " in l else ("", l)
@@ -44,8 +45,9 @@ def cerca_spotify(f, text):
             dades._millor(res, art, tit, 0, True)
         for t in res:
             t["clau"] = clau_canco(t["artists"], t["title"])
-            t["tens"] = bool(idx and idx.te(t["artists"], t["title"]))
-        out.append({"linia": l, "candidats": [track_publica(t) for t in res[:6]]})
+            t["_path"] = idx.te(t["artists"], t["title"]) if idx else None
+            t["tens"] = bool(t["_path"])
+        out.append({"linia": l, "candidats": [dict(track_publica(t), path=t["_path"]) for t in res[:6]]})
         f.say("   %s: %d resultats" % (l, len(res)))
     return {"linies": out}
 

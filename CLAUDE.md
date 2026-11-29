@@ -30,9 +30,9 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/api.py` | Metodes que crida la finestra. Taula `FEINES`: tipus -> (titol, funcio, exclusiva). |
 | `app/nucli/feines.py` | Feines en segon pla (registre, progres, aturar) i reports. Nomes UNA exclusiva alhora. |
 | `app/nucli/accions.py` | Porta d'entrada (nomes reexporta). Cada tasca te el seu modul: `comu` (utilitats), `llistes`, `baixar` (+ resultat a ma, baixada programada), `remixos`, `qualitat`, `etiquetar`, `duplicats`, `cerca`, `diagnostic`, `festa`. Les que eren "s/n per consola" son PROPOSAR -> finestra -> APLICAR. |
-| `app/nucli/festa.py` | Mode festa: bucle que mira una llista compartida, baixa les peticions (>=192, sense kHz) a `3 Col.leccio\Festa\<data>` amb genere "Automatic", estat a `festa.json`. |
-| `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 2: `carpetes.base` + derivades). Secrets DPAPI. Migracio v1 i importacio del sistema antic. |
-| `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), MOURE a la col.leccio (editor d'etiquetes), `rekordbox.xml`. |
+| `app/nucli/festa.py` | Mode festa: bucle que mira una llista compartida, baixa les peticions (>=192, sense kHz) a `2 Musica\Festa\<data>` amb genere "Automatic", estat a `festa.json`. |
+| `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 3: `carpetes.base` + derivades). Secrets DPAPI. Migracions v1 i v2 i importacio del sistema antic. |
+| `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
 | `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
 | `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
@@ -58,10 +58,16 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    xifrada**: `Sockseek.__enter__` fa un .conf temporal i l'esborra.
 6. El CSS ha de tenir `[hidden] { display: none !important; }`: sense aixo el
    modal i el reproductor (que tenen `display: grid`) no s'amaguen mai.
-7. **Carpetes** (decidit amb l'usuari): `<base>\1 Noves[\Remixos]`,
-   `<base>\2 Per revisar\{Millors versions,Rebutjades}`, `<base>\3 Col.leccio`
-   (totes juntes, sense subcarpetes per genere). Els noms son a `config.NOMS`.
-   Les claus internes son `base, coleccio, noves, remixos, millors, rebutjats`.
+7. **Carpetes** (decidit amb l'usuari, ronda 4): `<base>\1 Noves[\Remixos]` i
+   `<base>\2 Musica` (totes juntes, sense subcarpetes per genere). "2 Per
+   revisar" es va treure: les baixades rebutjades s'esborren, el que treu
+   l'usuari (duplicats, la vella en substituir) va a la paperera de Windows
+   (`sistema.a_la_paperera`), i les alternatives de "tornar-la a buscar" van a
+   `<base>\_alternatives` (amagada, s'esborren als 14 dies). Noms a
+   `config.NOMS`; claus internes `base, coleccio, noves, remixos, alternatives`.
+   Qui tenia la ronda 2 (`3 Col.leccio`, `2 Per revisar`): `config._migra_v3` ho
+   deixa explicit a la config i `organitza.pla()` proposa el canvi (cal Relocate
+   al rekordbox; esta explicat a la finestra i al LLEGEIX-ME).
 8. **Res extern obligatori**: reproductor, espectre i editor d'etiquetes son
    dins. Mp3tag es opcional. Nicotine+, Spek i la "Safata" es van treure a
    peticio de l'usuari (ronda 2): no els tornis a posar.
@@ -102,6 +108,21 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    reescriu a mig cami), obre el programa amb pythonw directament i acaba amb
    `exit`; l'app el llanca amb `cmd /c` en una consola nova. Aixi no queda cap
    finestra negra oberta.
+
+20. **Botons** (estandard, ronda 4): a cada fila nomes icones i sempre
+   `botonsFitxer` (base.js) en aquest ordre: Escoltar, Spotify, Espectre, Tornar
+   a buscar, Mp3tag, Carpeta. Accio principal: `.btn.prim.gran` a la
+   `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
+   tancar/descartar.
+21. **Spotify**: el boto obre `#sp-panell` amb l'embed d'Spotify (30 s sense
+   login; WebView2 no te el DRM per a la canco sencera) i "Sencera al meu
+   Spotify" fa `PUT /me/player/play` (cal Premium i els scopes
+   `SCOPES_SONAR`; si falten, es torna a connectar).
+22. **Etiquetes descartades**: cada canvi proposat porta `descart` (canco + camp
+   + valor); el que l'usuari desmarca en aplicar o descarta amb la X es desa a
+   `etiquetes_descartades.json` i no es torna a proposar.
+23. **Mp3tag** s'obre amb `/fn:"ruta sencera"` (nomes aquell fitxer; amb `/fp`
+   carregava tota la carpeta).
 
 ## Coses externes que canvien
 

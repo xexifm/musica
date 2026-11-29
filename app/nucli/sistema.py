@@ -92,6 +92,42 @@ def troba_programa(nom, c=None):
     return ""
 
 
+def a_la_paperera(path):
+    """Envia un fitxer (o carpeta) a la paperera de Windows: es pot recuperar.
+       Fora de Windows (proves), el mou a <dades>/paperera."""
+    if not os.path.exists(path):
+        return
+    if ES_WIN:
+        import ctypes
+        from ctypes import wintypes
+
+        class SHFILEOPSTRUCTW(ctypes.Structure):
+            _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
+                        ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL),
+                        ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+        FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI = 3, 4, 0x10, 0x40, 0x400
+        op = SHFILEOPSTRUCTW(None, FO_DELETE, os.path.abspath(path) + "\0", None,
+                             FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
+        r = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+        if r != 0 and os.path.exists(path):
+            raise OSError("no he pogut enviar %s a la paperera (codi %s)" % (os.path.basename(path), r))
+        return
+    from .text import unic
+    desti = unic(os.path.join(config.ruta_dades("paperera", "x").rsplit(os.sep, 1)[0], os.path.basename(path)))
+    os.makedirs(os.path.dirname(desti), exist_ok=True)
+    shutil.move(path, desti)
+
+
+def amaga(path):
+    """Marca una carpeta com a amagada (Windows)."""
+    if ES_WIN and os.path.exists(path):
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetFileAttributesW(path, 0x2)
+        except Exception:
+            pass
+
+
 def obre_mp3tag(fitxers=None, carpeta=None):
     """Obre el Mp3tag (opcional) amb una carpeta o un fitxer. Torna (ok, missatge)."""
     exe = troba_programa("mp3tag")
@@ -102,11 +138,12 @@ def obre_mp3tag(fitxers=None, carpeta=None):
         # Mp3tag vol les cometes despres dels dos punts (/fp:"carpeta") i el
         # fitxer de /fn: amb la ruta SENCERA (si no, el busca a la carpeta del
         # programa que l'obre: "cannot be accessed").
+        # /fn:"ruta sencera" obre NOMES aquell fitxer (amb /fp carregava tota la carpeta).
         if carpeta:
             popen('"%s" /fp:"%s"' % (exe, carpeta) if ES_WIN else [exe, carpeta])
         elif fitxers:
-            popen('"%s" /fp:"%s" /fn:"%s"' % (exe, os.path.dirname(fitxers[0]), fitxers[0]) if ES_WIN
-                  else [exe, fitxers[0]])
+            popen('"%s" /fn:%s' % (exe, " ".join('"%s"' % x for x in fitxers)) if ES_WIN
+                  else [exe] + fitxers)
         else:
             popen([exe])
         return True, ""

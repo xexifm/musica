@@ -13,6 +13,8 @@ import threading
 from nucli import accions, biblioteca, config, espectre, etiquetes, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
 
+_IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
+
 # tipus de feina -> (titol, funcio, exclusiva)
 FEINES = {
     "llistes": ("Llegint les teves llistes", accions.llistes_disponibles, False),
@@ -22,8 +24,8 @@ FEINES = {
     "remixos": ("Buscant remixos", accions.remixos, True),
     "qualitat": ("Comprovant la qualitat", accions.qualitat, True),
     "qualitat_fitxers": ("Comprovant la qualitat", accions.qualitat_fitxers, True),
-    "millors": ("Buscant millors versions", accions.millors, True),
-    "substitueix": ("Substituint per les millors", accions.substitueix_millors, True),
+    "millors": ("Buscant alternatives", accions.millors, True),
+    "substitueix": ("Substituint", accions.substitueix, False),
     "etiquetar": ("Preparant canvis d'etiquetes", accions.etiquetar_proposa, False),   # es pot aplicar mentre busca
     "duplicats": ("Buscant duplicats", accions.duplicats_proposa, True),
     "duplicats_aplica": ("Netejant duplicats", accions.duplicats_aplica, True),
@@ -233,7 +235,7 @@ class Api:
         return sistema.obre(p)
 
     def mp3tag(self, fitxers=None, carpeta=None):
-        if carpeta in ("coleccio", "noves", "remixos", "millors", "rebutjats"):
+        if carpeta in ("coleccio", "noves", "remixos"):
             carpeta = config.carpetes().get(carpeta)
         ok, msg = sistema.obre_mp3tag(fitxers or [], carpeta)
         return {"ok": ok, "error": msg}
@@ -269,7 +271,7 @@ class Api:
         elif f.tipus in ("baixar", "remixos"):
             text = "%d baixades, %d no trobades." % (len(r.get("fets", [])), len(r.get("fallats", r.get("sense", []))))
         elif f.tipus == "millors":
-            text = "%d versions millors." % len(r.get("fets", []))
+            text = "%d alternatives per comparar a Qualitat." % len(r.get("alternatives", []))
         else:
             text = {"fet": "Fet.", "aturada": "Aturat."}.get(f.estat, f.estat)
         sistema.notifica_fons("Musica: " + f.titol, text)
@@ -288,7 +290,46 @@ class Api:
                           if c in e["peticions"]]
         return e
 
+    # ------------------------------------------------------------ alternatives i etiquetes
+    def descarta_alternatives(self, paths):
+        return accions.descarta(paths or [])
+
+    def descarta_etiquetes(self, claus):
+        return accions.descarta_etiquetes(claus or [])
+
     # ------------------------------------------------------------ Spotify
+    def spotify_id(self, artista="", titol="", path=""):
+        """L'id d'Spotify d'una canco (per escoltar-la al reproductor d'Spotify de la finestra)."""
+        if path and not (artista and titol):
+            artista, titol = biblioteca.art_tit(path)
+        clau = (artista or "").lower() + "|" + (titol or "").lower()
+        if clau in _IDS:
+            return {"id": _IDS[clau]}
+        try:
+            sp = spotify.Spotify()
+            sp.connecta(permet_login=False)
+            d = (biblioteca.info(path) or {}).get("d", 0) if path else 0
+            _IDS[clau] = sp.troba_id(artista, titol, d)
+            return {"id": _IDS[clau]}
+        except Exception as e:
+            return {"id": None, "error": "No he pogut buscar-la a Spotify: %s" % e}
+
+    def spotify_sona(self, track_id="", artista="", titol="", path=""):
+        """La fa sonar sencera al teu Spotify obert (PC o mobil). Si no pot, diu per que."""
+        if not track_id:
+            track_id = self.spotify_id(artista, titol, path).get("id")
+            if not track_id:
+                return {"ok": False, "motiu": "no_trobada"}
+        try:
+            sp = spotify.Spotify()
+            sp.connecta(permet_login=False)
+            motiu = sp.sona(track_id)
+        except Exception as e:
+            motiu = "error: %s" % e
+        if motiu == "cap":                 # cap Spotify obert: obre l'app amb la canco
+            self.obre_spotify(track_id)
+        return {"ok": not motiu, "motiu": motiu, "id": track_id}
+
     def obre_spotify(self, track_id="", artista="", titol=""):
         """Obre la canco a l'app d'Spotify (si hi es) o al navegador."""
         import urllib.parse
@@ -419,7 +460,7 @@ class Api:
 
 def _connecta_spotify(f):
     sp = spotify.Spotify(f)
-    sp.connecta(permet_login=True, scopes_necessaris=spotify.SCOPES)
+    sp.connecta(permet_login=True, scopes_necessaris=spotify.SCOPES + " " + spotify.SCOPES_SONAR)
     j = sp.jo()
     f.say("   Connectat com a %s" % (j.get("display_name") or j.get("id")))
     return {"nom": j.get("display_name") or j.get("id"), "compte": j.get("product", "")}

@@ -46,7 +46,8 @@ def test_baixar_filtra_reintenta_i_etiqueta(entorn):
     a = MFile(os.path.join(k["noves"], "Fisher - Losing It.mp3"), easy=True)
     assert a["artist"] == ["Fisher"] and a["title"] == ["Losing It"] and a["date"] == ["2020"]
     assert not os.path.exists(os.path.join(k["noves"], "_tmp"))
-    assert os.path.isdir(k["rebutjats"])
+    # la tallada rebutjada s'ha esborrat: nomes queden les dues bones
+    assert sum(1 for _d, _n, fs in os.walk(str(entorn)) for x in fs if x.endswith(".mp3")) == 2
     assert all(t["khz"] >= 19 for t in r["fets"])
     assert f.report and os.path.isfile(f.report)
     # el .conf temporal amb la contrasenya s'ha esborrat
@@ -185,3 +186,44 @@ def test_resultat_parcial_es_veu_a_trossos_i_es_conserva_en_aturar():
     assert len(f.resultat["cancons"]) >= n1 and f.resultat["mirades"] == len(f.resultat["cancons"])
     assert f.estat_dict(0)["resultat"]["cancons"]
     assert os.path.isfile(f.report)
+
+
+def test_tornar_a_buscar_alternatives_i_substituir(entorn, mp3_tallat):
+    """Qualitat > tornar-la a buscar: les alternatives surten per comparar i se'n tria una."""
+    import shutil
+    from nucli import biblioteca, etiquetes
+    k = config.carpetes()
+    os.makedirs(k["coleccio"])
+    meva = os.path.join(k["coleccio"], "Fisher - Losing It.mp3")
+    shutil.copy(mp3_tallat, meva)
+    etiquetes.escriu_nova(meva, "Fisher", "Losing It", "2018", None)
+    f = Feina("millors", "prova")
+    r = accions.millors(f, [meva])
+    alts = r["alternatives"]
+    assert len(alts) == 2 and all(a["millor"] and a["de"] == meva for a in alts), "\n".join(f.log)
+    assert all(os.path.dirname(a["path"]) == k["alternatives"] for a in alts)
+    assert biblioteca.art_tit(alts[0]["path"]) == ("Fisher", "Losing It")      # mateixes etiquetes
+    assert r["mirades"] == [meva] and os.path.isfile(meva)                     # la teva no es toca
+    s = accions.substitueix(Feina("s", "prova"), [{"path": meva, "nou": alts[0]["path"], "altres": [alts[1]["path"]]}])
+    assert s["substituides"] == 1 and os.path.isfile(meva)
+    assert biblioteca.khz_de(meva) >= 19
+    assert not os.listdir(k["alternatives"]) or os.listdir(k["alternatives"]) == ["_tmp"]
+    # la vella, a la paperera (fora de Windows: <dades>/paperera)
+    assert os.path.isfile(os.path.join(config.carpeta_dades(), "paperera", "Fisher - Losing It.mp3"))
+
+
+def test_etiquetes_descartades_no_es_tornen_a_proposar(entorn):
+    import shutil
+    from nucli import etiquetes
+    k = config.carpetes()
+    os.makedirs(k["noves"])
+    p = os.path.join(k["noves"], "x.mp3")
+    shutil.copy(os.environ["FALS_BO"], p)
+    etiquetes.escriu_nova(p, "Fisher", "Losing It", "", None)
+    r = accions.etiquetar_proposa(Feina("e", "prova"), "noves", ["any"])
+    canvi = r["propostes"][0]["canvis"]["any"]
+    assert canvi["proposat"] == "2020" and canvi["descart"]
+    accions.descarta_etiquetes([canvi["descart"]])
+    f = Feina("e", "prova")
+    assert accions.etiquetar_proposa(f, "noves", ["any"])["propostes"] == []
+    assert any("descartat" in x for x in f.log)

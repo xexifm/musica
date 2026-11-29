@@ -131,10 +131,10 @@ function pintaComparacio() {
   [...S.triades].forEach((k) => { if (!disponibles.has(k)) S.triades.delete(k); });   // el filtre no desmarca res
   const nFalten = totes.filter((t) => !t.ignorada).length;
   const lesTens = (l) => (l.les_tens || []).filter(passa);
-  const filaTens = (t) => `<tr><td></td><td>${canco(t, ` · <span style="color:var(--ok)">ja la tens</span>: ${h(t.nom)}`)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td><td class="acc">${botoSpotify(t)}${botonsFitxer(t.path, { carpeta: false })}</td></tr>`;
+  const filaTens = (t) => `<tr><td></td><td>${canco(t, ` · <span style="color:var(--ok)">ja la tens</span>: ${h(t.nom)}`)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td><td class="acc">${botonsFitxer(t.path, { track: t })}</td></tr>`;
   const filaFalta = (t) => `<tr class="${t.ignorada ? "ignorada" : ""}"><td><input type="checkbox" data-clau="${h(t.clau)}" ${S.triades.has(t.clau) ? "checked" : ""} ${t.ignorada ? "disabled" : ""}></td>
     <td>${canco(t)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
-    <td class="acc">${botoSpotify(t)}<button class="btn fantasma petit" data-ign="${h(t.clau)}" title="${t.ignorada ? "Tornar-la a proposar" : "No me la tornis a proposar"}">${ico("amaga")}${t.ignorada ? "Recuperar" : "Ignorar"}</button></td></tr>`;
+    <td class="acc">${botoSpotify(t)}<button class="ico" data-ign="${h(t.clau)}" title="${t.ignorada ? "Tornar-la a proposar" : "Ignorar-la: no me la tornis a proposar"}">${ico(t.ignorada ? "refresca" : "amaga")}</button></td></tr>`;
   $("#comparacio").innerHTML = ll.length ? `
     <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2>
       <input type="text" id="c-filtre" placeholder="Filtra per títol o artista" value="${h(S.filtreFalten || "")}" style="width:210px"><span class="espai"></span>

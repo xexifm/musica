@@ -51,7 +51,7 @@ async function pintaFesta(primer) {
         <li><div><b>Durant la festa:</b> les peticions es baixen soles (d'1 a 5 minuts cadascuna; alguna no sortirà). Quan n'hi ha de noves, al rekordbox: <b>rekordbox xml › Musica › Festes › Festa ${avui}</b> › clic dret › <b>Importar</b>. S'analitzen soles i surten a la llista intel·ligent.</div></li>
         <li><div><b>Després:</b> les de la festa són a la seva carpeta. Les pots repassar (Qualitat, Etiquetes) i quedar-te-les, o esborrar la carpeta.</div></li></ol></div>
     </div>
-    ${e && e.peticions.length ? `<div class="targeta mt"><div class="fila mb"><h2 style="margin:0">Última festa: ${h(e.data)} · ${h(e.nom || "")}</h2><span class="espai"></span><button class="btn fantasma" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Obrir la carpeta</button></div>${taulaPeticions(e)}</div>` : ""}`;
+    ${e && e.peticions.length ? `<div class="targeta mt"><div class="fila mb"><h2 style="margin:0">Última festa: ${h(e.data)} · ${h(e.nom || "")}</h2><span class="espai"></span><button class="btn" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Obrir la carpeta</button></div>${taulaPeticions(e)}</div>` : ""}`;
   const comenca = async (nova) => {
     const id = $("#fs-llista").value;
     if (!id) return toast("Tria la llista de la festa.", "avis");
@@ -69,7 +69,7 @@ function taulaPeticions(e) {
   return `<table class="taula fixa"><colgroup><col><col style="width:130px"><col style="width:110px"><col style="width:150px"></colgroup><tbody>${e.peticions.map((p) => {
     const [cls, txt] = ESTAT_PETICIO[p.estat] || ["", p.estat];
     return `<tr><td>${canco(p)}</td><td><span class="etiqueta ${cls}">${txt}</span>${p.estat === "no_trobada" ? `<div class="apagat petit">${p.intents} intents</div>` : ""}</td>
-      <td class="num apagat">${haFet(p.llesta || p.quan)}</td><td class="acc">${botoSpotify(p)}${p.path ? botonsFitxer(p.path, { mp3tag: false, carpeta: false }) : ""}</td></tr>`;
+      <td class="num apagat">${haFet(p.llesta || p.quan)}</td><td class="acc">${p.path ? botonsFitxer(p.path, { track: p }) : botoSpotify(p)}</td></tr>`;
   }).join("")}</tbody></table>`;
 }
 
@@ -84,7 +84,7 @@ function pintaFestaEnMarxa(e, primer) {
   $("#fs-cont").innerHTML = `
     <div class="targeta festa-viva"><div class="fila"><div class="vinil gira" style="width:52px;height:52px"><span></span></div>
       <div><h2 style="margin:0">Festa en marxa · ${h(e.nom || "")}</h2><div class="suau petit">${h(e.data)} · ${n.baixant ? "baixant una petició..." : queda != null ? `torno a mirar la llista d'aquí a ${queda} s` : "mirant la llista..."}</div></div>
-      <span class="espai"></span><button class="btn fantasma" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Carpeta</button><button class="btn perill" id="fs-atura">Aturar la festa</button></div>
+      <span class="espai"></span><button class="btn" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Carpeta</button><button class="btn perill" id="fs-atura">Aturar la festa</button></div>
       <div class="xifres-festa mt">${[["Peticions", e.peticions.length, ""], ["Llestes", (n.llesta || 0), "ok"], ["Ja les tenies", n.ja_la_tens || 0, "ok"], ["A la cua", (n.pendent || 0) + (n.baixant || 0), "lila"], ["No surten", n.no_trobada || 0, "err"]].map(([t, v, c]) => `<div class="xifra-festa ${c}"><b>${num(v)}</b><small>${t}</small></div>`).join("")}</div></div>
     <div class="targeta mt"><h2>Peticions</h2>${e.peticions.length ? taulaPeticions(e) : `<p class="suau">Encara no hi ha cap cançó a la llista. Quan algú n'afegeixi, sortirà aquí en uns segons.</p>`}</div>`;
   vista().scrollTop = scroll;

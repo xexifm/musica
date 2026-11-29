@@ -26,6 +26,8 @@ import urllib.request
 from . import config
 
 SCOPES = "playlist-read-private playlist-read-collaborative user-library-read"
+# Per fer sonar una canco al teu Spotify (PC o mobil) des del programa (cal Premium)
+SCOPES_SONAR = "user-modify-playback-state user-read-playback-state"
 LIKED = "__liked__"
 UA_WEB = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
           "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -136,7 +138,7 @@ class Spotify:
         port = int(self.c["spotify"].get("port") or 48721)
         url = "https://accounts.spotify.com/authorize?" + urllib.parse.urlencode({
             "client_id": self.cid, "response_type": "code", "redirect_uri": red,
-            "scope": SCOPES, "state": estat, "show_dialog": "false"})
+            "scope": SCOPES + " " + SCOPES_SONAR, "state": estat, "show_dialog": "false"})
         resp = {}
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -203,7 +205,7 @@ class Spotify:
             raise ErrorSpotify(e.code, "Spotify no accepta el codi. Revisa el secret i que la "
                                        "Redirect URI sigui exactament %s" % red)
         if d.get("refresh_token"):
-            self._desa_refresh(d["refresh_token"], d.get("scope") or SCOPES)
+            self._desa_refresh(d["refresh_token"], d.get("scope") or SCOPES + " " + SCOPES_SONAR)
         _say(self.feina, "   Spotify connectat. No et tornare a demanar el login.")
         self.token = d["access_token"]
         self.token_fins = time.time() + int(d.get("expires_in", 3600))
@@ -214,15 +216,18 @@ class Spotify:
         self.token = ""
 
     # --- API --------------------------------------------------------------------
-    def api(self, url, timeout=20):
+    def api(self, url, timeout=20, metode="GET", cos=None):
         if not url.startswith("http"):
             url = "https://api.spotify.com/v1" + url
         tok = self.connecta()
-        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + tok})
+        dades = json.dumps(cos).encode() if cos is not None else (b"" if metode != "GET" else None)
+        req = urllib.request.Request(url, data=dades, method=metode,
+                                     headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
         for intent in range(3):
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
-                    return json.load(r)
+                    cru = r.read()
+                    return json.loads(cru) if cru.strip() else {}
             except urllib.error.HTTPError as e:
                 if e.code == 429:
                     if intent >= 1:
@@ -336,6 +341,44 @@ class Spotify:
         return out
 
     # --- cerca ---------------------------------------------------------------------
+    # --- fer sonar ------------------------------------------------------------------
+    def sona(self, track_id):
+        """Fa sonar la canco sencera al teu Spotify obert (PC, mobil...). Cal Premium.
+           Torna "" si ha anat be, o el motiu si no."""
+        tinc = set((self.c["spotify"].get("scopes") or "").split())
+        if set(SCOPES_SONAR.split()) - tinc:
+            return "permis"
+        uri = {"uris": ["spotify:track:" + track_id]}
+        try:
+            self.api("/me/player/play", metode="PUT", cos=uri)
+            return ""
+        except ErrorSpotify as e:
+            if e.codi == 403:
+                return "premium" if "premium" in e.missatge.lower() else "permis"
+            if e.codi != 404:
+                return "error: %s" % e.missatge
+        # cap aparell actiu: el primer que hi hagi (l'Spotify obert pero aturat)
+        try:
+            aparells = self.api("/me/player/devices").get("devices") or []
+        except ErrorSpotify:
+            aparells = []
+        if not aparells:
+            return "cap"
+        try:
+            self.api("/me/player/play?device_id=%s" % aparells[0]["id"], metode="PUT", cos=uri)
+            return ""
+        except ErrorSpotify as e:
+            return "error: %s" % e.missatge
+
+    def troba_id(self, artista, titol, durada=0):
+        """L'id d'Spotify d'una canco que tens en local (per escoltar-la a Spotify)."""
+        from . import dades
+        res = self.cerca("%s %s" % (artista, titol), 10)
+        if not res:
+            return None
+        t = dades._millor(res, artista, titol, durada or 0, False) if artista else None
+        return (t or res[0]).get("id")
+
     def cerca(self, q, limit=10):
         d = self.api("/search?type=track&limit=%d&q=%s" % (min(limit, 10), urllib.parse.quote(q)))
         return [_track(it) for it in (d.get("tracks") or {}).get("items", []) if it]

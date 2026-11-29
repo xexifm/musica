@@ -5,13 +5,14 @@ Ordenar: l'estructura de carpetes, MOURE a la col.leccio i rekordbox.
 Estructura (numerada segons el cami de cada canco):
 
     MUSICA\\
-    |-- 1 Noves\\                 <- el que es baixa
+    |-- 1 Noves\\                 <- el que es baixa (es revisa aqui)
     |   '-- Remixos\\
-    |-- 2 Per revisar\\
-    |   |-- Millors versions\\
-    |   '-- Rebutjades\\
-    |-- 3 Col.leccio\\            <- la bona, per punxar (totes juntes)
+    |-- 2 Musica\\                <- la bona, per punxar (totes juntes)
+    |-- _alternatives\\           <- amagada: Qualitat > tornar a buscar
     '-- rekordbox.xml
+
+(Fins a la ronda 3 hi havia "2 Per revisar" i "3 Col.leccio": pla() proposa el
+canvi i reorganitza() el fa.)
 
 MOURE porta a la col.leccio les cancons de "1 Noves" que ja ho tenen tot
 (titol, artista, energia, genere, any... es configura) i, si cal, actualitza
@@ -25,7 +26,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
-from . import biblioteca, config
+from . import biblioteca, config, sistema
 from .feines import escriu_report
 from .text import EXT_AUDIO, sa, unic
 
@@ -43,9 +44,10 @@ def desti_nou(base):
         "coleccio": os.path.join(base, N["coleccio"]),
         "noves": os.path.join(base, N["noves"]),
         "remixos": os.path.join(base, N["noves"], N["remixos"]),
-        "millors": os.path.join(base, N["revisar"], N["millors"]),
-        "rebutjats": os.path.join(base, N["revisar"], N["rebutjats"]),
     }
+
+
+PAPERERA = "(paperera de Windows)"
 
 
 def _n_audio(p):
@@ -64,15 +66,21 @@ def pla():
     if not base:
         return {"base": "", "moviments": [], "programa_dins": False}
     nou = desti_nou(base)
-    etiq = {"coleccio": "La col.leccio", "remixos": "Els remixos", "rebutjats": "Les rebutjades",
-            "noves": "Les noves", "millors": "Les millors versions"}
+    antigues = config.carpetes_antigues(cfg)
+    etiq = {"coleccio": "La col.leccio", "remixos": "Els remixos", "noves": "Les noves",
+            "rebutjats": "Les rebutjades (ja no cal guardar-les)",
+            "millors": "Les millors versions (es revisen amb les noves)"}
     movs = []
     # primer les que viuen DINS d'una altra (remixos i rebutjades eren dins de _NOU)
     for clau in ("remixos", "rebutjats", "millors", "coleccio", "noves"):
-        de, a = k[clau], nou[clau]
+        if clau in ("rebutjats", "millors"):
+            de = antigues.get(clau, "")
+            a = PAPERERA if clau == "rebutjats" else nou["noves"]
+        else:
+            de, a = k[clau], nou[clau]
         if de and not _mateix(de, a) and os.path.isdir(de):
             movs.append({"id": clau, "que": etiq[clau], "de": de, "a": a, "n": _n_audio(de),
-                         "fusio": os.path.exists(a)})
+                         "fusio": a != PAPERERA and os.path.exists(a)})
     for nom in FITXERS_ANTICS:
         p = os.path.join(base, nom)
         if os.path.exists(p):
@@ -81,8 +89,8 @@ def pla():
     prog = os.path.normcase(config.ARREL_PROGRAMA).startswith(os.path.normcase(base) + os.sep)
     return {"base": base, "moviments": movs, "programa_dins": prog, "programa": config.ARREL_PROGRAMA,
             "estructura": [config.NOMS["noves"], config.NOMS["noves"] + "\\" + config.NOMS["remixos"],
-                           config.NOMS["revisar"] + "\\" + config.NOMS["millors"],
-                           config.NOMS["revisar"] + "\\" + config.NOMS["rebutjats"], config.NOMS["coleccio"]]}
+                           config.NOMS["coleccio"]],
+            "rekordbox": any(m["id"] == "coleccio" for m in movs)}
 
 
 def _mou_arbre(de, a, f):
@@ -126,7 +134,11 @@ def reorganitza(f, ids):
         if not os.path.exists(m["de"]):
             continue
         try:
-            if os.path.isdir(m["de"]):
+            if m["a"] == PAPERERA:
+                for x in biblioteca.fitxers_audio(m["de"]):
+                    biblioteca.oblida(x)
+                sistema.a_la_paperera(m["de"])
+            elif os.path.isdir(m["de"]):
                 _mou_arbre(m["de"], m["a"], f)
             else:
                 os.makedirs(os.path.dirname(m["a"]), exist_ok=True)
@@ -140,6 +152,16 @@ def reorganitza(f, ids):
     for m in fets:
         if m["id"] in ("coleccio", "noves", "remixos", "millors", "rebutjats"):
             k[m["id"]] = ""
+        if m["id"] == "coleccio":
+            from . import festa
+            festa.reanomena_prefix(m["de"], m["a"])
+    # la carpeta "2 Per revisar" de la ronda 2, si ha quedat buida
+    revisar = os.path.join(p["base"], config.NOMS_ANTICS["revisar"])
+    if os.path.isdir(revisar) and not any(os.scandir(revisar)):
+        try:
+            os.rmdir(revisar)
+        except OSError:
+            pass
     nou = desti_nou(p["base"])
     for c in nou:                       # les antigues que ja no existeixen, tambe fora
         if k.get(c) and not os.path.exists(k[c]):
@@ -149,6 +171,11 @@ def reorganitza(f, ids):
     for c in nou:
         os.makedirs(config.carpetes()[c], exist_ok=True)
     biblioteca.desa_cau()
+    if any(m["id"] == "coleccio" for m in fets) and cfg["rekordbox"].get("activa", True):
+        try:
+            exporta_rekordbox(f)
+        except Exception as e:
+            f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % e)
     escriu_report(f, "Reorganitzar carpetes", [("Moviments", len(fets))],
                   [("MOGUT", "", ["   %s\n        %s\n     -> %s" % (m["que"], m["de"], m["a"]) for m in fets])])
     return {"fets": len(fets), "carpetes": config.carpetes()}
@@ -157,19 +184,30 @@ def reorganitza(f, ids):
 def crea_estructura():
     """Crea les carpetes que falten (primer cop, sense sistema antic)."""
     for c, p in config.carpetes().items():
-        if c != "base" and p:
+        if c not in ("base", "alternatives") and p:
             os.makedirs(p, exist_ok=True)
 
 
 # ---------------------------------------------------------------------------
 #  MOURE a la col.leccio
 # ---------------------------------------------------------------------------
+def _lloc(p, k):
+    """A quina carpeta de l'estructura es: noves, remixos o coleccio."""
+    n = os.path.normcase(p)
+    for clau in ("remixos", "noves", "coleccio"):
+        if k.get(clau) and n.startswith(os.path.normcase(k[clau]) + os.sep):
+            return clau
+    return ""
+
+
 def _fila(p, e, cfg, k):
     m = cfg["moure"]
     minim = cfg["qualitat"]["khz_minim"] if m.get("qualitat_ok") else None
+    lloc = _lloc(p, k)
+    arrel = k["coleccio"] if lloc == "coleccio" else k["noves"]
     return {
-        "path": p, "nom": os.path.basename(p),
-        "carpeta": os.path.relpath(os.path.dirname(p), k["noves"]) if k["noves"] else "",
+        "path": p, "nom": os.path.basename(p), "lloc": lloc,
+        "carpeta": os.path.relpath(os.path.dirname(p), arrel) if arrel else "",
         "titol": e.get("t", ""), "artista": e.get("a", ""), "album": e.get("al", ""),
         "energia": biblioteca.energia(e.get("al")), "genere": e.get("g", ""), "any": e.get("y", ""),
         "khz": e.get("khz"), "br": e.get("br", 0), "caratula": bool(e.get("c")),
@@ -178,7 +216,9 @@ def _fila(p, e, cfg, k):
 
 
 def per_moure(f):
-    """Les cancons de '1 Noves' (i Remixos) amb el que els falta."""
+    """Biblioteca: les cancons de '1 Noves' (i Remixos), amb el que els falta per
+       poder anar a la col.leccio, i les de '2 Musica' (per escoltar-les, comparar-les
+       amb Spotify i corregir-ne les etiquetes)."""
     from .accions import _espectre
     cfg = config.carrega()
     k = config.carpetes(cfg)
@@ -198,7 +238,8 @@ def per_moure(f):
             e["khz"] = esp.talla_khz(p)
         biblioteca.desa_cau()
     files = [_fila(p, e, cfg, k) for p, e in sorted(items, key=lambda x: -x[1].get("m", 0))]
-    col = biblioteca.escaneja([k["coleccio"]], f) if k["coleccio"] else []
+    col = biblioteca.escaneja([k["coleccio"]], f) if k["coleccio"] and os.path.isdir(k["coleccio"]) else []
+    files += [_fila(p, e, cfg, k) for p, e in sorted(col, key=lambda x: (sa(x[1].get("a", "")), sa(x[1].get("t", ""))))]
     generes = sorted({e.get("g") for _p, e in col + items if e.get("g")}, key=sa)
     return {"files": files, "generes": generes, "obligatoris": cfg["moure"]["obligatoris"],
             "qualitat_ok": cfg["moure"].get("qualitat_ok", True), "carpeta": k["noves"],
@@ -381,7 +422,7 @@ def exporta_rekordbox(f):
 
 
 def _llistes_festa(cfg, k):
-    """Una llista per festa: el que hi ha a cada carpeta 3 Col.leccio/Festa/<data>
+    """Una llista per festa: el que hi ha a cada carpeta 2 Musica/Festa/<data>
        i, de la festa actual, tambe les peticions que ja tenies."""
     from . import festa
     base = os.path.join(k["coleccio"], cfg["festa"].get("subcarpeta") or "Festa")

@@ -29,19 +29,27 @@ Només cal triar **la carpeta de música**. A dins, el programa fa servir:
 
 ```
 MUSICA\
-├─ 1 Noves\                 ← el que es baixa
+├─ 1 Noves\                 ← el que es baixa (aquí es revisa)
 │   └─ Remixos\
-├─ 2 Per revisar\
-│   ├─ Millors versions\    ← versions millors de cançons tallades
-│   └─ Rebutjades\          ← el que no ha passat el control (no s'esborra res)
-├─ 3 Col·lecció\            ← la bona, per punxar (totes juntes)
+├─ 2 Música\                ← la bona, per punxar (totes juntes)
+├─ _alternatives\           ← amagada: les de «tornar-la a buscar», per comparar
 └─ rekordbox.xml
 ```
 
-Si venies del `! MUSICA.bat` (MUSICA, _NOU, _MILLORS...), el programa t'ensenya
-què mouria per passar a aquesta estructura i ho fa quan li dius. No esborra
-res, i la memòria del programa (etiquetes llegides, kHz mesurats) segueix els
-fitxers. Els fitxers del sistema antic van a `Antic sistema (es pot esborrar)`.
+Les baixades que no passen el control de qualitat s'esborren (al report hi ha
+quines i per què). Les que treus tu (duplicats, la teva quan la substitueixes
+per una alternativa) van a la **paperera de Windows**: es poden recuperar.
+
+Si venies del `! MUSICA.bat` (MUSICA, _NOU, _MILLORS...) o de l'estructura
+d'abans (`2 Per revisar`, `3 Col·lecció`), el programa t'ensenya què mouria per
+passar a aquesta i ho fa quan li dius. La memòria del programa (etiquetes
+llegides, kHz mesurats) segueix els fitxers. Els fitxers del sistema antic van a
+`Antic sistema (es pot esborrar)`.
+
+**rekordbox, si la col·lecció canvia de nom** (`3 Col·lecció` → `2 Música`): el
+rekordbox dirà que no troba les cançons. Un sol cop: *File › Display All Missing
+Files › Relocate* (o *Auto Relocate*) i tria la carpeta `2 Música`. No es perd
+res (cues, beatgrids, llistes).
 
 El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
 
@@ -92,10 +100,22 @@ feina llarga acaba mentre fas una altra cosa, t'avisa amb una notificació.
 Cada eina té a dalt a la dreta un botó ⚙ que porta a la seva part de la
 configuració. A totes les llistes hi ha **Marca-les totes / Desmarca-les totes**.
 
-A cada cançó: 🎧 escoltar-la a **Spotify** · ▶ escoltar el teu fitxer (el
-reproductor té anterior/següent i passa sol a la següent de la llista) ·
-〰 veure l'**espectre** (amb la línia on talla) ·
-🏷 obrir-la amb Mp3tag (si el tens) · 📁 mostrar-la a la carpeta.
+A cada cançó, sempre els mateixos botons i en el mateix ordre:
+▶ escoltar el teu fitxer (el reproductor té anterior/següent i passa sol a la
+següent de la llista) · **Spotify** (el logo verd) · 〰 veure l'**espectre** ·
+↻ **tornar-la a buscar** (si és dolenta) · 🏷 obrir-la amb Mp3tag, **només
+aquella** (si el tens) · 📁 mostrar-la a la carpeta.
+
+**Spotify dins del programa**: el botó d'Spotify obre un requadre amb el
+reproductor d'Spotify al costat del teu fitxer, per comprovar que és la mateixa
+cançó (sense iniciar sessió en sona un tros de 30 s). *Sencera al meu Spotify*
+la fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium); el primer
+cop et demana un permís nou d'Spotify.
+
+**Tornar-la a buscar**: baixa versions de fonts diferents (amb les mateixes
+etiquetes) i te les ensenya al costat de la teva amb els kHz. Les escoltes, en
+mires l'espectre i, si una és millor, *Substituir la meva*: la nova ocupa el seu
+lloc amb el mateix nom i la teva va a la paperera de Windows.
 
 ### Inici
 Les carpetes (quantes cançons hi ha a cada pas; clica per obrir-les), què hi ha
@@ -109,31 +129,36 @@ gràfics d'**energia**, **gèneres** i **dècades** de la col·lecció.
   què no. Pots desmarcar cançons, **ignorar-les** (no te les tornarà a
   proposar) i veure també **les que ja tens** per escoltar-les i comprovar que
   és la mateixa. Si desmarques una llista, les seves cançons surten del llistat.
-- **Cerca a mà**: a Spotify (per línies o enllaços de cançó, àlbum o llista) o
-  directament a Soulseek, triant tu el fitxer.
+- **Cerca**: a Spotify (per línies o enllaços de cançó, àlbum o llista) o
+  directament a Soulseek, triant tu el fitxer. Et diu si **ja la tens** (i la
+  pots escoltar) i, amb el carretó, **on la pots aconseguir**: Beatport,
+  Traxsource, Bandcamp, Juno, Apple Music, SoundCloud i les de subscripció
+  (DJcity, ZIPDJ, VOLUMO). Quines surten es tria a Configuració › Cerca.
 - **Remixos**: tries cançons de la col·lecció i en busca un remix. Van a
   `1 Noves\Remixos` amb «REMIX» davant de l'artista.
 - **Mode festa**: vegeu el punt 5.
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate i tall de
-freqüències). Les tallades van a Rebutjades i es busca una altra font (fins a 3).
+freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
 
 ### 2 · Comprovar
-- **Qualitat**: mesura on talla cada cançó i et marca les sospitoses (per sota
-  de 19 kHz). Pots mirar-ne l'espectre, escoltar-les, i **tornar-les a buscar**
-  una a una o totes les marcades. Les millors van a `2 Per revisar\Millors
-  versions`; amb *Substituir* la nova passa al lloc de la teva.
+- **Qualitat**: mesura fins on arriba el so de cada cançó i et marca les
+  sospitoses (per sota de 19 kHz). Pots mirar-ne l'espectre, escoltar-les, i
+  **tornar-les a buscar** una a una o totes les marcades: les alternatives
+  surten allà mateix per comparar-les i triar.
 
 ### 3 · Ordenar
+- **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de
+  `2 Música`, en una taula on pots **editar** títol, artista, energia (+0 a +4,
+  camp Àlbum), gènere i any, una a una o a totes les marcades de cop, i buscar
+  per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
+  configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
+  clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
 - **Etiquetes**: et proposa any, caràtula (les dues de costat), títol/artista i
-  treure brossa; tu tries quins canvis s'apliquen. Es pot desfer.
-- **Moure**: les cançons de `1 Noves` en una taula on pots **editar** títol,
-  artista, energia (+0 a +4, camp Àlbum), gènere i any, una a una o a totes les
-  marcades de cop. Les que tenen tot el que cal (es tria a la configuració, i
-  que la qualitat sigui bona) surten com a **llestes**, i amb un clic van a
-  `3 Col·lecció` i s'actualitza el `rekordbox.xml`.
+  treure brossa; tu tries quins canvis s'apliquen. El que desmarques (o
+  descartes amb la ✕) **no te'l torna a proposar**. Es pot desfer.
 - **Duplicats**: agrupa les còpies de la mateixa cançó i proposa quedar-se la
-  de més qualitat. Les altres van a Rebutjades.
+  de més qualitat. Les altres van a la paperera de Windows.
 
 ### Reports i Configuració
 Cada feina deixa un report. A Configuració: carpetes, Soulseek, Spotify (amb
@@ -175,7 +200,7 @@ rekordbox.
    - les que ja tens no es baixen, però surten a la llista de la festa;
    - les altres es busquen a Soulseek (prefereix 320 kbps, accepta des de 192,
      **sense** mirar els kHz: a la festa mana la rapidesa) i es desen a
-     `3 Col·lecció\Festa\<data>` amb títol, artista, any, caràtula i el gènere
+     `2 Música\Festa\<data>` amb títol, artista, any, caràtula i el gènere
      **«Automatic»**. Cada una triga d'1 a 5 minuts; les que no surten es tornen
      a buscar cada 5 minuts (3 cops).
    - quan n'arriba una, t'avisa (també amb una notificació de Windows si no

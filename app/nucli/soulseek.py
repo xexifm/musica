@@ -240,7 +240,7 @@ class Sockseek:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    def baixa_cerca(self, query, outdir, banned=None, minim=None, extra=None, timeout=420):
+    def baixa_cerca(self, query, outdir, banned=None, minim=None, extra=None, timeout=420, silenci=True):
         """Baixa el primer resultat bo d'una cerca en mode canco.
            Torna (path_o_None, sortida)."""
         tmp = tempfile.mkdtemp(prefix="ss_", dir=outdir)
@@ -248,7 +248,7 @@ class Sockseek:
         if banned:
             args += ["--banned-users", ",".join(banned)]
         try:
-            _c, sortida = self.corre(args, silenci=True, timeout=timeout)
+            _c, sortida = self.corre(args, silenci=silenci, timeout=timeout)
             trobats = fitxers_mp3(tmp)
             if not trobats:
                 return None, sortida
@@ -282,6 +282,31 @@ class Sockseek:
                 break
             banned.append(u)
         return None, (millor_tall if millor_tall >= 0 else None)
+
+    def baixa_alternatives(self, query, outdir, intents, en_trobada=None, bones=2, es_bona=None):
+        """Baixa versions de fonts DIFERENTS (bandeja cada usuari d'on ja n'ha vingut una)
+           per poder-les comparar. Para quan n'hi ha 'bones' que passen 'es_bona(path)'
+           o s'han fet 'intents' baixades. 'en_trobada(path, usuari)' pot moure el
+           fitxer i tornar on l'ha deixat. Torna [(path, usuari)]."""
+        banned, out, n_bones = [], [], 0
+        for _k in range(intents):
+            if self.feina:
+                self.feina.comprova()
+            f, sortida = self.baixa_cerca(query, outdir, banned)
+            if not f:
+                break
+            u = usuari_font(sortida) or ""
+            if en_trobada:
+                f = en_trobada(f, u) or f
+            out.append((f, u))
+            if es_bona and es_bona(f):
+                n_bones += 1
+                if n_bones >= bones:
+                    break
+            if not u or u in banned:
+                break
+            banned.append(u)
+        return out
 
 
 def _tots_audio(carpeta):

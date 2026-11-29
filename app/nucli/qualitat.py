@@ -6,11 +6,11 @@ import os
 import re
 import shutil
 
-from . import biblioteca, config, etiquetes
+from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .soulseek import Sockseek
-from .text import titol_net
-from .comu import _arrel, _carpetes, _espectre, mou
+from .text import titol_net, unic
+from .comu import _arrel, _bitrate, _carpetes, _espectre
 
 
 def qualitat(f, quina, totes=False):
@@ -86,78 +86,136 @@ def qualitat_fitxers(f, paths):
 
 
 def millors(f, paths, opcions=None):
-    """Busca versions millors de 'paths'. Van a _MILLORS amb el mateix nom i etiquetes."""
+    """'Tornar-la a buscar': baixa versions alternatives de cada canco (de fonts diferents)
+       a la carpeta amagada d'alternatives, amb les mateixes etiquetes, perque les
+       compares a Qualitat i triis si substitueixes la teva."""
     opcions = opcions or {}
     cfg = config.carrega()
     k = _carpetes(cfg)
     esp = _espectre()
     if esp is None:
         raise RuntimeError("Cal ffmpeg i numpy per comparar la qualitat.")
+    if not k["alternatives"]:
+        raise RuntimeError("Encara no has triat la carpeta de la teva musica (Configuracio > Carpetes).")
     marge = float(cfg["qualitat"]["khz_marge_millora"])
-    intents = int(cfg["qualitat"]["reintents_maxims"])
-    tmp = os.path.join(k["noves"], "_tmp_millors")
+    intents = int(cfg["qualitat"]["reintents_maxims"]) + 1
+    alt_dir = k["alternatives"]
+    os.makedirs(alt_dir, exist_ok=True)
+    sistema.amaga(alt_dir)
+    tmp = os.path.join(alt_dir, "_tmp")
     os.makedirs(tmp, exist_ok=True)
-    fets, sense = [], []
-    f.parcial = {"fets": fets, "sense": sense}
+    alternatives, mirades, sense = [], [], []
+    f.parcial = {"alternatives": alternatives, "mirades": mirades, "sense": sense}
     try:
         with Sockseek(f, cfg) as ss:
-            f.say("== Buscant millors versions de %d cancons ==" % len(paths))
-            f.say("   Les que millorin van a %s amb el mateix nom i etiquetes; l'original no es toca." % k["millors"])
+            f.say("== Buscant alternatives de %d cancons ==" % len(paths))
+            f.say("   Baixo versions de fonts diferents perque les escoltis i triis. La teva no es toca.")
             for i, p in enumerate(paths, 1):
                 f.comprova()
+                if not os.path.isfile(p):
+                    continue
                 t_vell = biblioteca.khz_de(p)
                 if t_vell is None:
                     t_vell = esp.talla_khz(p) or 0
+                    biblioteca.desa_khz(p, t_vell)
                 art, tit = biblioteca.art_tit(p)
                 f.progres(i - 1, len(paths), "%s - %s" % (art, tit))
                 f.say("   [%d/%d] %.1f kHz  %s - %s" % (i, len(paths), t_vell, art, tit))
                 query = "%s %s" % (re.split(r'[,&]', art)[0].strip(), titol_net(tit))
                 objectiu = t_vell + marge
-                nou, t_nou = ss.baixa_millor_font(query, tmp, objectiu, intents, esp)
-                if not nou:
-                    sense.append({"path": p, "nom": os.path.basename(p),
-                                  "motiu": "cap versio supera els %.1f kHz%s" % (
-                                      objectiu, (" (millor vista: %.1f)" % t_nou) if t_nou else "")})
-                    continue
-                t_nou = t_nou or esp.talla_khz(nou) or objectiu
-                desti = os.path.join(k["millors"], os.path.basename(p))
-                os.makedirs(k["millors"], exist_ok=True)
-                if os.path.exists(desti):
-                    os.remove(desti)
-                shutil.move(nou, desti)
-                try:
-                    etiquetes.copia_etiquetes(p, desti)
-                except Exception as e:
-                    f.say("        (no he pogut copiar totes les etiquetes: %s)" % e)
-                f.say("        -> %s   (%.1f -> %.1f kHz)" % (os.path.basename(desti), t_vell, t_nou))
-                fets.append({"path": p, "nou": desti, "nom": os.path.basename(p), "abans": t_vell, "ara": t_nou})
+                trobades = [0]
+
+                def nova(fitxer, usuari, p=p, t_vell=t_vell, objectiu=objectiu):
+                    t_nou = esp.talla_khz(fitxer)
+                    trobades[0] += 1
+                    stem = os.path.splitext(os.path.basename(p))[0]
+                    desti = unic(os.path.join(alt_dir, "%s (alternativa %d).mp3" % (stem, trobades[0])))
+                    shutil.move(fitxer, desti)
+                    try:
+                        etiquetes.copia_etiquetes(p, desti)
+                    except Exception as e:
+                        f.say("        (no he pogut copiar totes les etiquetes: %s)" % e)
+                    biblioteca.desa_khz(desti, t_nou)
+                    br = _bitrate(desti)
+                    millor = t_nou is not None and t_nou >= objectiu
+                    f.say("        %s %.1f kHz  %d kbps  de %s" % ("++" if millor else "  ", t_nou or 0, br, usuari or "?"))
+                    alternatives.append({"de": p, "path": desti, "khz": t_nou, "br": br, "usuari": usuari,
+                                         "millor": millor, "mb": round(os.path.getsize(desti) / 1048576, 1)})
+                    return desti
+
+                trobats = ss.baixa_alternatives(
+                    query, tmp, intents,
+                    en_trobada=nova, es_bona=lambda d, objectiu=objectiu: (biblioteca.khz_de(d) or 0) >= objectiu)
+                mirades.append(p)
+                if not trobats:
+                    sense.append({"path": p, "nom": os.path.basename(p), "motiu": "no surt a Soulseek ara mateix"})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    escriu_report(f, "Millors versions", [("Buscades", len(paths)), ("Millorades", len(fets)),
-                                          ("Sense millora", len(sense))],
-                  [("MILLORES TROBADES  -> son a " + k["millors"],
-                    "Duen el mateix nom i etiquetes que la teva. Si t'agraden, fes servir\n"
-                    "'Substituir' (la teva va a _rebutjats) o arrossega-les a ma.",
-                    ["   %s\n        %.1f kHz  ->  %.1f kHz" % (x["nom"], x["abans"], x["ara"]) for x in fets]),
-                   ("SENSE MILLORA", "", ["   %-45s %s" % (x["nom"][:45], x["motiu"]) for x in sense])])
-    return {"fets": fets, "sense": sense}
+    bones = [a for a in alternatives if a["millor"]]
+    escriu_report(f, "Tornar a buscar", [("Cancons", len(paths)), ("Alternatives baixades", len(alternatives)),
+                                         ("Millors que la teva", len(bones))],
+                  [("ALTERNATIVES  (Qualitat > escolta-les i tria si substitueixes)", "",
+                    ["   %s\n        %.1f kHz  %d kbps  %s" % (os.path.basename(a["de"]), a["khz"] or 0, a["br"],
+                                                           "MILLOR" if a["millor"] else "") for a in alternatives]),
+                   ("SENSE ALTERNATIVA", "", ["   %s" % x["nom"] for x in sense])])
+    return {"alternatives": alternatives, "mirades": mirades, "sense": sense}
 
 
-def substitueix_millors(f, parelles):
-    """Posa la versio de _MILLORS al lloc de l'original (l'original va a _rebutjats)."""
-    cfg = config.carrega()
-    k = _carpetes(cfg)
+def substitueix(f, parelles):
+    """Posa l'alternativa triada al lloc de la teva (mateix nom i etiquetes).
+       La teva va a la paperera de Windows; les altres alternatives d'aquella canco s'esborren."""
     n = 0
-    f.parcial = lambda: {"substituides": n}
+    fetes = []
+    f.parcial = {"fetes": fetes}
     for par in parelles:
+        f.comprova()
         orig, nou = par["path"], par["nou"]
         if not (os.path.exists(orig) and os.path.exists(nou)):
             f.say("   (ja no hi es: %s)" % os.path.basename(orig))
             continue
-        vell = mou(orig, k["rebutjats"])
-        shutil.move(nou, orig)
+        khz = biblioteca.khz_de(nou)
+        desti = os.path.splitext(orig)[0] + ".mp3"
+        sistema.a_la_paperera(orig)
         biblioteca.oblida(orig)
-        f.say("   %s  (la vella: %s)" % (os.path.basename(orig), vell))
+        shutil.move(nou, desti)
+        biblioteca.oblida(desti)
+        if khz is not None:
+            biblioteca.desa_khz(desti, khz)
+        for altra in par.get("altres") or []:
+            descarta([altra])
+        f.say("   %s  (la vella, a la paperera)" % os.path.basename(desti))
+        fetes.append({"path": orig, "nou": desti, "khz": khz})
         n += 1
     biblioteca.desa_cau()
-    return {"substituides": n}
+    return {"substituides": n, "fetes": fetes}
+
+
+def descarta(paths):
+    """Esborra alternatives que no vols (nomes de la carpeta d'alternatives)."""
+    alt = os.path.normcase(config.carpetes()["alternatives"] or "\0")
+    n = 0
+    for p in paths or []:
+        if os.path.normcase(os.path.abspath(p)).startswith(alt) and os.path.isfile(p):
+            try:
+                os.remove(p)
+                biblioteca.oblida(p)
+                n += 1
+            except Exception:
+                pass
+    return n
+
+
+def neteja_alternatives(dies=14):
+    """Les alternatives que fa mes de 'dies' que hi son i ningu ha triat."""
+    import time
+    d = config.carpetes()["alternatives"]
+    if not d or not os.path.isdir(d):
+        return
+    limit = time.time() - dies * 86400
+    for nom in os.listdir(d):
+        p = os.path.join(d, nom)
+        try:
+            if os.path.isfile(p) and os.path.getmtime(p) < limit:
+                os.remove(p)
+        except Exception:
+            pass

@@ -10,7 +10,7 @@ VISTES.inici = async () => {
     <div class="cap"><div><h1>${salut}</h1><p>Què toca fer avui i com està la col·lecció.</p></div>
       <div class="accions"><button class="btn" id="b-refresca">${ico("refresca")}Actualitzar</button></div></div>
     ${posadaAPunt()}
-    ${S.ini.estructura_antiga ? `<div class="info-caixa mb fila"><div><b>Encara fas servir les carpetes antigues</b> (MUSICA, _NOU, _MILLORS...). Et proposo passar a <b>1 Noves · 2 Per revisar · 3 Col·lecció</b>.</div><span class="espai"></span><button class="btn prim" id="b-reorg">Veure la proposta</button></div>` : ""}
+    ${S.ini.estructura_antiga ? `<div class="info-caixa mb fila"><div><b>Encara fas servir les carpetes d'abans.</b> Et proposo passar a <b>${h(S.ini.noms.noves)} · ${h(S.ini.noms.coleccio)}</b> (sense «2 Per revisar»).</div><span class="espai"></span><button class="btn prim" id="b-reorg">Veure la proposta</button></div>` : ""}
     <div id="tauler"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
   $("#b-refresca").onclick = () => carregaTauler(true);
   lligaPosadaAPunt();
@@ -34,7 +34,7 @@ function posadaAPunt() {
   const p = passosPosada();
   if (p.every((x) => x.fet)) return "";
   const fets = p.filter((x) => x.fet).length;
-  return `<div class="targeta mb posada"><div class="fila mb"><h2 style="margin:0">Posem-ho a punt</h2><span class="etiqueta lila">${fets} de ${p.length}</span><span class="espai"></span>${S.ini.importat ? "" : `<button class="btn fantasma" id="pp-antic">Importar del ! MUSICA.bat</button>`}</div>
+  return `<div class="targeta mb posada"><div class="fila mb"><h2 style="margin:0">Posem-ho a punt</h2><span class="etiqueta lila">${fets} de ${p.length}</span><span class="espai"></span>${S.ini.importat ? "" : `<button class="btn" id="pp-antic">Importar del ! MUSICA.bat</button>`}</div>
     <div class="pista mb"><i style="width:${(100 * fets) / p.length}%"></i></div>
     ${p.map((x) => `<div class="pas-posada ${x.fet ? "fet" : ""}"><span class="check">${x.fet ? ico("check") : ""}</span><span>${x.text}</span><span class="espai"></span>${x.fet ? "" : `<button class="btn ${p.find((y) => !y.fet) === x ? "prim" : ""}" data-pas="${x.id}" ${x.despres && p.some((y) => y.id === x.despres && !y.fet) ? "disabled" : ""}>${x.boto}</button>`}</div>`).join("")}</div>`;
 }
@@ -80,12 +80,11 @@ async function carregaTauler(forca) {
     <div class="reixa c3 mb">
       ${pasFeina(1, "DESCARREGAR", falten == null ? "–" : num(falten), falten == null ? "Encara no has mirat què et falta de les llistes." : falten ? `cançons et falten de les llistes (mirat ${fa})` : `No et falta res de les llistes (mirat ${fa}).`, falten ? `${ico("baixa")}Veure i baixar` : `${ico("llistes")}Mirar ara`, "llistes", falten === 0)}
       ${pasFeina(2, "COMPROVAR", num(dubt), dubt ? `amb la qualitat dubtosa${sense ? ` · ${num(sense)} encara sense mirar` : ""}` : sense ? `cap de dubtosa, però n'hi ha ${num(sense)} sense mirar` : "Tot sona com ha de sonar.", `${ico("qualitat")}Comprovar`, "qualitat", !dubt && !sense)}
-      ${pasFeina(3, "ORDENAR", num(t.n_llestes + t.n_pendents), t.n_llestes + t.n_pendents ? `noves a ${h(S.ini.noms.noves)}: <b>${num(t.n_llestes)}</b> llestes per moure, ${num(t.n_pendents)} per completar` : "No hi ha res pendent d'ordenar.", `${ico("moure")}Ordenar`, "moure", !(t.n_llestes + t.n_pendents))}
+      ${pasFeina(3, "ORDENAR", num(t.n_llestes + t.n_pendents), t.n_llestes + t.n_pendents ? `noves a ${h(S.ini.noms.noves)}: <b>${num(t.n_llestes)}</b> llestes per moure, ${num(t.n_pendents)} per completar` : "No hi ha res pendent d'ordenar.", `${ico("biblioteca")}Biblioteca`, "moure", !(t.n_llestes + t.n_pendents))}
     </div>
     <div class="targeta mb"><div class="fila mb"><h2 style="margin:0">Les carpetes</h2><span class="espai"></span><span class="apagat petit">Clica una carpeta per obrir-la</span><button class="ico cfg" title="Configuració de les carpetes" data-cfg="carpetes">${ico("config")}</button></div>
       <div class="flux">
         <div class="grup-pas">${pas(f.noves)}${pas(f.remixos)}</div><div class="fl">${ico("fletxa")}</div>
-        <div class="grup-pas">${pas(f.millors)}${pas(f.rebutjats)}</div><div class="fl">${ico("fletxa")}</div>
         <div class="grup-pas">${pas(f.coleccio, "col")}</div>
       </div></div>
     <div class="reixa c3 mb">
@@ -94,7 +93,7 @@ async function carregaTauler(forca) {
       <div class="targeta"><h2>Dècades</h2>${barres(t.col.decades.slice(0, 9), Math.max(1, ...t.col.decades.map((x) => x[1])))}</div>
     </div>
     <div class="targeta"><h2>Últimes baixades</h2>
-      ${t.ultimes.length ? `<table class="taula"><tbody>${t.ultimes.map((p) => `<tr><td><div class="canco"><div class="txt"><div class="t">${h(p.titol || p.nom)}</div><div class="a">${h(p.artista)}</div></div></div></td><td class="num apagat">${haFet(p.quan)}</td><td class="num">${p.br ? p.br + " kbps" : ""}</td><td>${khzBarra(p.khz, t.khz_minim)}</td><td class="acc">${botonsFitxer(p.path)}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Encara no hi ha res a ${h(S.ini.noms.noves)}. Comença per <a href="#" data-anar="llistes">Llistes</a>.</p>`}
+      ${t.ultimes.length ? `<table class="taula"><tbody>${t.ultimes.map((p) => `<tr><td><div class="canco"><div class="txt"><div class="t">${h(p.titol || p.nom)}</div><div class="a">${h(p.artista)}</div></div></div></td><td class="num apagat">${haFet(p.quan)}</td><td class="num">${p.br ? p.br + " kbps" : ""}</td><td>${khzBarra(p.khz, t.khz_minim)}</td><td class="acc">${botonsFitxer(p.path, { track: { artista: p.artista, titol: p.titol } })}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Encara no hi ha res a ${h(S.ini.noms.noves)}. Comença per <a href="#" data-anar="llistes">Llistes</a>.</p>`}
     </div>`;
   $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); mostra(b.dataset.anar); }));
 }

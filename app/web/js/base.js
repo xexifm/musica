@@ -19,9 +19,9 @@ const S = {
   comparacio: null, mostraIgnorades: false, mostraTens: false, triades: new Set(),
   cerca: null, cercaTriades: {}, soulseek: null, etiquetarCom: null,
   remix: null, remixTriades: new Set(), remixFiltre: { text: "", genere: "", energia: "", amaga: true },
-  qualitat: null, qualTriades: new Set(), millors: null,
+  qualitat: null, qualTriades: new Set(), alts: null,
   etiq: null, etiqDec: {}, etiqFets: new Set(), dup: null, dupDec: {},
-  moure: null, moureEdits: {}, moureTriades: new Set(), moureFiltre: "totes",
+  moure: null, moureEdits: {}, moureTriades: new Set(), moureFiltre: "totes", moureLloc: "noves", moureText: "", moureMax: 300,
   tauler: null, sonant: null,
 };
 
@@ -68,7 +68,7 @@ function pregunta(titol, text, botons) {
 const confirma = (titol, text, ok = "D'acord") => pregunta(titol, text, [{ text: "Cancel·lar", valor: false, cls: "fantasma" }, { text: ok, valor: true, cls: "prim" }]);
 
 /* ------------------------------------------------------------------ feines */
-const LLEUGERES = ["etiquetar_aplica", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
+const LLEUGERES = ["etiquetar_aplica", "substitueix", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
 
 // Una feina que ha acabat, o que s'ha aturat o ha fallat pero porta el que havia fet fins aleshores
 const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].includes(e.estat));
@@ -83,7 +83,10 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
   let desde = 0, ja = {};
   const log = [], acum = {};
   const principal = !LLEUGERES.includes(tipus);
-  if (principal) comencaActivitat({ id, tipus, titol: params._titol || tipus, log, parcial: acum });
+  if (principal) {
+    comencaActivitat({ id, tipus, titol: params._titol || tipus, log, parcial: acum });
+    if (S.vista === "activitat") VISTES.activitat();
+  }
   for (;;) {
     await dorm(450);
     const e = await api().feina(id, desde, ja);
@@ -254,14 +257,22 @@ function cover(src, mida = 42) {
 function canco(t, extra = "") {
   return `<div class="canco">${cover(t.cover_petita || t.cover)}<div class="txt"><div class="t">${h(t.title)}</div><div class="a">${h((t.artists || []).join(", "))}${extra}</div></div></div>`;
 }
-function botoSpotify(t) {
-  const dades = { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "" };
+/* BOTONS (iguals a totes les pantalles):
+   - a cada fila, nomes icones i sempre en aquest ordre:
+       Escoltar · Spotify · Espectre · Tornar-la a buscar · Mp3tag · Carpeta
+   - l'accio principal de la pantalla, a baix: .btn.prim.gran (barra-accio)
+   - accions secundaries (capcalera i targetes): .btn ; destructives: .btn.perill
+   - .btn.fantasma nomes per a Marca/Desmarca i per tancar o descartar */
+function botoSpotify(t, path = "") {
+  const dades = { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p: path };
   return `<button class="ico spotify" title="Escoltar a Spotify" data-spotify='${q(dades)}'>${ico("spotify")}</button>`;
 }
-function botonsFitxer(p, { espectre = true, mp3tag = true, carpeta = true } = {}) {
+function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusca = true, mp3tag = true, carpeta = true } = {}) {
   return `<button class="ico" title="Escoltar" data-play='${q(p)}'>${ico(S.sonant === p && !audio().paused ? "pausa" : "play")}</button>` +
+    (spotify ? botoSpotify(track || {}, p) : "") +
     (espectre ? `<button class="ico" title="Veure l'espectre (qualitat)" data-espectre='${q(p)}'>${ico("espectre")}</button>` : "") +
-    (mp3tag && S.ini.programes.mp3tag ? `<button class="ico" title="Obrir amb Mp3tag" data-mp3tag='${q(p)}'>${ico("tag")}</button>` : "") +
+    (rebusca ? `<button class="ico" title="Tornar-la a buscar (si és dolenta)" data-rebusca='${q(p)}'>${ico("refresca")}</button>` : "") +
+    (mp3tag && S.ini.programes.mp3tag ? `<button class="ico" title="Obrir amb Mp3tag (només aquesta)" data-mp3tag='${q(p)}'>${ico("tag")}</button>` : "") +
     (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "");
 }
 function capEina(titol, desc, seccio, accions = "") {
@@ -276,10 +287,10 @@ function lligaMarca(id, totes, set, repinta) {
   if (m) m.onclick = () => { totes().forEach((x) => set.add(x)); repinta(); };
   if (d) d.onclick = () => { set.clear(); repinta(); };
 }
-const NOMS_CARPETA = () => ({ coleccio: S.ini.noms.coleccio, noves: S.ini.noms.noves, remixos: S.ini.noms.remixos, millors: S.ini.noms.millors, rebutjats: S.ini.noms.rebutjats });
+const NOMS_CARPETA = () => ({ coleccio: S.ini.noms.coleccio, noves: S.ini.noms.noves, remixos: S.ini.noms.remixos });
 function selectorCarpeta(id, valor = "coleccio") {
   const n = NOMS_CARPETA();
-  const opts = [["coleccio", n.coleccio], ["noves", n.noves], ["remixos", n.remixos], ["millors", n.millors]];
+  const opts = [["coleccio", n.coleccio], ["noves", n.noves], ["remixos", n.remixos]];
   return `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}" ${v === valor ? "selected" : ""}>${h(t)}</option>`).join("")}<option value="__altra">Una altra carpeta...</option></select>`;
 }
 async function valorCarpeta(id) {
@@ -297,11 +308,12 @@ function barres(dades, max) {
 }
 
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-play],[data-spotify],[data-espectre],[data-mp3tag],[data-mostra],[data-url],[data-copia],[data-cfg],[data-carpeta]");
+  const b = e.target.closest("[data-play],[data-spotify],[data-espectre],[data-rebusca],[data-mp3tag],[data-mostra],[data-url],[data-copia],[data-cfg],[data-carpeta]");
   if (!b) return;
   e.stopPropagation();
   if (b.dataset.play) reprodueix(JSON.parse(b.dataset.play), b);
-  else if (b.dataset.spotify) { const t = JSON.parse(b.dataset.spotify); api().obre_spotify(t.id || "", t.a || "", t.t || ""); }
+  else if (b.dataset.spotify) obreSpotify(JSON.parse(b.dataset.spotify));
+  else if (b.dataset.rebusca) tornaABuscar([JSON.parse(b.dataset.rebusca)]);
   else if (b.dataset.espectre) mostraEspectre(JSON.parse(b.dataset.espectre));
   else if (b.dataset.mostra) api().mostra(JSON.parse(b.dataset.mostra));
   else if (b.dataset.url) api().obre_url(b.dataset.url);
@@ -310,6 +322,132 @@ document.addEventListener("click", async (e) => {
   else if (b.dataset.copia !== undefined) { await navigator.clipboard.writeText(b.dataset.copia || b.textContent); toast("Copiat.", "ok"); }
   else if (b.dataset.mp3tag) { const r = await api().mp3tag([JSON.parse(b.dataset.mp3tag)]); if (!r.ok) toast(h(r.error), "err"); }
 }, true);
+
+/* ------------------------------------------------------------------ Spotify dins la finestra
+   El reproductor d'Spotify (un tros de 30 s sense iniciar sessio) al costat de l'arxiu,
+   per comprovar que es la mateixa canco; i un boto per fer-la sonar sencera al teu
+   Spotify obert (PC o mobil, cal Premium). */
+async function obreSpotify(t) {
+  const p = $("#sp-panell");
+  p.hidden = false;
+  document.body.classList.add("amb-sp");
+  $("#sp-de").textContent = [t.a, t.t].filter(Boolean).join(" · ") || (t.p || "").split(/[\\/]/).pop();
+  $("#sp-cos").innerHTML = `<div class="sp-espera"><div class="vinil petit gira"><span></span></div>Buscant-la a Spotify...</div>`;
+  let id = t.id;
+  if (!id) {
+    const r = await api().spotify_id(t.a || "", t.t || "", t.p || "");
+    id = r && r.id;
+    if (!id) {
+      $("#sp-cos").innerHTML = `<p class="suau petit">${h((r && r.error) || "No l'he trobada a Spotify.")}</p>`;
+      $("#sp-sona").hidden = true;
+      $("#sp-obre").onclick = () => api().obre_spotify("", t.a || "", t.t || "");
+      return;
+    }
+  }
+  S.spId = id;
+  $("#sp-sona").hidden = false;
+  $("#sp-cos").innerHTML = `<iframe src="https://open.spotify.com/embed/track/${encodeURIComponent(id)}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+  $("#sp-obre").onclick = () => api().obre_spotify(id);
+}
+function tancaSpotify() {
+  $("#sp-panell").hidden = true; $("#sp-cos").innerHTML = ""; S.spId = null;
+  document.body.classList.remove("amb-sp");
+}
+async function sonaSencera() {
+  if (!S.spId) return;
+  const r = await api().spotify_sona(S.spId);
+  if (r.ok) { if (!audio().paused) audio().pause(); return toast(`${ico("spotify")} Sonant al teu Spotify.`, "ok"); }
+  const m = r.motiu || "";
+  if (m === "permis") {
+    if (await confirma("Cal un permís nou d'Spotify", "Per fer sonar cançons al teu Spotify, el programa necessita un permís que abans no demanava. S'obrirà el navegador un moment perquè l'acceptis.", "Donar el permís")) {
+      const f = await feina("connecta_spotify", { _titol: "Connectant Spotify" });
+      if (teResultat(f)) sonaSencera();
+    }
+  } else if (m === "premium") toast("Per fer-la sonar des del programa cal Spotify Premium. Pots escoltar-ne el tros o obrir-la a Spotify.", "avis");
+  else if (m === "cap") toast("No tenies l'Spotify obert enlloc: l'he obert amb la cançó. Dona-li al play allà, o torna a provar-ho ara.", "avis");
+  else toast("No he pogut fer-la sonar: " + h(m), "err");
+}
+
+/* ------------------------------------------------------------------ tornar-la a buscar (alternatives)
+   Baixa versions de fonts diferents (a una carpeta amagada, amb les mateixes etiquetes)
+   i les ensenya al costat de la teva: les escoltes, en mires l'espectre i tries. */
+async function tornaABuscar(paths) {
+  paths = paths.filter(Boolean);
+  if (!paths.length) return toast("Marca alguna cançó.", "avis");
+  const A = (S.alts = S.alts || { cancons: [], alternatives: [], mirades: [], sense: [], fetes: [] });
+  paths.forEach((p) => { if (!A.cancons.includes(p)) A.cancons.push(p); A.mirades = A.mirades.filter((x) => x !== p); });
+  A.enMarxa = true;
+  obreAlternatives();
+  const vistes = { alternatives: A.alternatives.length, mirades: A.mirades.length, sense: A.sense.length };
+  const base = { ...vistes };
+  const posa = (r) => {
+    for (const k of ["alternatives", "mirades", "sense"]) {
+      const nous = (r[k] || []).slice(vistes[k] - base[k]);
+      A[k].push(...nous); vistes[k] += nous.length;
+    }
+    repintaAlternatives();
+  };
+  const e = await feina("millors", { paths, opcions: {}, _titol: paths.length === 1 ? "Tornant-la a buscar" : `Tornant a buscar ${paths.length} cançons` }, { enParcial: posa });
+  if (e && e.resultat) posa(e.resultat);
+  if (e) paths.forEach((p) => { if (!A.mirades.includes(p)) A.mirades.push(p); });
+  A.enMarxa = false;
+  repintaAlternatives();
+  if (teResultat(e)) {
+    const n = A.alternatives.filter((x) => paths.includes(x.de)).length;
+    if ($("#modal").hidden) toast(`${n} alternatives per comparar. <small>Clica per veure-les</small>`, n ? "ok" : "avis", obreAlternatives);
+  }
+}
+function obreAlternatives() {
+  modal(`<div class="fila mb"><h2 style="margin:0">Tornar-la a buscar</h2><span class="espai"></span><button class="ico" onclick="tancaModal()">${ico("x")}</button></div><div id="alt-cos"></div>`, { ample: true, classe: "alternatives" });
+  repintaAlternatives();
+}
+function repintaAlternatives() {
+  if ($("#q-alts-caixa")) $("#q-alts-caixa").hidden = !(S.alts && S.alts.cancons.length);
+  $$("#alt-cos, #q-alts, #a-alts").forEach((c) => { c.innerHTML = htmlAlternatives(); lligaAlternatives(c); });
+}
+function htmlAlternatives() {
+  const A = S.alts;
+  if (!A || !A.cancons.length) return "";
+  const minim = S.ini.config.qualitat.khz_minim;
+  const nom = (p) => p.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+  const grups = A.cancons.map((p) => {
+    const fet = A.fetes.find((x) => x.path === p);
+    const alts = A.alternatives.filter((x) => x.de === p);
+    const buscant = A.enMarxa && !A.mirades.includes(p);
+    return `<div class="alt-grup"><div class="fila alt-cap"><div class="alt-nom"><b>${h(nom(p))}</b><div class="suau petit">la teva${fet ? " · <span style='color:var(--ok)'>substituïda</span>" : ""}</div></div>
+        <span class="espai"></span>${fet ? khzBarra(fet.khz, minim) : ""}<span class="acc">${fet ? botonsFitxer(fet.nou, { rebusca: false }) : botonsFitxer(p, { rebusca: false })}</span></div>
+      ${fet ? "" : alts.map((x) => `<div class="fila alt-fila ${x.millor ? "millor" : ""}"><span class="alt-etiq">${x.millor ? `<span class="etiqueta ok">millor</span>` : `<span class="etiqueta">alternativa</span>`}</span>
+          ${khzBarra(x.khz, minim)}<span class="num apagat petit">${x.br} kbps · ${x.mb} MB${x.usuari ? " · " + h(x.usuari) : ""}</span><span class="espai"></span>
+          <span class="acc">${botonsFitxer(x.path, { spotify: false, rebusca: false, mp3tag: false, carpeta: false })}<button class="ico" title="Descartar-la" data-alt-treu='${q(x.path)}'>${ico("x")}</button></span>
+          <button class="btn ${x.millor ? "prim" : ""} petit" data-alt-subst='${q(x.path)}'>Substituir la meva</button></div>`).join("")}
+      ${!fet && buscant ? `<div class="fila alt-fila suau petit"><div class="vinil petit gira"><span></span></div>Buscant a Soulseek (de fonts diferents)...</div>` : ""}
+      ${!fet && !buscant && !alts.length ? `<div class="alt-fila suau petit">No n'he trobat cap altra ara mateix. Prova-ho més tard (al vespre hi ha més gent connectada).</div>` : ""}</div>`;
+  }).join("");
+  return `<p class="suau petit">Escolta-les i mira'n l'espectre. «Substituir la meva» la posa al lloc de la teva amb el mateix nom i etiquetes, i la teva va a la paperera de Windows.</p>${grups}`;
+}
+function lligaAlternatives(arrel) {
+  $$("[data-alt-treu]", arrel).forEach((b) => (b.onclick = async () => {
+    const p = JSON.parse(b.dataset.altTreu);
+    await api().descarta_alternatives([p]);
+    S.alts.alternatives = S.alts.alternatives.filter((x) => x.path !== p);
+    repintaAlternatives();
+  }));
+  $$("[data-alt-subst]", arrel).forEach((b) => (b.onclick = async () => {
+    const x = S.alts.alternatives.find((y) => y.path === JSON.parse(b.dataset.altSubst));
+    if (!x) return;
+    if (S.sonant === x.path || S.sonant === x.de) $("#rp-tanca").click();
+    const altres = S.alts.alternatives.filter((y) => y.de === x.de && y.path !== x.path).map((y) => y.path);
+    const e = await feina("substitueix", { parelles: [{ path: x.de, nou: x.path, altres }], _titol: "Substituint" });
+    if (!teResultat(e) || !e.resultat.fetes.length) return;
+    const fet = e.resultat.fetes[0];
+    S.alts.fetes.push(fet);
+    S.alts.alternatives = S.alts.alternatives.filter((y) => y.de !== x.de);
+    if (S.qualitat) S.qualitat.cancons = S.qualitat.cancons.map((c) => (c.path === x.de ? { ...c, path: fet.nou, khz: fet.khz, dubtosa: fet.khz != null && fet.khz < S.ini.config.qualitat.khz_minim } : c));
+    toast("Substituïda. La teva és a la paperera de Windows.", "ok");
+    repintaAlternatives();
+    if (S.vista === "qualitat" && S.qualitat) pintaQualitat();
+  }));
+}
 
 /* ------------------------------------------------------------------ navegacio */
 const VISTES = {};

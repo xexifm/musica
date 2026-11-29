@@ -157,6 +157,11 @@ def _en_tancar():
 def _neteja_temporals():
     """Si l'ultima vegada el programa es va tancar de cop, hi poden haver quedat
        .conf temporals del sockseek (amb la contrasenya): fora."""
+    try:          # i les alternatives de Qualitat que fa dies que ningu ha triat
+        from nucli.qualitat import neteja_alternatives
+        neteja_alternatives()
+    except Exception:
+        pass
     d = os.path.join(config.carpeta_dades(), "tmp")
     if not os.path.isdir(d):
         return

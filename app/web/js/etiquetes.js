@@ -5,7 +5,7 @@
 /* ================================================================== ETIQUETES */
 VISTES.etiquetes = async () => {
   const bk = S.ini.backup;
-  vista().innerHTML = capEina("Etiquetes", "Et proposo canvis (any, caràtula, títol i artista, treure brossa) i tu tries quins s'apliquen. <b>Àlbum (energia), gènere, BPM i tonalitat no es toquen mai.</b> L'energia i el gènere es posen a <b>Moure</b>.", "etiquetes",
+  vista().innerHTML = capEina("Etiquetes", "Et proposo canvis (any, caràtula, títol i artista, treure brossa) i tu tries quins s'apliquen. <b>Àlbum (energia), gènere, BPM i tonalitat no es toquen mai.</b> L'energia i el gènere es posen a <b>Biblioteca</b>.", "etiquetes",
     bk ? `<button class="btn" id="e-desfes" title="Còpia del ${h(bk.quan)}">Desfer l'últim (${bk.n} fitxers)</button>` : "") + `
     <div class="targeta fila mb">${selectorCarpeta("e-carpeta", S.etiqCarpeta || "noves")}
       <div class="pastilles" id="e-camps">${[["titol", "Títol i artista"], ["any", "Any"], ["caratula", "Caràtula"], ["brossa", "Treure brossa"]].map(([v, t]) => `<span class="pastilla ${(S.etiqCamps || ["any", "caratula", "brossa"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
@@ -54,7 +54,7 @@ VISTES.etiquetes = async () => {
 function targetaProposta(p, i) {
   const img = (m, t) => `<figure>${m && m.src ? `<img src="${m.src}">` : `<div class="buit">cap</div>`}<figcaption>${t}${m && m.w ? ` · ${m.w}×${m.h} · ${m.kb} KB` : ""}</figcaption></figure>`;
   const d = S.etiqDec[p.path] || {};
-  return `<div class="targeta proposta" data-prop="${i}"><div class="fila"><b>${h(p.nom)}</b><span class="espai"></span>${botonsFitxer(p.path)}</div>
+  return `<div class="targeta proposta" data-prop="${i}"><div class="fila"><b>${h(p.nom)}</b><span class="espai"></span>${botonsFitxer(p.path, { track: { artista: p.artista, titol: p.titol } })}<button class="ico" title="Descartar-ho: no m'ho tornis a proposar" data-descarta="${i}">${ico("x")}</button></div>
       ${p.canvis.titol ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="titol" ${d.titol ? "checked" : ""}><span class="suau">Títol/artista</span><div class="de-a"><span class="vell">${h(p.canvis.titol.actual)}</span>→<span class="nou">${h(p.canvis.titol.proposat)}</span><span class="apagat petit">${h(p.canvis.titol.font)}</span></div></div>` : ""}
       ${p.canvis.any ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="any" ${d.any ? "checked" : ""}><span class="suau">Any</span><div class="de-a"><span class="vell">${h(p.canvis.any.actual || "(buit)")}</span>→<span class="nou">${h(p.canvis.any.proposat)}</span><span class="apagat petit">${h(p.canvis.any.font)}</span></div></div>` : ""}
       ${p.canvis.caratula ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="caratula" ${d.caratula ? "checked" : ""}><span class="suau">Caràtula</span><div class="caratules">${img(p.canvis.caratula.actual, "la teva")}<span class="suau">→</span>${img(p.canvis.caratula.proposat, "proposada")}</div></div>` : ""}
@@ -69,10 +69,21 @@ function etiqCapcalera() {
     ? `<div class="vinil petit gira"><span></span></div><h2 style="margin:0">Buscant... ${n} amb canvis fins ara</h2><span class="suau petit">Ja les pots revisar i aplicar: no cal esperar que acabi.</span>`
     : `<h2 style="margin:0">${n} fitxers amb canvis proposats</h2>`;
 }
+// els canvis que descartes no es tornen a proposar (es recorda la canco, el camp i el valor)
+const clausDescart = (p, camps) => camps.map((k) => p.canvis[k] && p.canvis[k].descart).filter(Boolean);
 function lligaTargetes(arrel) {
   $$("input[data-k]", arrel).forEach((x) => (x.onchange = () => {
     S.etiqDec[S.etiq.propostes[+x.dataset.i].path][x.dataset.k] = x.checked;
     $("#e-n").textContent = etiqNCanvis();
+  }));
+  $$("[data-descarta]", arrel).forEach((b) => (b.onclick = async () => {
+    const p = S.etiq.propostes[+b.dataset.descarta];
+    await api().descarta_etiquetes(clausDescart(p, Object.keys(p.canvis)));
+    S.etiqFets.add(p.path);
+    b.closest(".proposta").remove();
+    $("#e-cap").innerHTML = etiqCapcalera();
+    $("#e-n").textContent = etiqNCanvis();
+    toast("Descartat: no t'ho tornaré a proposar.", "ok");
   }));
 }
 function afegeixPropostes(nous) {
@@ -105,6 +116,9 @@ function pintaEtiquetes() {
     if (!S.etiq.feina_id) return toast("Encara no hi ha cap proposta.", "avis");
     const e = await feina("etiquetar_aplica", { feina_id: S.etiq.feina_id, decisions, _titol: "Aplicant etiquetes" });
     if (teResultat(e)) {
+      // el que has desmarcat d'aquestes, no es torna a proposar
+      const treure = decisions.flatMap((d) => { const p = etiqPendents().find((x) => x.path === d.path); return p ? clausDescart(p, Object.keys(p.canvis).filter((k) => !d[k])) : []; });
+      if (treure.length) api().descarta_etiquetes(treure);
       decisions.forEach((d) => S.etiqFets.add(d.path));      // les aplicades surten de la llista
       toast(`${e.resultat.fets.length} fitxers etiquetats.${S.etiq.buscant ? " Continuo buscant les altres." : ""}`, "ok");
       S.ini = await api().estat_inicial();

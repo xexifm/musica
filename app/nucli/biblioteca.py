@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from . import config
 from .text import EXT_AUDIO, atoks, keys_from, art_tit_de_nom
 
-EXCLOU = {"_rebutjats", "_tmp", "_tmp_remix", "_tmp_millors", "_tmp_caratules", "_tmp_sc"}
+EXCLOU = {"_rebutjats", "_alternatives", "_tmp", "_tmp_remix", "_tmp_millors", "_tmp_caratules", "_tmp_sc"}
 
 _bloq = threading.Lock()
 _cau = None
@@ -295,8 +295,6 @@ def estadistiques(feina=None):
     flux = [
         {"clau": "noves", "nom": config.NOMS["noves"], "n": len(nou) - n_remix, "path": k["noves"]},
         {"clau": "remixos", "nom": config.NOMS["remixos"], "n": n_remix, "path": k["remixos"]},
-        {"clau": "millors", "nom": config.NOMS["millors"], "n": len(fitxers_audio(k["millors"])), "path": k["millors"]},
-        {"clau": "rebutjats", "nom": config.NOMS["rebutjats"], "n": len(fitxers_audio(k["rebutjats"])), "path": k["rebutjats"]},
         {"clau": "coleccio", "nom": config.NOMS["coleccio"], "n": len(col), "path": k["coleccio"]},
     ]
     return {

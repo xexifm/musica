@@ -108,7 +108,7 @@ def track_publica(t):
 
 def _arrel(cfg, quina):
     k = _carpetes(cfg)
-    if quina in ("coleccio", "noves", "millors", "remixos", "rebutjats"):
+    if quina in ("coleccio", "noves", "remixos"):
         return k[quina]
     if quina and os.path.isdir(quina):
         return quina

@@ -44,6 +44,19 @@ def _desa(e):
     config.escriu_json(ruta_estat(), e)
 
 
+def reanomena_prefix(de, a):
+    """La col.leccio ha canviat de lloc: les rutes de festa.json la segueixen."""
+    e = estat()
+    if not e:
+        return
+    canvia = lambda p: (a + p[len(de):]) if p and os.path.normcase(p).startswith(os.path.normcase(de)) else p   # noqa: E731
+    e["carpeta"] = canvia(e.get("carpeta", ""))
+    for pet in (e.get("peticions") or {}).values():
+        if pet.get("path"):
+            pet["path"] = canvia(pet["path"])
+    config.escriu_json(ruta_estat(), e)
+
+
 def carpeta_festa(cfg, data):
     k = config.carpetes(cfg)
     return os.path.join(k["coleccio"], cfg["festa"].get("subcarpeta") or "Festa", data)

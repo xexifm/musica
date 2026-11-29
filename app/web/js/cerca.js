@@ -1,10 +1,33 @@
 /* Musica - cerca.js
-   Cerca a ma (Spotify i Soulseek). */
+   Cerca (Spotify i Soulseek) i on es pot comprar una canco. */
 "use strict";
+
+/* On es pot comprar o baixar (enllac de cerca a cada botiga). El preu i si hi es
+   no es poden saber de manera fiable: cap d'aquestes botigues te una API oberta. */
+const BOTIGUES = {
+  beatport: { nom: "Beatport", que: "compra · mp3, WAV, AIFF", url: (q) => "https://www.beatport.com/search?q=" + q },
+  traxsource: { nom: "Traxsource", que: "compra · house, soulful, afro", url: (q) => "https://www.traxsource.com/search?term=" + q },
+  bandcamp: { nom: "Bandcamp", que: "compra directa a l'artista · sovint FLAC", url: (q) => "https://bandcamp.com/search?item_type=t&q=" + q },
+  juno: { nom: "Juno Download", que: "compra · electrònica", url: (q) => "https://www.junodownload.com/search/?q%5Ball%5D%5B%5D=" + q },
+  itunes: { nom: "Apple Music / iTunes", que: "compra · AAC 256 (no mp3)", url: (q) => "https://music.apple.com/search?term=" + q },
+  soundcloud: { nom: "SoundCloud", que: "a vegades descàrrega gratis", url: (q) => "https://soundcloud.com/search/sounds?q=" + q },
+  djcity: { nom: "DJcity", que: "subscripció (record pool)", url: () => "https://www.djcity.com/" },
+  zipdj: { nom: "ZIPDJ", que: "subscripció (record pool)", url: () => "https://www.zipdj.com/" },
+  volumo: { nom: "VOLUMO", que: "subscripció · underground", url: () => "https://www.volumo.com/" },
+};
+function mostraBotigues(t) {
+  const qq = encodeURIComponent(`${(t.artists || [t.artista || ""])[0] || ""} ${(t.title || t.titol || "").replace(/[\(\[].*$/, "")}`.trim());
+  const on = (S.ini.config.botigues || Object.keys(BOTIGUES)).filter((k) => BOTIGUES[k]);
+  modal(`<div class="fila mb"><h2 style="margin:0">On la pots aconseguir</h2><span class="espai"></span><button class="ico" onclick="tancaModal()">${ico("x")}</button></div>
+    <div class="mb">${canco(t)}</div>
+    ${t.tens ? `<div class="info-caixa mb fila"><span>${ico("check")} <b>Ja la tens</b>${t.path ? `: <span class="mono petit">${h(t.path)}</span>` : ""}</span><span class="espai"></span>${t.path ? botonsFitxer(t.path, { spotify: false, rebusca: false }) : ""}</div>` : ""}
+    <div class="botigues">${on.map((k) => `<a class="botiga" data-url="${h(BOTIGUES[k].url(qq))}">${ico("cistella")}<span><b>${h(BOTIGUES[k].nom)}</b><br><small>${h(BOTIGUES[k].que)}</small></span></a>`).join("")}</div>
+    <p class="apagat petit mt">Les botigues obren la cerca amb aquesta cançó; les de subscripció obren la web (cal entrar-hi amb el teu compte). Quines surten es tria a Configuració › Cerca.</p>`, { ample: true });
+}
 
 /* ================================================================== CERCA */
 VISTES.cerca = () => {
-  vista().innerHTML = capEina("Cerca a mà", "Busca cançons concretes. A Spotify per triar la cançó exacta (i etiquetar-la bé), o directament a Soulseek per triar el fitxer.", "soulseek") + `
+  vista().innerHTML = capEina("Cerca", "Busca cançons concretes: et dic si ja les tens, on es poden aconseguir, i les baixes de Soulseek.", "cerca") + `
     <div class="reixa c2">
       <div class="targeta"><h2>A Spotify</h2>
         <textarea id="c-text" placeholder="Una per línia:&#10;Artista - Títol&#10;https://open.spotify.com/track/...&#10;https://open.spotify.com/album/...">${h(S.cercaText || "")}</textarea>
@@ -24,7 +47,7 @@ VISTES.cerca = () => {
 };
 function pintaEtiquetarCom() {
   const t = S.etiquetarCom;
-  $("#s-etiq").innerHTML = t ? `<div class="info-caixa fila">${canco(t)}<span class="espai"></span><span class="petit suau">El que baixis d'aquí s'etiquetarà com aquesta cançó</span><button class="ico" id="s-treu" title="Treure">${ico("x")}</button></div>` : `<p class="apagat petit">Consell: a la cerca d'Spotify, el botó <b>Soulseek</b> d'una cançó la busca aquí i l'etiqueta amb les dades d'Spotify.</p>`;
+  $("#s-etiq").innerHTML = t ? `<div class="info-caixa fila">${canco(t)}<span class="espai"></span><span class="petit suau">El que baixis d'aquí s'etiquetarà com aquesta cançó</span><button class="ico" id="s-treu" title="Treure">${ico("x")}</button></div>` : `<p class="apagat petit">Consell: a la cerca d'Spotify, la <b>lupa</b> d'una cançó la busca aquí i l'etiqueta amb les dades d'Spotify.</p>`;
   if ($("#s-treu")) $("#s-treu").onclick = () => { S.etiquetarCom = null; pintaEtiquetarCom(); };
 }
 async function cercaSpotify() {
@@ -49,7 +72,7 @@ function pintaCerca() {
       ${l.candidats.length ? `<table class="taula"><tbody>${l.candidats.map((t, j) => `<tr><td style="width:30px"><input type="radio" name="r${i}" data-i="${i}" data-j="${j}" ${(S.cercaTriades[i] ?? 0) === j ? "checked" : ""}></td>
         <td>${canco(t, t.album ? " · " + h(t.album) : "")}</td><td class="num apagat">${h(t.year || "")}</td><td class="num apagat">${mmss(t.dur)}</td>
         <td>${t.tens ? `<span class="etiqueta ok">ja la tens</span>` : ""}</td>
-        <td class="acc">${botoSpotify(t)}<button class="btn fantasma petit" data-ss="${i}:${j}">${ico("cerca")}Soulseek</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap resultat.</p>`}</div>`).join("")}
+        <td class="acc">${t.path ? `<button class="ico" title="Escoltar la teva" data-play='${q(t.path)}'>${ico("play")}</button>` : ""}${botoSpotify(t)}<button class="ico" title="Buscar-la a Soulseek" data-ss="${i}:${j}">${ico("cerca")}</button><button class="ico" title="On la pots aconseguir" data-botigues="${i}:${j}">${ico("cistella")}</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap resultat.</p>`}</div>`).join("")}
     <div class="barra-accio estatica"><span class="espai"></span><button class="btn prim gran" id="c-baixa">${ico("baixa")}Baixar les marcades</button></div>`;
   const marca = { add: (i) => (S.cercaTriades[i] = S.cercaTriades[i] ?? 0), clear: () => (S.cercaTriades = {}) };
   $("[data-marca='cerca']").onclick = () => { S.cerca.forEach((l, i) => l.candidats.length && marca.add(i)); pintaCerca(); };
@@ -63,6 +86,7 @@ function pintaCerca() {
     $("#s-q").value = `${(t.artists[0] || "").split(/[,&]/)[0].trim()} ${t.title.replace(/[\(\[].*$/, "").trim()}`;
     pintaEtiquetarCom(); cercaSoulseek(); vista().scrollTop = 0;
   }));
+  $$("[data-botigues]").forEach((b) => (b.onclick = () => { const [i, j] = b.dataset.botigues.split(":").map(Number); mostraBotigues(S.cerca[i].candidats[j]); }));
   $("#c-baixa").onclick = async () => {
     const tracks = Object.entries(S.cercaTriades).map(([i, j]) => S.cerca[i].candidats[j]).filter(Boolean);
     if (!tracks.length) return toast("No has marcat cap cançó.", "avis");
@@ -87,7 +111,7 @@ function pintaSoulseek() {
     ${r.resultats.length ? `<table class="taula"><thead><tr><th>Fitxer</th><th>Usuari</th><th class="num">kbps</th><th class="num">MB</th><th class="num">Durada</th><th class="num">Velocitat</th><th></th></tr></thead><tbody>
     ${r.resultats.slice(0, 120).map((x, i) => `<tr><td title="${h(x.fitxer)}">${h(x.nom)}</td><td class="suau">${h(x.usuari)} ${x.lliure ? `<span class="etiqueta ok">lliure</span>` : `<span class="etiqueta">cua</span>`}</td>
       <td class="num">${x.bitrate || "?"}</td><td class="num">${(x.mida / 1048576).toFixed(1)}</td><td class="num">${mmss(x.durada)}</td><td class="num">${x.velocitat ? x.velocitat + " MB/s" : ""}</td>
-      <td class="acc"><button class="btn petit" data-baixa="${i}">${ico("baixa")}Baixar</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Ningú connectat la comparteix ara mateix. Prova-ho més tard o amb menys paraules.</p>`}</div>`;
+      <td class="acc"><button class="ico" title="Baixar aquest fitxer" data-baixa="${i}">${ico("baixa")}</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Ningú connectat la comparteix ara mateix. Prova-ho més tard o amb menys paraules.</p>`}</div>`;
   $$("[data-baixa]").forEach((b) => (b.onclick = async () => {
     const x = r.resultats[+b.dataset.baixa];
     const e = await feina("baixa_resultat", { link: x.link, track: S.etiquetarCom, opcions: {}, _titol: "Baixant " + x.nom });

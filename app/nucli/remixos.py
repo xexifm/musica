@@ -64,7 +64,8 @@ def remixos(f, cancons, opcions=None):
                 query = "%s %s remix" % (primer, titol_net(tit))
                 f.progres(i - 1, len(cancons), query)
                 f.say("   [%d/%d] %s" % (i, len(cancons), query))
-                path, _out = ss.baixa_cerca(query, tmp)
+                # amb el que diu el sockseek al registre: una cerca pot trigar minuts
+                path, _out = ss.baixa_cerca(query, tmp, silenci=False)
                 ok = False
                 if path:
                     if _bitrate(path) < b.min_br - 5:

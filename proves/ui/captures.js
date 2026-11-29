@@ -77,6 +77,27 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => { tancaModal(); window.__CORRENT = true; mostra("moure"); feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" }); reprodueix("x"); });
   await espera(1500);
   await pg.screenshot({ path: path.join(SORTIDA, "reproductor.png") });
+  // Spotify dins la finestra, al costat de l'arxiu
+  await pg.evaluate(() => { window.__CORRENT = false; obreSpotify({ a: "Fisher", t: "Losing It", p: "x" }); });
+  await espera(900);
+  await pg.screenshot({ path: path.join(SORTIDA, "spotify.png") });
+  await pg.evaluate(() => { tancaSpotify(); $("#rp-tanca").click(); });
+  // Biblioteca: la col.leccio
+  await pg.evaluate(() => { S.moureLloc = "coleccio"; mostra("moure"); });
+  await espera(900);
+  await pg.screenshot({ path: path.join(SORTIDA, "biblioteca-musica.png") });
+  // Qualitat: tornar-la a buscar (les alternatives al costat de la teva)
+  await pg.evaluate(() => { mostra("qualitat"); tornaABuscar(["C:\\Users\\jo\\Musica\\MUSICA\\Nada.mp3"]); });
+  await espera(1500);
+  await pg.screenshot({ path: path.join(SORTIDA, "alternatives.png") });
+  await pg.evaluate(() => tancaModal());
+  await espera(300);
+  await pg.screenshot({ path: path.join(SORTIDA, "qualitat-alternatives.png") });
+  // Cerca: on es pot aconseguir
+  await pg.evaluate(() => { mostra("cerca"); mostraBotigues(S.cerca[0].candidats[0]); });
+  await espera(600);
+  await pg.screenshot({ path: path.join(SORTIDA, "botigues.png") });
+  await pg.evaluate(() => tancaModal());
   await pg.evaluate(() => mostra("config", "rekordbox"));
   await espera(1200);
   await pg.screenshot({ path: path.join(SORTIDA, "config-rekordbox.png") });
