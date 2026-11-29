@@ -5,7 +5,7 @@
 /* ================================================================== ETIQUETES */
 VISTES.etiquetes = async () => {
   const bk = S.ini.backup;
-  vista().innerHTML = capEina("Etiquetes", "Et proposo canvis (any, caràtula, títol i artista, treure brossa) i tu tries quins s'apliquen. <b>Àlbum (energia), gènere, BPM i tonalitat no es toquen mai.</b> L'energia i el gènere es posen a <b>Biblioteca</b>.", "etiquetes",
+  vista().innerHTML = capEina("Dades d'Spotify", "Busco cada cançó a Spotify (i, si no hi és, a iTunes i MusicBrainz) i et proposo l'<b>any</b>, la <b>caràtula</b> i el <b>títol i artista</b> bons, i treure la brossa de les etiquetes. Tu tries què s'aplica. L'energia i el gènere els poses tu a <b>Biblioteca</b>: aquí no es toquen mai (ni el BPM ni la tonalitat).", "etiquetes",
     bk ? `<button class="btn" id="e-desfes" title="Còpia del ${h(bk.quan)}">Desfer l'últim (${bk.n} fitxers)</button>` : "") + `
     <div class="targeta fila mb">${selectorCarpeta("e-carpeta", S.etiqCarpeta || "noves")}
       <div class="pastilles" id="e-camps">${[["titol", "Títol i artista"], ["any", "Any"], ["caratula", "Caràtula"], ["brossa", "Treure brossa"]].map(([v, t]) => `<span class="pastilla ${(S.etiqCamps || ["any", "caratula", "brossa"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
@@ -27,7 +27,7 @@ VISTES.etiquetes = async () => {
     $("#e-proposa").disabled = true;
     pintaEtiquetes();
     // les propostes van sortint a mesura que es troben, i les pots aplicar sense esperar
-    const e = await feina("etiquetar", { quina: c, camps, _titol: "Preparant canvis d'etiquetes" }, {
+    const e = await feina("etiquetar", { quina: c, camps, _titol: "Buscant dades a Spotify" }, {
       enParcial: (acum) => {
         if (!S.etiq || !S.etiq.buscant) return;
         S.etiq.feina_id = acum.feina_id;

@@ -145,6 +145,12 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 27. El reproductor d'Spotify es una targeta al lateral, damunt d'Activitat
    (`#sp-panell`, embed compacte de 80 px); el menu no te barra de desplacament.
 
+28. **Inici** (ronda 6) es un quadre de comandament: xifres (`.kpi2`) i grafics
+   on cada barra crida `api.cancons_grup(on, camp, valor)`; els grups els fa
+   `biblioteca.grup_de` (la mateixa funcio compta i filtra). "Etiquetes" es diu
+   **Dades d'Spotify** (la vista segueix sent `etiquetes`). Duplicats accepta
+   diverses carpetes (`quina` pot ser una llista).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

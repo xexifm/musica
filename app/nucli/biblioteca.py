@@ -251,6 +251,54 @@ def energia(album):
     return ("+%s" % m.group(1)) if m else ""
 
 
+# Els grups dels grafics del tauler (Inici). La mateixa funcio serveix per comptar
+# i per treure el llistat d'un grup quan el cliques.
+KHZ_TRAMS = [(0, 16, "< 16 kHz"), (16, 17, "16-17 kHz"), (17, 18, "17-18 kHz"), (18, 19, "18-19 kHz"),
+             (19, 20, "19-20 kHz"), (20, 99, ">= 20 kHz")]
+
+
+def grup_de(camp, e):
+    if camp == "genere":
+        return e.get("g") or "(sense genere)"
+    if camp == "energia":
+        return energia(e.get("al")) or "(sense energia)"
+    if camp == "decada":
+        y = e.get("y") or ""
+        return (y[:3] + "0s") if y[:4].isdigit() else "(sense any)"
+    if camp == "khz":
+        kz = e.get("khz")
+        if kz is None:
+            return "(sense mirar)"
+        return next((t for a, b, t in KHZ_TRAMS if a <= kz < b), ">= 20 kHz")
+    if camp == "bitrate":
+        br = e.get("br") or 0
+        return "320" if br >= 300 else "256" if br >= 250 else "192" if br >= 180 else "(menys de 192)" if br else "(?)"
+    return ""
+
+
+def _ordena(c, camp):
+    if camp == "genere":
+        return sorted(c.items(), key=lambda x: (x[0].startswith("("), -x[1], x[0]))
+    if camp == "khz":
+        ordre = [t for _a, _b, t in KHZ_TRAMS] + ["(sense mirar)"]
+        return sorted(c.items(), key=lambda x: ordre.index(x[0]) if x[0] in ordre else 99)
+    return sorted(c.items(), key=lambda x: (x[0].startswith("("), x[0]))
+
+
+def cancons_grup(on, camp, valor, feina=None):
+    """Les cancons d'un grup del tauler (p. ex. genere = House a la col.leccio)."""
+    k = config.carpetes()
+    arrel = k.get(on) or k["coleccio"]
+    out = []
+    for p, e in escaneja([arrel], feina) if arrel else []:
+        if grup_de(camp, e) == valor:
+            out.append({"path": p, "nom": os.path.basename(p), "artista": e.get("a", ""), "titol": e.get("t", ""),
+                        "energia": energia(e.get("al")), "genere": e.get("g", ""), "any": e.get("y", ""),
+                        "khz": e.get("khz"), "br": e.get("br", 0)})
+    out.sort(key=lambda x: (x["artista"].lower(), x["titol"].lower()))
+    return out
+
+
 def estadistiques(feina=None):
     cfg = config.carrega()
     k = config.carpetes(cfg)
@@ -259,13 +307,11 @@ def estadistiques(feina=None):
     nou = escaneja([k["noves"]], feina) if k["noves"] else []
 
     def resum(items):
-        genres, energies, decades = Counter(), Counter(), Counter()
-        dubtoses, sense_khz, baix_br = 0, 0, 0
+        c = {camp: Counter() for camp in ("genere", "energia", "decada", "khz", "bitrate")}
+        dubtoses, sense_khz, baix_br, sense_caratula = 0, 0, 0, 0
         for _p, e in items:
-            genres[e.get("g") or "(sense genere)"] += 1
-            energies[energia(e.get("al")) or "(buida)"] += 1
-            y = e.get("y") or ""
-            decades[(y[:3] + "0s") if y[:4].isdigit() else "(sense any)"] += 1
+            for camp in c:
+                c[camp][grup_de(camp, e)] += 1
             kz = e.get("khz")
             if kz is None:
                 sense_khz += 1
@@ -273,23 +319,31 @@ def estadistiques(feina=None):
                 dubtoses += 1
             if e.get("br") and e["br"] < 300:
                 baix_br += 1
+            if not e.get("c"):
+                sense_caratula += 1
         return {
             "total": len(items),
-            "generes": genres.most_common(14),
-            "energies": sorted(energies.items(), key=lambda x: (x[0].startswith("("), x[0])),
-            "decades": sorted(decades.items(), key=lambda x: (x[0].startswith("("), x[0])),
+            "generes": _ordena(c["genere"], "genere"),
+            "energies": _ordena(c["energia"], "energia"),
+            "decades": _ordena(c["decada"], "decada"),
+            "khz": _ordena(c["khz"], "khz"),
+            "bitrates": _ordena(c["bitrate"], "bitrate"),
             "dubtoses": dubtoses, "sense_khz": sense_khz, "baix_bitrate": baix_br,
+            "sense_caratula": sense_caratula,
+            "sense_energia": c["energia"].get("(sense energia)", 0),
+            "sense_genere": c["genere"].get("(sense genere)", 0),
         }
 
     m = cfg["moure"]
     pendents, llestes = [], []
+    falten = Counter()                  # que falta a les noves per poder-les moure
     for p, e in nou:
         falta = camps_que_falten(e, m["obligatoris"], khz_min if m.get("qualitat_ok") else None)
+        falten.update(falta)
         fitxa = {"path": p, "nom": os.path.basename(p), "falta": falta,
                  "artista": e.get("a", ""), "titol": e.get("t", ""),
                  "energia": energia(e.get("al")), "genere": e.get("g", "")}
         (pendents if falta else llestes).append(fitxa)
-    ultimes = sorted(nou, key=lambda x: -x[1].get("m", 0))[:12]
     rmx = os.path.normcase(k["remixos"] or "\0")
     n_remix = sum(1 for p, _e in nou if os.path.normcase(p).startswith(rmx))
     flux = [
@@ -307,8 +361,7 @@ def estadistiques(feina=None):
         "n_pendents": len(pendents),
         "llestes": llestes[:300],
         "n_llestes": len(llestes),
-        "ultimes": [{"path": p, "nom": os.path.basename(p), "artista": e.get("a", ""),
-                     "titol": e.get("t", ""), "quan": e.get("m", 0), "khz": e.get("khz"),
-                     "br": e.get("br", 0)} for p, e in ultimes],
+        "falten": falten.most_common(),
+        "ultima_baixada": max((e.get("m", 0) for _p, e in nou), default=0),
         "khz_minim": khz_min,
     }

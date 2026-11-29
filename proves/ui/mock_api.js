@@ -47,8 +47,11 @@
   };
   window.__COMP = comp;
   const tauler = {
-    col: { total: 3184, generes: [["Tech House", 612], ["Reggaeton", 488], ["Pop", 402], ["House", 351], ["Català", 214], ["Garage", 160], ["80s", 155], ["Techno", 121], ["Chill", 97]], energies: [["+0", 210], ["+1", 644], ["+2", 1022], ["+3", 803], ["+4", 391], ["(buida)", 114]], decades: [["1970s", 81], ["1980s", 340], ["1990s", 288], ["2000s", 412], ["2010s", 1203], ["2020s", 812], ["(sense any)", 48]], dubtoses: 23, sense_khz: 410, baix_bitrate: 5 },
-    nou: { total: 46, generes: [], energies: [], decades: [], dubtoses: 2, sense_khz: 0, baix_bitrate: 0 },
+    col: { total: 3184, generes: [["Tech House", 612], ["Reggaeton", 488], ["Pop", 402], ["House", 351], ["Català", 214], ["Garage", 160], ["80s", 155], ["Techno", 121], ["Chill", 97]], energies: [["+0", 210], ["+1", 644], ["+2", 1022], ["+3", 803], ["+4", 391], ["(sense energia)", 114]], decades: [["1970s", 81], ["1980s", 340], ["1990s", 288], ["2000s", 412], ["2010s", 1203], ["2020s", 812], ["(sense any)", 48]], dubtoses: 23, sense_khz: 410, baix_bitrate: 5,
+      khz: [["< 16 kHz", 4], ["16-17 kHz", 6], ["17-18 kHz", 5], ["18-19 kHz", 8], ["19-20 kHz", 1320], ["(sense mirar)", 410], [">= 20 kHz", 1431]].sort((a, b) => ["< 16 kHz", "16-17 kHz", "17-18 kHz", "18-19 kHz", "19-20 kHz", ">= 20 kHz", "(sense mirar)"].indexOf(a[0]) - ["< 16 kHz", "16-17 kHz", "17-18 kHz", "18-19 kHz", "19-20 kHz", ">= 20 kHz", "(sense mirar)"].indexOf(b[0])),
+      bitrates: [["192", 3], ["256", 2], ["320", 3179]], sense_energia: 114, sense_genere: 37, sense_caratula: 60 },
+    nou: { total: 46, generes: [["(sense genere)", 40], ["House", 6]], energies: [["(sense energia)", 46]], decades: [["2010s", 20], ["2020s", 26]], khz: [["19-20 kHz", 20], [">= 20 kHz", 24], ["(sense mirar)", 2]], bitrates: [["320", 46]], dubtoses: 2, sense_khz: 0, baix_bitrate: 0, sense_energia: 46, sense_genere: 40 },
+    falten: [["energia", 31], ["genere", 28], ["any", 3]], ultima_baixada: Date.now() / 1000 - 5400,
     pendents: [["Fisher", "Losing It"], ["Mau P", "Drugs From Amsterdam"], ["Rosalía", "Despechá"], ["Bad Bunny", "Tití Me Preguntó"], ["Alok, Ella Eyre", "Deep Down"]].map(([a, t], i) => ({ path: P + "_NOU\\" + a + " - " + t + ".mp3", nom: a + " - " + t + ".mp3", artista: a, titol: t, falta: i % 2 ? ["energia", "genere"] : ["genere"] })),
     n_pendents: 31,
     llestes: [["Dom Dolla", "Saving Up", "+3", "Tech House"], ["Chris Lake", "Turn Off The Lights", "+4", "Tech House"], ["Morat", "Besos en Guerra", "+1", "Pop"]].map(([a, t, e, g]) => ({ path: P + "_NOU\\" + a + " - " + t + ".mp3", nom: "", artista: a, titol: t, energia: e, genere: g })),
@@ -111,6 +114,7 @@
         .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
     feina_actual: () => null, obre_spotify: () => true,
     spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), spotify_sona: () => ({ ok: true, motiu: "" }),
+    cancons_grup: (on, camp, valor) => ["Dom Dolla|Saving Up", "Chris Lake|Turn Off The Lights", "Fisher|Losing It", "John Summit|Where You Are", "Mau P|Drugs From Amsterdam"].map((x, i) => { const [a, t] = x.split("|"); return { path: P + "2 Música\\" + x + ".mp3", nom: x, artista: a, titol: t, energia: "+" + (i % 5), genere: camp === "genere" ? valor : "Tech House", any: String(2018 + i), khz: 19.6 + i * 0.2, br: 320 }; }),
     descarta_alternatives: () => 1, descarta_etiquetes: () => 1,
     pla_carpetes: () => ({ base: P.slice(0, -1), programa_dins: false, programa: "", estructura: ["1 Noves", "1 Noves\\Remixos", "2 Música"], rekordbox: true,
       moviments: [{ id: "rebutjats", que: "Les rebutjades (ja no cal guardar-les)", de: P + "2 Per revisar\\Rebutjades", a: "(paperera de Windows)", n: 12 },

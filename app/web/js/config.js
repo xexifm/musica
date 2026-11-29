@@ -14,7 +14,7 @@ VISTES.config = async (anar) => {
   vista().innerHTML = `
     <div class="cap"><div><h1>Configuració</h1><p>Tot el que depèn d'aquest ordinador. Es desa a <span class="mono">${h(S.ini.dades)}</span>, fora del programa: les actualitzacions no ho toquen.</p></div>
       <div class="accions"><span class="desat" id="cf-estat">${ico("check")}Els canvis es desen sols</span></div></div>
-    <div class="index-cfg"><a class="pastilla" data-sec="carpetes">Carpetes</a><a class="pastilla" data-sec="soulseek">Soulseek</a><a class="pastilla" data-sec="spotify">Spotify</a><a class="pastilla" data-sec="qualitat">Qualitat</a><a class="pastilla" data-sec="etiquetes">Etiquetes</a><a class="pastilla" data-sec="moure">Biblioteca</a><a class="pastilla" data-sec="cerca">Cerca</a><a class="pastilla" data-sec="rekordbox">rekordbox</a><a class="pastilla" data-sec="festa">Mode festa</a><a class="pastilla" data-sec="programada">Baixada programada</a><a class="pastilla" data-sec="ignorades">Ignorades</a><a class="pastilla" data-sec="programa">Programa</a></div>
+    <div class="index-cfg"><a class="pastilla" data-sec="carpetes">Carpetes</a><a class="pastilla" data-sec="soulseek">Soulseek</a><a class="pastilla" data-sec="spotify">Spotify</a><a class="pastilla" data-sec="qualitat">Qualitat</a><a class="pastilla" data-sec="etiquetes">Dades d'Spotify</a><a class="pastilla" data-sec="moure">Biblioteca</a><a class="pastilla" data-sec="cerca">Cerca</a><a class="pastilla" data-sec="rekordbox">rekordbox</a><a class="pastilla" data-sec="festa">Mode festa</a><a class="pastilla" data-sec="programada">Baixada programada</a><a class="pastilla" data-sec="ignorades">Ignorades</a><a class="pastilla" data-sec="programa">Programa</a></div>
 
     <div class="targeta" id="sec-carpetes"><h2>Carpetes</h2>
       <div class="formulari"><span class="etiq">Carpeta de música</span>${ruta("carpetes", "base", "Tria la teva carpeta MUSICA")}
@@ -56,7 +56,7 @@ VISTES.config = async (anar) => {
       <span class="etiq">També SoundCloud</span>${interr("fonts.soundcloud", c.fonts.soundcloud)}
       <span class="ajuda">Si Soulseek no la troba, prova les descàrregues que l'artista ha deixat obertes a SoundCloud (mai l'streaming).</span></div></div>
 
-    <div class="targeta" id="sec-etiquetes"><h2>Etiquetes</h2><div class="formulari">
+    <div class="targeta" id="sec-etiquetes"><h2>Dades d'Spotify i etiquetes</h2><div class="formulari">
       <span class="etiq">Prefix dels remixos</span><input type="text" data-k="etiquetes.prefix_remix" value="${v("etiquetes", "prefix_remix")}" style="width:160px">
       <span class="etiq">Exigència per títol/artista</span><input type="number" step="0.5" data-k="etiquetes.llindar_titol" value="${v("etiquetes", "llindar_titol")}" style="width:110px">
       <span class="etiq">Exigència per any/caràtula</span><input type="number" step="0.5" data-k="etiquetes.llindar_dades" value="${v("etiquetes", "llindar_dades")}" style="width:110px">

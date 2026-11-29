@@ -144,3 +144,34 @@ def test_noves_i_colleccio_la_mateixa_carpeta(tmp_path):
     config.actualitza({"carpetes": {"base": str(tmp_path / "M"), "noves": str(tmp_path / "X"), "coleccio": str(tmp_path / "X")}})
     with pytest.raises(RuntimeError, match="mateixa"):
         organitza.per_moure(Feina("m", "prova"))
+
+
+def test_tauler_grups_i_llistat(tmp_path, mp3_bo):
+    from nucli import biblioteca
+    config.actualitza({"carpetes": {"base": str(tmp_path / "M")}})
+    organitza.crea_estructura()
+    k = config.carpetes()
+    _mp3(os.path.join(k["coleccio"], "a.mp3"), mp3_bo, "A", "Una", "+3", "House", "1998")
+    _mp3(os.path.join(k["coleccio"], "b.mp3"), mp3_bo, "B", "Dues", "", "House", "2005")
+    _mp3(os.path.join(k["noves"], "c.mp3"), mp3_bo, "C", "Tres")
+    t = biblioteca.estadistiques()
+    assert dict(t["col"]["generes"])["House"] == 2 and dict(t["col"]["energies"])["(sense energia)"] == 1
+    assert dict(t["col"]["decades"]) == {"1990s": 1, "2000s": 1} and t["col"]["sense_energia"] == 1
+    assert dict(t["falten"])["energia"] == 1
+    ll = biblioteca.cancons_grup("coleccio", "decada", "1990s")
+    assert [x["titol"] for x in ll] == ["Una"] and ll[0]["energia"] == "+3"
+    assert [x["titol"] for x in biblioteca.cancons_grup("noves", "genere", "(sense genere)")] == ["Tres"]
+
+
+def test_duplicats_entre_carpetes(tmp_path, mp3_bo):
+    from nucli import accions
+    config.actualitza({"carpetes": {"base": str(tmp_path / "M")}})
+    organitza.crea_estructura()
+    k = config.carpetes()
+    _mp3(os.path.join(k["coleccio"], "A - Una.mp3"), mp3_bo, "A", "Una")
+    _mp3(os.path.join(k["noves"], "A - Una.mp3"), mp3_bo, "A", "Una")
+    assert accions.duplicats_proposa(Feina("d", "p"), "coleccio")["grups"] == []
+    r = accions.duplicats_proposa(Feina("d", "p"), ["coleccio", "noves", "remixos"])
+    g = r["grups"][0]["fitxers"]
+    assert len(r["grups"]) == 1 and len(g) == 2
+    assert g[0]["carpeta"] == "2 Música"          # si empaten, es queda la de la col.leccio

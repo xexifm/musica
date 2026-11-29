@@ -58,44 +58,92 @@ async function carregaTauler(forca) {
     actualitzaXips();
   }
   if (S.vista !== "inici") return;
-  const t = S.tauler, comp = await api().ultima_comparacio();
+  pintaTauler(await api().ultima_comparacio());
+}
+
+/* Quadre de comandament: xifres petites (clicables) i grafics on cada barra porta al seu llistat */
+const NOM_CAMP = { energia: "Energia", genere: "Gènere", decada: "Dècada", khz: "Qualitat", bitrate: "Bitrate" };
+function pintaTauler(comp) {
+  const t = S.tauler, n = S.ini.noms, on = S.tOn || "coleccio";
   const f = Object.fromEntries(t.flux.map((x) => [x.clau, x]));
-  const pas = (x, cls = "") => `<div class="pas ${cls}" data-carpeta="${x.clau}" title="Obrir ${h(x.path)}"><b>${num(x.n)}</b><small>${h(x.nom)}</small></div>`;
-  const en = ENERGIES.map((k) => [k, (t.col.energies.find((x) => x[0] === k) || [k, 0])[1]]);
-  const senseEn = (t.col.energies.find((x) => x[0] === "(buida)") || [0, 0])[1];
-  if (senseEn) en.push(["(sense energia)", senseEn]);
   const falten = comp ? comp.llistes.reduce((a, l) => a + (l.falten || 0), 0) : null;
-  const fa = comp ? haFet(comp.quan) : "";
   const dubt = t.col.dubtoses + t.nou.dubtoses, sense = t.col.sense_khz + t.nou.sense_khz;
-  let primerPendent = true;     // nomes el primer pas pendent porta el boto destacat
-  const pasFeina = (n, titol, xifra, desc, boto, vista, ok) => {
-    const prim = !ok && primerPendent;
-    if (!ok) primerPendent = false;
-    return `<div class="targeta pas-feina ${ok ? "ok" : ""}">
-      <div class="num-pas">${ok ? ico("check") : n}</div><div class="cos-pas"><div class="apagat petit">${titol}</div>
-      <div class="xifra">${xifra}</div><div class="suau petit">${desc}</div></div>
-      <button class="btn ${prim ? "prim" : ok ? "fantasma" : ""}" data-anar="${vista}">${boto}</button></div>`;
+  const nomCamp = (c) => ({ titol: "títol", artista: "artista", energia: "energia", genere: "gènere", any: "any", caratula: "caràtula", qualitat: "qualitat" }[c] || c);
+  const quefalta = (t.falten || []).slice(0, 3).map(([c, q]) => `${nomCamp(c)} ${num(q)}`).join(" · ");
+  const rb = S.ini.rekordbox && S.ini.rekordbox.ultim;
+  // el primer pas pendent queda destacat
+  const pendent = [falten > 0, dubt + sense > 0, t.n_pendents + t.n_llestes > 0].indexOf(true);
+  const kpi = ({ pas, etiq, xifra, sub, anar, cls = "", carpeta = "", extra = "" }) =>
+    `<div class="kpi2 ${cls} ${pas && pas - 1 === pendent ? "toca" : ""}" ${anar ? `data-anar="${anar}"` : ""} ${extra}>
+      <div class="kpi2-cap">${pas ? `<span class="kpi2-pas">${pas}</span>` : ""}<span>${etiq}</span><span class="espai"></span>${carpeta ? `<button class="ico petit" title="Obrir la carpeta" data-carpeta="${carpeta}">${ico("carpeta")}</button>` : ""}</div>
+      <b>${xifra}</b><small>${sub || "&nbsp;"}</small></div>`;
+  const base = t.col;
+  const de = on === "noves" ? t.nou : t.col;
+  const barresDe = (camp, llista) => {
+    const max = Math.max(1, ...llista.map((x) => x[1]));
+    return `<div class="barres-c">${llista.map(([g, v]) => {
+      const sel = S.tGrup && S.tGrup.on === on && S.tGrup.camp === camp && S.tGrup.valor === g;
+      return `<a class="bc ${sel ? "on" : ""} ${g.startsWith("(") || (camp === "khz" && /^(<|1[6-8])/.test(g)) ? "fluix" : ""}" data-grup='${q({ camp, valor: g })}' title="Veure-les"><span>${h(g)}</span><i><u style="width:${(100 * v) / max}%"></u></i><em>${num(v)}</em></a>`;
+    }).join("") || `<span class="apagat petit">Res</span>`}</div>`;
   };
+  const graf = (camp, titol, llista, cls = "") => `<div class="targeta graf ${cls}"><h3>${titol}</h3>${barresDe(camp, llista)}</div>`;
   $("#tauler").innerHTML = `
-    <div class="reixa c3 mb">
-      ${pasFeina(1, "DESCARREGAR", falten == null ? "–" : num(falten), falten == null ? "Encara no has mirat què et falta de les llistes." : falten ? `cançons et falten de les llistes (mirat ${fa})` : `No et falta res de les llistes (mirat ${fa}).`, falten ? `${ico("baixa")}Veure i baixar` : `${ico("llistes")}Mirar ara`, "llistes", falten === 0)}
-      ${pasFeina(2, "COMPROVAR", num(dubt), dubt ? `amb la qualitat dubtosa${sense ? ` · ${num(sense)} encara sense mirar` : ""}` : sense ? `cap de dubtosa, però n'hi ha ${num(sense)} sense mirar` : "Tot sona com ha de sonar.", `${ico("qualitat")}Comprovar`, "qualitat", !dubt && !sense)}
-      ${pasFeina(3, "ORDENAR", num(t.n_llestes + t.n_pendents), t.n_llestes + t.n_pendents ? `noves a ${h(S.ini.noms.noves)}: <b>${num(t.n_llestes)}</b> llestes per moure, ${num(t.n_pendents)} per completar` : "No hi ha res pendent d'ordenar.", `${ico("biblioteca")}Biblioteca`, "moure", !(t.n_llestes + t.n_pendents))}
+    <div class="kpis2">
+      ${kpi({ pas: 1, etiq: "Et falten", xifra: falten == null ? "–" : num(falten), sub: comp ? `de les llistes · mirat ${haFet(comp.quan)}` : "encara no ho has mirat", anar: "llistes" })}
+      ${kpi({ pas: 2, etiq: "Qualitat dubtosa", xifra: num(dubt), sub: sense ? `${num(sense)} encara sense mirar` : "totes mirades", anar: "qualitat" })}
+      ${kpi({ pas: 3, etiq: "Per completar", xifra: num(t.n_pendents), sub: quefalta ? `falta ${quefalta}` : `a ${h(n.noves)}`, extra: `data-bib="completar"` })}
+      ${kpi({ etiq: "Llestes per moure", xifra: num(t.n_llestes), sub: `de ${h(n.noves)} a ${h(n.coleccio)}`, cls: t.n_llestes ? "ok" : "", extra: `data-bib="llestes"` })}
+      ${kpi({ etiq: h(n.coleccio), xifra: num(base.total), sub: [base.sense_energia && `${num(base.sense_energia)} sense energia`, base.sense_genere && `${num(base.sense_genere)} sense gènere`].filter(Boolean).join(" · ") || "totes amb energia i gènere", carpeta: "coleccio", extra: `data-bib="coleccio"` })}
+      ${kpi({ etiq: h(n.noves), xifra: num(f.noves ? f.noves.n : 0), sub: t.ultima_baixada ? `l'última baixada ${haFet(t.ultima_baixada)}` : "buida", carpeta: "noves", extra: `data-bib="noves"` })}
+      ${kpi({ etiq: h(n.remixos), xifra: num(f.remixos ? f.remixos.n : 0), sub: "dins de " + h(n.noves), carpeta: "remixos", anar: "remixos" })}
+      ${kpi({ etiq: "rekordbox.xml", xifra: rb ? num(rb.n) : "–", sub: rb ? `actualitzat ${haFet(rb.quan)}` : "encara no s'ha escrit", extra: `data-cfg="rekordbox"` })}
     </div>
-    <div class="targeta mb"><div class="fila mb"><h2 style="margin:0">Les carpetes</h2><span class="espai"></span><span class="apagat petit">Clica una carpeta per obrir-la</span><button class="ico cfg" title="Configuració de les carpetes" data-cfg="carpetes">${ico("config")}</button></div>
-      <div class="flux">
-        <div class="grup-pas">${pas(f.noves)}${pas(f.remixos)}</div><div class="fl">${ico("fletxa")}</div>
-        <div class="grup-pas">${pas(f.coleccio, "col")}</div>
-      </div></div>
-    <div class="reixa c3 mb">
-      <div class="targeta"><h2>Energia</h2>${barres(en, Math.max(1, ...en.map((x) => x[1])))}</div>
-      <div class="targeta"><h2>Gèneres</h2>${barres(t.col.generes.slice(0, 9), Math.max(1, ...t.col.generes.map((g) => g[1])))}</div>
-      <div class="targeta"><h2>Dècades</h2>${barres(t.col.decades.slice(0, 9), Math.max(1, ...t.col.decades.map((x) => x[1])))}</div>
+    <div class="fila mb mt"><h2 style="margin:0">Com és</h2><div class="segment">${[["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`], ["noves", `${h(n.noves)} (${num(t.nou.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>
+      <span class="espai"></span><span class="apagat petit">Clica una barra per veure'n les cançons</span></div>
+    <div class="grafics">
+      ${graf("energia", "Energia", de.energies)}
+      ${graf("genere", "Gèneres", de.generes, "llarg")}
+      ${graf("decada", "Dècades", de.decades)}
+      <div class="targeta graf"><h3>Qualitat (fins on arriba el so)</h3>${barresDe("khz", de.khz || [])}<h3>Bitrate (kbps)</h3>${barresDe("bitrate", de.bitrates || [])}</div>
     </div>
-    <div class="targeta"><h2>Últimes baixades</h2>
-      ${t.ultimes.length ? `<table class="taula"><tbody>${t.ultimes.map((p) => `<tr><td><div class="canco"><div class="txt"><div class="t">${h(p.titol || p.nom)}</div><div class="a">${h(p.artista)}</div></div></div></td><td class="num apagat">${haFet(p.quan)}</td><td class="num">${p.br ? p.br + " kbps" : ""}</td><td>${khzBarra(p.khz, t.khz_minim)}</td><td class="acc">${botonsFitxer(p.path, { track: { artista: p.artista, titol: p.titol } })}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Encara no hi ha res a ${h(S.ini.noms.noves)}. Comença per <a href="#" data-anar="llistes">Llistes</a>.</p>`}
-    </div>`;
-  $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); mostra(b.dataset.anar); }));
+    <div id="tauler-llista" class="mt"></div>`;
+  $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = (ev) => { if (ev.target.closest("[data-carpeta]")) return; ev.preventDefault(); mostra(b.dataset.anar); }));
+  $$("[data-bib]", $("#tauler")).forEach((b) => (b.onclick = (ev) => {
+    if (ev.target.closest("[data-carpeta]")) return;
+    const v = b.dataset.bib;
+    S.moureLloc = v === "coleccio" ? "coleccio" : "noves";
+    S.moureFiltre = v === "completar" ? "completar" : v === "llestes" ? "llestes" : "totes";
+    S.moureText = ""; mostra("moure");
+  }));
+  $$("[data-ton]", $("#tauler")).forEach((b) => (b.onclick = () => { S.tOn = b.dataset.ton; S.tGrup = null; pintaTauler(comp); }));
+  $$("[data-grup]", $("#tauler")).forEach((a) => (a.onclick = () => { const g = JSON.parse(a.dataset.grup); obreGrup({ on, ...g }, comp); }));
+  if (S.tGrup && S.tGrup.on === on && S.tLlista) pintaGrup();
+}
+async function obreGrup(g, comp) {
+  if (S.tGrup && S.tGrup.on === g.on && S.tGrup.camp === g.camp && S.tGrup.valor === g.valor) { S.tGrup = null; S.tLlista = null; return pintaTauler(comp); }
+  S.tGrup = g; S.tLlista = null; S.tMax = 300;
+  pintaTauler(comp);
+  $("#tauler-llista").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Buscant-les...</div>`;
+  $("#tauler-llista").scrollIntoView({ behavior: "smooth", block: "start" });
+  const ll = await api().cancons_grup(g.on, g.camp, g.valor);
+  if (S.tGrup !== g) return;
+  S.tLlista = ll || [];
+  pintaGrup();
+}
+function pintaGrup() {
+  const g = S.tGrup, ll = S.tLlista, c = $("#tauler-llista");
+  if (!c || !g || !ll) return;
+  const vis = ll.slice(0, S.tMax || 300);
+  c.innerHTML = `<div class="targeta"><div class="fila mb"><h2 style="margin:0">${NOM_CAMP[g.camp]}: ${h(g.valor)} <span class="suau">(${num(ll.length)})</span></h2><span class="espai"></span>
+      <span class="apagat petit">a ${h(S.ini.noms[g.on] || g.on)}</span><button class="ico" title="Tancar" id="tg-tanca">${ico("x")}</button></div>
+    ${ll.length ? `<table class="taula"><thead><tr><th>Cançó</th><th>Energia</th><th>Gènere</th><th class="num">Any</th><th>Qualitat</th><th></th></tr></thead><tbody>${vis.map((x) => `<tr>
+      <td><div class="canco"><div class="txt"><div class="t">${h(x.titol || x.nom)}</div><div class="a">${h(x.artista)}</div></div></div></td>
+      <td>${x.energia ? `<span class="etiqueta lila">${h(x.energia)}</span>` : ""}</td><td class="suau">${h(x.genere)}</td><td class="num apagat">${h(x.any)}</td>
+      <td>${khzBarra(x.khz, S.ini.config.qualitat.khz_minim)}</td>
+      <td class="acc">${botonsFitxer(x.path, { track: { artista: x.artista, titol: x.titol } })}</td></tr>`).join("")}</tbody></table>
+      ${ll.length > vis.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(vis.length)} de ${num(ll.length)}.</span><button class="btn petit" id="tg-mes">Mostra'n més</button></div>` : ""}` : `<p class="suau">Cap cançó.</p>`}</div>`;
+  $("#tg-tanca").onclick = () => { S.tGrup = null; S.tLlista = null; c.innerHTML = ""; $$(".bc.on").forEach((x) => x.classList.remove("on")); };
+  if ($("#tg-mes")) $("#tg-mes").onclick = () => { S.tMax = (S.tMax || 300) + 500; pintaGrup(); };
 }
 function haFet(seg) {
   const d = Date.now() / 1000 - seg;

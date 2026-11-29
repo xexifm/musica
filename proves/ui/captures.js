@@ -59,6 +59,13 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.screenshot({ path: path.join(SORTIDA, "festa-marxa.png") });
   await pg.evaluate(() => { window.__FESTA = "feta"; mostra("inici"); });
   await espera(500);
+  // Inici: clicar una barra ensenya les seves cancons
+  await pg.evaluate(() => mostra("inici"));
+  await espera(900);
+  await pg.click(".bc >> nth=3");
+  await espera(800);
+  await pg.evaluate(() => { vista().scrollTop = 0; });
+  await pg.screenshot({ path: path.join(SORTIDA, "inici-grup.png"), fullPage: false });
   // la llista de posada a punt (primer cop)
   await pg.evaluate(() => { S.ini.falta = ["sockseek", "soulseek"]; S.ini.config.spotify.refresh_token_posat = false; mostra("inici"); });
   await espera(1200);

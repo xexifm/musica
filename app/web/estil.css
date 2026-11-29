@@ -516,3 +516,32 @@ body.amb-sp #nav a { padding-top: 4px; padding-bottom: 4px; }
 body.amb-sp #nav .sep { padding: 6px 12px 2px; }
 body.amb-sp .marca { padding-bottom: 4px; }
 body.amb-sp .marca .vinil { width: 34px; height: 34px; }
+
+/* Inici: quadre de comandament */
+.kpis2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1100px) { .kpis2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi2 { background: var(--sup); border: 1px solid var(--vora); border-radius: 14px; padding: 10px 14px 11px; cursor: pointer; display: grid; gap: 2px; min-width: 0; transition: border-color .15s, background .15s; }
+.kpi2:hover { border-color: var(--vora2); background: var(--sup2); }
+.kpi2-cap { display: flex; align-items: center; gap: 7px; color: var(--suau); font-size: 12.5px; min-height: 22px; }
+.kpi2-pas { width: 18px; height: 18px; border-radius: 50%; background: rgba(255, 255, 255, .08); color: var(--suau); font-size: 11px; font-weight: 700; display: grid; place-items: center; flex: none; }
+.kpi2 b { font-size: 24px; font-weight: 700; letter-spacing: -.3px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.kpi2 small { color: var(--apagat); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpi2.toca { border-color: rgba(255, 79, 216, .55); background: linear-gradient(135deg, rgba(255, 79, 216, .10), rgba(94, 231, 255, .05)); }
+.kpi2.toca .kpi2-pas { background: var(--grad); color: #140d1f; }
+.kpi2.ok b { color: var(--ok); }
+.grafics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 1250px) { .grafics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.grafics > .targeta { margin: 0; }
+.graf h3 + .barres-c + h3 { margin-top: 12px; }
+.graf { padding: 12px 14px; }
+.graf h3 { margin: 0 0 8px; font-size: 14px; }
+.barres-c { display: grid; gap: 2px; max-height: 250px; overflow-y: auto; }
+.graf.llarg .barres-c { max-height: 250px; }
+.bc { display: grid; grid-template-columns: minmax(70px, 120px) 1fr 44px; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 6px; border-radius: 7px; cursor: pointer; color: var(--suau); }
+.bc:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
+.bc.on { background: rgba(155, 123, 255, .22); color: var(--text); }
+.bc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc i { height: 7px; background: rgba(255, 255, 255, .07); border-radius: 99px; overflow: hidden; }
+.bc u { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
+.bc.fluix u { background: linear-gradient(90deg, #fb7185, #fbbf24); }
+.bc em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }

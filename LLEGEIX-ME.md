@@ -128,9 +128,11 @@ mires l'espectre i, si una és millor, *Substituir la meva*: la nova ocupa el se
 lloc amb el mateix nom i la teva va a la paperera de Windows.
 
 ### Inici
-Les carpetes (quantes cançons hi ha a cada pas; clica per obrir-les), què hi ha
-per moure i per completar, la qualitat dubtosa, les llistes completes, i
-gràfics d'**energia**, **gèneres** i **dècades** de la col·lecció.
+Un quadre de comandament: les xifres del que toca fer (el que et falta de les
+llistes, la qualitat dubtosa, el que hi ha per completar i per moure), les
+carpetes i el rekordbox.xml (clica-les per anar-hi), i els gràfics d'**energia**,
+**gèneres**, **dècades**, **qualitat** i **bitrate** de `2 Música` o de `1 Noves`.
+Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
 ### 1 · Descarregar
 - **Llistes**: totes les teves llistes d'Spotify i «Cançons que m'agraden».
@@ -164,11 +166,14 @@ freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
-- **Etiquetes**: et proposa any, caràtula (les dues de costat), títol/artista i
+- **Dades d'Spotify** (abans *Etiquetes*): busca cada cançó a Spotify (o iTunes
+  i MusicBrainz) i et proposa any, caràtula (les dues de costat), títol/artista i
   treure brossa; tu tries quins canvis s'apliquen. El que desmarques (o
   descartes amb la ✕) **no te'l torna a proposar**. Es pot desfer.
 - **Duplicats**: agrupa les còpies de la mateixa cançó i proposa quedar-se la
-  de més qualitat. Les altres van a la paperera de Windows.
+  de més qualitat (si empaten, la de `2 Música`). Pots triar **diverses carpetes**
+  alhora (p. ex. `2 Música` i `1 Noves`, per trobar una cançó nova que ja tenies)
+  i també altres carpetes de l'ordinador. Les altres van a la paperera de Windows.
 
 ### Reports i Configuració
 Cada feina deixa un report. A Configuració: carpetes, Soulseek, Spotify (amb
@@ -219,7 +224,7 @@ rekordbox.
    dret › **Importar**. S'analitzen soles i surten a la llista intel·ligent.
    El rekordbox no rellegeix el XML sol: fes-ho quan vegis que n'han arribat.
 4. **Després**: *Aturar la festa*. Les cançons queden a la carpeta de la festa:
-   les pots repassar (Qualitat, Etiquetes) i quedar-te-les, o esborrar la carpeta.
+   les pots repassar (Qualitat, Dades d'Spotify) i quedar-te-les, o esborrar la carpeta.
 
 Mentre la festa està en marxa, la resta de baixades esperen (Soulseek només
 deixa una connexió per usuari) i el programa ha d'estar obert. Si el tanques i

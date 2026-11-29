@@ -49,7 +49,7 @@ async function pintaFesta(primer) {
         <li><div><b>Abans:</b> a Spotify, fes una llista i activa «Convida col·laboradors». Passa l'enllaç (o el codi QR) a la gent. Necessiten compte d'Spotify.</div></li>
         <li><div><b>A rekordbox (un sol cop):</b> crea una <b>llista intel·ligent</b> amb la regla <i>Gènere és «${h(cfg.genere || "Automatic")}»</i> i activa l'anàlisi automàtica en importar.</div></li>
         <li><div><b>Durant la festa:</b> les peticions es baixen soles (d'1 a 5 minuts cadascuna; alguna no sortirà). Quan n'hi ha de noves, al rekordbox: <b>rekordbox xml › Musica › Festes › Festa ${avui}</b> › clic dret › <b>Importar</b>. S'analitzen soles i surten a la llista intel·ligent.</div></li>
-        <li><div><b>Després:</b> les de la festa són a la seva carpeta. Les pots repassar (Qualitat, Etiquetes) i quedar-te-les, o esborrar la carpeta.</div></li></ol></div>
+        <li><div><b>Després:</b> les de la festa són a la seva carpeta. Les pots repassar (Qualitat, Dades d'Spotify) i quedar-te-les, o esborrar la carpeta.</div></li></ol></div>
     </div>
     ${e && e.peticions.length ? `<div class="targeta mt"><div class="fila mb"><h2 style="margin:0">Última festa: ${h(e.data)} · ${h(e.nom || "")}</h2><span class="espai"></span><button class="btn" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Obrir la carpeta</button></div>${taulaPeticions(e)}</div>` : ""}`;
   const comenca = async (nova) => {

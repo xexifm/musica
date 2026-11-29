@@ -9,7 +9,7 @@ from collections import defaultdict
 from . import biblioteca, config, sistema
 from .feines import escriu_report
 from .text import atoks, kt, sa
-from .comu import _arrel, _bitrate, _espectre, qualitat_tupla
+from .comu import _arrel, _bitrate, _carpetes, _espectre, qualitat_tupla
 
 
 # ---------------------------------------------------------------------------
@@ -32,12 +32,41 @@ def clau_duplicat(path):
 
 
 def duplicats_proposa(f, quina):
+    """'quina': una carpeta o una llista (p. ex. 2 Musica + 1 Noves, per trobar una
+       canco nova que ja tenies a la col.leccio)."""
     cfg = config.carrega()
-    arrel = _arrel(cfg, quina)
+    k = _carpetes(cfg)
+    arrels = []
+    for q in (quina if isinstance(quina, (list, tuple)) else [quina]):
+        a = _arrel(cfg, q)
+        if a and a not in arrels:
+            arrels.append(a)
+    if not arrels:
+        raise RuntimeError("Tria alguna carpeta.")
+    arrel = arrels[0]
     esp = _espectre()
-    fitxers = biblioteca.fitxers_audio(arrel, nomes_mp3=True)
-    biblioteca.escaneja([arrel], f)
-    f.say("== Buscant duplicats a %s (%d fitxers) ==" % (arrel, len(fitxers)))
+    fitxers, vistos = [], set()
+    for a in arrels:                         # Remixos es dins de 1 Noves: cada fitxer un cop
+        for p in biblioteca.fitxers_audio(a, nomes_mp3=True):
+            n = os.path.normcase(os.path.abspath(p))
+            if n not in vistos:
+                vistos.add(n)
+                fitxers.append(p)
+    biblioteca.escaneja(arrels, f)
+    f.say("== Buscant duplicats a %s (%d fitxers) ==" % (", ".join(arrels), len(fitxers)))
+    col = os.path.normcase(k["coleccio"] or "\0")
+    base = k["base"] or os.path.dirname(k["coleccio"] or arrel)
+
+    def on(p):
+        try:
+            r = os.path.relpath(os.path.dirname(p), base)
+            return os.path.dirname(p) if r.startswith("..") else r
+        except ValueError:
+            return os.path.dirname(p)
+
+    def ordre(p):
+        # la de mes qualitat; si empaten, la que ja es a la col.leccio (el rekordbox la coneix)
+        return (qualitat_tupla(p, esp), os.path.normcase(p).startswith(col))
     if esp is None:
         f.say("   [!] Sense ffmpeg/numpy no puc mirar l'espectre: trio per bitrate i mida.")
     grups = defaultdict(list)
@@ -45,20 +74,20 @@ def duplicats_proposa(f, quina):
         grups[clau_duplicat(p)].append(p)
     multi = [g for g in grups.values() if len(g) > 1]
     out = []
-    f.parcial = {"arrel": arrel, "grups": out}
+    f.parcial = {"arrel": arrel, "arrels": arrels, "grups": out}
     try:
         for i, g in enumerate(multi, 1):
             f.comprova()
             f.progres(i - 1, len(multi), os.path.basename(g[0]))
-            g.sort(key=lambda p: qualitat_tupla(p, esp), reverse=True)
+            g.sort(key=ordre, reverse=True)
             out.append({"fitxers": [{"path": p, "nom": os.path.basename(p),
-                                     "carpeta": os.path.relpath(os.path.dirname(p), arrel),
+                                     "carpeta": on(p),
                                      "khz": biblioteca.khz_de(p), "br": _bitrate(p),
                                      "mb": round(os.path.getsize(p) / 1048576, 1)} for p in g]})
     finally:
         biblioteca.desa_cau()
     f.say("   Grups amb duplicats: %d" % len(out))
-    return {"arrel": arrel, "grups": out}
+    return {"arrel": arrel, "arrels": arrels, "grups": out}
 
 
 def duplicats_aplica(f, quina, decisions):

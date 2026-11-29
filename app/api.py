@@ -26,7 +26,7 @@ FEINES = {
     "qualitat_fitxers": ("Comprovant la qualitat", accions.qualitat_fitxers, True),
     "millors": ("Buscant alternatives", accions.millors, True),
     "substitueix": ("Substituint", accions.substitueix, False),
-    "etiquetar": ("Preparant canvis d'etiquetes", accions.etiquetar_proposa, False),   # es pot aplicar mentre busca
+    "etiquetar": ("Buscant dades a Spotify", accions.etiquetar_proposa, False),   # es pot aplicar mentre busca
     "duplicats": ("Buscant duplicats", accions.duplicats_proposa, True),
     "duplicats_aplica": ("Netejant duplicats", accions.duplicats_aplica, True),
     "cerca_spotify": ("Buscant a Spotify", accions.cerca_spotify, False),
@@ -299,6 +299,10 @@ class Api:
         return e
 
     # ------------------------------------------------------------ alternatives i etiquetes
+    def cancons_grup(self, on, camp, valor):
+        """Inici: el llistat d'una barra dels grafics (un genere, una energia...)."""
+        return biblioteca.cancons_grup(on, camp, valor)[:2000]
+
     def descarta_alternatives(self, paths):
         return accions.descarta(paths or [])
 
