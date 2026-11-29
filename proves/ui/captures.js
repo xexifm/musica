@@ -62,7 +62,7 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   // Inici: clicar una barra ensenya les seves cancons
   await pg.evaluate(() => mostra("inici"));
   await espera(900);
-  await pg.click(".bc >> nth=3");
+  await pg.click("#tauler [data-grup] >> nth=3");
   await espera(800);
   await pg.evaluate(() => { vista().scrollTop = 0; });
   await pg.screenshot({ path: path.join(SORTIDA, "inici-grup.png"), fullPage: false });
@@ -124,6 +124,15 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => mostra("config", "rekordbox"));
   await espera(1200);
   await pg.screenshot({ path: path.join(SORTIDA, "config-rekordbox.png") });
+  // la mida real a Windows: 1320x860 a l'escalat del 125% son 1056x688 px CSS; i el minim (1000x660 a 125%)
+  for (const [w, hh, sufix, vistes] of [[1056, 688, "-125", ["inici", "llistes", "moure", "qualitat", "activitat"]], [800, 528, "-minim", ["inici", "moure"]]]) {
+    await pg.setViewportSize({ width: w, height: hh });
+    for (const v of vistes) {
+      await pg.evaluate((v) => mostra(v), v);
+      await espera(900);
+      await pg.screenshot({ path: path.join(SORTIDA, v + sufix + ".png") });
+    }
+  }
   await b.close();
   srv.close();
   if (errors.length) { console.log("ERRORS JS:\n" + errors.join("\n")); process.exit(1); }

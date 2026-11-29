@@ -3,10 +3,18 @@
 "use strict";
 
 /* ------------------------------------------------------------------ xips i novetats */
+/* El menu diu que toca fer: el compte de cada pas al costat de la seva pantalla, i el primer
+   pas pendent (el mateix que destaca Inici) amb el degradat. */
 function actualitzaXips() {
   $("#xip-config").hidden = !(S.ini.falta && S.ini.falta.length);
-  const n = S.moure ? S.moure.files.filter((f) => f.lloc !== "coleccio" && !f.falta.length).length : S.tauler ? S.tauler.n_llestes : 0;
-  $("#xip-moure").hidden = !n; $("#xip-moure").textContent = n;
+  const P = pendentsCami();
+  const posa = (id, n, toca) => { const x = $(id); x.hidden = !n; x.textContent = num(n); x.classList.toggle("toca", !!toca); };
+  const nMoure = S.moure ? S.moure.files.filter((f) => f.lloc !== "coleccio" && !f.falta.length).length : S.tauler ? S.tauler.n_llestes : 0;
+  posa("#xip-llistes", P.falten || 0, P.toca === 0);
+  posa("#xip-qualitat", P.dubt, P.toca === 1);
+  posa("#xip-moure", nMoure, P.toca === 2);
+  $("#xip-llistes").title = "Cançons que et falten de les llistes"; $("#xip-qualitat").title = "Cançons de qualitat dubtosa"; $("#xip-moure").title = "Llestes per moure a la col·lecció";
+  [1, 2, 3].forEach((i) => $("#sep-" + i).classList.toggle("toca", P.toca === i - 1));
 }
 async function bucleNovetats() {
   for (;;) {

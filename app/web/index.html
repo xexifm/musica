@@ -47,6 +47,10 @@
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-cor" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
   <symbol id="i-amaga" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-3.2 3.7M6.2 7.6A15 15 0 0 0 3 12s4 6 9 6a8.6 8.6 0 0 0 3.7-.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-rellotge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5M12 7.8v.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19zM12 10v4.5M12 17.5v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-desa" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-refresca" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -58,14 +62,14 @@
     </div>
     <nav id="nav">
       <a data-v="inici"><svg><use href="#i-inici"/></svg>Inici</a>
-      <div class="sep">1 · Descarregar</div>
-      <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
+      <div class="sep" id="sep-1"><span class="pas-n">1</span>Descarregar</div>
+      <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes<b class="xip" id="xip-llistes" hidden>0</b></a>
       <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca</a>
       <a data-v="remixos"><svg><use href="#i-remix"/></svg>Remixos</a>
-      <a data-v="festa"><svg><use href="#i-festa"/></svg>Mode festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
-      <div class="sep">2 · Comprovar</div>
-      <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat</a>
-      <div class="sep">3 · Ordenar</div>
+      <a data-v="festa"><svg><use href="#i-festa"/></svg>Mode festa<b class="xip viu" id="xip-festa" hidden>en marxa</b></a>
+      <div class="sep" id="sep-2"><span class="pas-n">2</span>Comprovar</div>
+      <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat<b class="xip" id="xip-qualitat" hidden>0</b></a>
+      <div class="sep" id="sep-3"><span class="pas-n">3</span>Ordenar</div>
       <a data-v="moure"><svg><use href="#i-biblioteca"/></svg>Biblioteca<b class="xip" id="xip-moure" hidden>0</b></a>
       <a data-v="etiquetes"><svg><use href="#i-etiqueta"/></svg>Dades d'Spotify</a>
       <a data-v="duplicats"><svg><use href="#i-duplicats"/></svg>Duplicats</a>
@@ -79,12 +83,12 @@
       <div id="sp-cos"></div>
       <div class="fila sp-peu"><button class="btn prim petit" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium). Aquí només en sona un tros de 30 s." id="sp-sona" onclick="sonaSencera()"><svg><use href="#i-play"/></svg>Sencera</button><button class="btn petit" id="sp-obre" title="Obrir-la a l'app d'Spotify">Obrir</button></div>
     </div>
-    <a class="activitat-nav" data-v="activitat" id="act">
-      <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span></div>
+    <div class="act-w" data-v="activitat" id="act" role="link" tabindex="0" title="Veure l'activitat">
+      <div class="act-w-cap"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="espai"></span><span class="eq"><i></i><i></i><i></i><i></i></span><span id="act-estat"></span></div>
       <div class="act-det" id="act-det">Res en marxa</div>
-      <div class="act-fila"><div class="barra" id="act-barra-p" hidden><i id="act-barra"></i></div><button class="btn perill petit" id="act-atura" title="Aturar la feina en marxa (es conserva el que ja s'ha fet)" hidden><svg><use href="#i-atura"/></svg>Aturar</button></div>
-      <div class="act-cua" id="act-cua" hidden><span id="act-cua-n"></span><button class="ico petit" id="act-buida" title="Cancel·lar les que esperen a la cua"><svg><use href="#i-x"/></svg></button></div>
-    </a>
+      <div class="act-fila" id="act-fila" hidden><div class="barra" id="act-barra-p"><i id="act-barra"></i></div><span class="num" id="act-n"></span><button class="ico petit perill" id="act-atura" title="Aturar la feina en marxa (es conserva el que ja s'ha fet)" hidden><svg><use href="#i-atura"/></svg></button></div>
+      <div class="act-cua" id="act-cua" hidden><svg><use href="#i-rellotge"/></svg><span id="act-cua-n"></span><button class="ico petit" id="act-buida" title="Cancel·lar les que esperen a la cua"><svg><use href="#i-x"/></svg></button></div>
+    </div>
     <div class="peu" id="versio"></div>
   </aside>
 
@@ -98,7 +102,7 @@
     <button class="rp-play" id="rp-play" title="Reproduir / pausa (espai)"><svg><use href="#i-play"/></svg></button>
     <button class="ico" id="rp-seg" title="Següent"><svg><use href="#i-seguent"/></svg></button>
     <span class="rp-t" id="rp-ara">0:00</span>
-    <input type="range" id="rp-pos" min="0" max="1000" value="0">
+    <div class="ona" id="rp-ona"><div class="ona-barres"></div><div class="ona-barres fet"></div><input type="range" id="rp-pos" min="0" max="1000" value="0" aria-label="Posició"></div>
     <span class="rp-t" id="rp-dur">0:00</span>
   </div>
   <div class="rp-dre">

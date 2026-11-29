@@ -3,14 +3,15 @@
    durant la sessio; el programa les baixa soles i les posa al rekordbox.xml. */
 "use strict";
 
+// estat de cada peticio -> el xip d'estat de sempre (estatXip a base.js)
 const ESTAT_PETICIO = {
-  pendent: ["avis", "a la cua"], baixant: ["lila", "baixant..."], llesta: ["ok", "llesta"],
-  ja_la_tens: ["ok", "ja la tenies"], no_trobada: ["err", "no surt"],
+  pendent: ["en_cua", "a la cua"], baixant: ["corrent", "baixant…"], llesta: ["fet", "llesta"],
+  ja_la_tens: ["fet", "ja la tenies"], no_trobada: ["error", "no surt"],
 };
 
 VISTES.festa = async () => {
   vista().innerHTML = capEina("Mode festa", "Una llista d'Spotify compartida on la gent hi afegeix cançons durant la sessió. El programa les baixa soles (sense mirar la qualitat ni demanar res) i les deixa al rekordbox.xml amb el gènere «" + h(S.ini.config.festa.genere || "Automatic") + "».", "festa") +
-    `<div id="fs-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Un moment...</div></div>`;
+    `<div id="fs-cont"><div class="buit-gran"><div class="vinil gira"><span></span></div>Un moment...</div></div>`;
   S.festaVistes = S.festaVistes || new Set();
   await pintaFesta(true);
   clearInterval(S._festa);
@@ -68,7 +69,7 @@ async function pintaFesta(primer) {
 function taulaPeticions(e) {
   return `<table class="taula fixa"><colgroup><col><col style="width:130px"><col style="width:110px"><col style="width:150px"></colgroup><tbody>${e.peticions.map((p) => {
     const [cls, txt] = ESTAT_PETICIO[p.estat] || ["", p.estat];
-    return `<tr><td>${canco(p)}</td><td><span class="etiqueta ${cls}">${txt}</span>${p.estat === "no_trobada" ? `<div class="apagat petit">${p.intents} intents</div>` : ""}</td>
+    return `<tr><td>${canco(p)}</td><td>${estatXip(cls, txt)}${p.estat === "no_trobada" ? `<div class="apagat petit">${p.intents} intents</div>` : ""}</td>
       <td class="num apagat">${haFet(p.llesta || p.quan)}</td><td class="acc">${p.path ? botonsFitxer(p.path, { track: p }) : botoSpotify(p)}</td></tr>`;
   }).join("")}</tbody></table>`;
 }

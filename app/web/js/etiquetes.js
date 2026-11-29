@@ -7,9 +7,9 @@ VISTES.etiquetes = async () => {
   const bk = S.ini.backup;
   vista().innerHTML = capEina("Dades d'Spotify", "Busco cada cançó a Spotify (i, si no hi és, a iTunes i MusicBrainz) i et proposo l'<b>any</b>, la <b>caràtula</b> i el <b>títol i artista</b> bons, i treure la brossa de les etiquetes. Tu tries què s'aplica. L'energia i el gènere els poses tu a <b>Biblioteca</b>: aquí no es toquen mai (ni el BPM ni la tonalitat).", "etiquetes",
     bk ? `<button class="btn" id="e-desfes" title="Còpia del ${h(bk.quan)}">Desfer l'últim (${bk.n} fitxers)</button>` : "") + `
-    <div class="targeta mb"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("etiquetes", ["noves"])}</div>
-      <div class="fila"><span class="suau">Què miro:</span><div class="pastilles" id="e-camps">${[["titol", "Títol i artista"], ["any", "Any"], ["caratula", "Caràtula"], ["brossa", "Treure brossa"]].map(([v, t]) => `<span class="pastilla ${(S.etiqCamps || ["any", "caratula", "brossa"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
-      <span class="espai"></span><button class="btn prim" id="e-proposa">${ico("etiqueta")}Proposar canvis</button></div></div>
+    <div class="barra-eines"><span class="etiq-cap">Carpetes</span>${triaCarpetes("etiquetes", ["noves"])}</div>
+      <div class="barra-eines"><span class="etiq-cap">Què miro</span><div class="pastilles" id="e-camps">${[["titol", "Títol i artista"], ["any", "Any"], ["caratula", "Caràtula"], ["brossa", "Treure brossa"]].map(([v, t]) => `<span class="pastilla ${(S.etiqCamps || ["any", "caratula", "brossa"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
+      <span class="espai"></span><button class="btn prim" id="e-proposa">${ico("etiqueta")}Proposar canvis</button></div>
     <div id="e-res"></div>`;
   lligaTriaCarpetes("etiquetes");
   $$("#e-camps .pastilla").forEach((p) => (p.onclick = () => p.classList.toggle("on")));

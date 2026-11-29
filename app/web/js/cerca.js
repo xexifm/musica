@@ -53,7 +53,7 @@ function pintaEtiquetarCom() {
 async function cercaSpotify() {
   S.cercaText = $("#c-text").value;
   if (!S.cercaText.trim()) return;
-  $("#c-res").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Buscant a Spotify...</div>`;
+  $("#c-res").innerHTML = `<div class="buit-gran"><div class="vinil gira"><span></span></div>Buscant a Spotify...</div>`;
   S.cerca = null; S.cercaTriades = {};
   const posa = (linies) => {
     const abans = S.cerca ? S.cerca.length : 0;
@@ -99,7 +99,7 @@ async function cercaSoulseek() {
   const qq = $("#s-q").value.trim();
   if (!qq) return;
   S.soulseekQ = qq;
-  $("#s-res").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Buscant «${h(qq)}» a Soulseek...</div>`;
+  $("#s-res").innerHTML = `<div class="buit-gran"><div class="vinil gira"><span></span></div>Buscant «${h(qq)}» a Soulseek...</div>`;
   const e = await feina("cerca_soulseek", { query: qq, tots_formats: $("#s-tots").checked, _titol: "Buscant a Soulseek" });
   if (!teResultat(e)) { $("#s-res").innerHTML = ""; return; }
   S.soulseek = e.resultat;

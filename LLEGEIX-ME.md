@@ -132,15 +132,17 @@ mires l'espectre i, si una és millor, *Substituir la meva*: la nova ocupa el se
 lloc amb el mateix nom i la teva va a la paperera de Windows.
 
 ### Inici
-Un quadre de comandament: les xifres del que toca fer (el que et falta de les
-llistes, la qualitat dubtosa, el que hi ha per completar i per moure), les
-carpetes i el rekordbox.xml (clica-les per anar-hi), i els gràfics d'**energia**,
+Un quadre de comandament. A dalt, el camí en tres targetes (Descarregar,
+Comprovar, Ordenar) amb el que queda de cadascun; la del primer pas pendent diu
+**Ara toca** i té el botó per anar-hi (el menú també ho marca, amb el compte al
+costat de cada pantalla). A sota, les carpetes i el rekordbox.xml (clica-les per
+anar-hi), i els gràfics d'**energia**,
 **gèneres**, **dècades**, **qualitat** i **bitrate** de `2 Música` o de `1 Noves`.
 Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
 ### 1 · Descarregar
-- **Llistes**: totes les teves llistes d'Spotify i «Cançons que m'agraden».
-  Marques les que vols; l'**estrella** les fa preferides i pots veure-les totes
+- **Llistes**: a l'esquerra, totes les teves llistes d'Spotify i «Cançons que
+  m'agraden», amb com de completes estan; a la dreta, el que et falta. Marques les que vols; l'**estrella** les fa preferides i pots veure-les totes
   o només les preferides. *Mirar què em falta* et diu, per llista, què tens i
   què no. Pots desmarcar cançons, **ignorar-les** (no te les tornarà a
   proposar) i veure també **les que ja tens** per escoltar-les i comprovar que
@@ -166,7 +168,8 @@ freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
 ### 3 · Ordenar
 - **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de
   `2 Música`, en una taula on pots **editar** títol, artista, energia (+0 a +4,
-  camp Àlbum), gènere i any, una a una o a totes les marcades de cop, i buscar
+  camp Àlbum, amb un clic als botons; clicar la que hi ha la treu), gènere i any,
+  una a una o a totes les marcades de cop (des del peu), i buscar
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.

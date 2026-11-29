@@ -5,7 +5,7 @@
 /* ================================================================== DUPLICATS */
 VISTES.duplicats = () => {
   vista().innerHTML = capEina("Duplicats", `Agrupo les còpies de la mateixa cançó (un remix <i>no</i> és un duplicat de l'original) i et proposo quedar-te la de més qualitat: tall d'espectre, després bitrate, després mida. Les altres van a la <b>paperera de Windows</b> (es poden recuperar).`, "qualitat") + `
-    <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("duplicats", ["coleccio", "noves"])}
+    <div class="barra-eines"><span class="etiq-cap">Carpetes</span>${triaCarpetes("duplicats", ["coleccio", "noves"])}<span class="espai"></span>
       <button class="btn prim" id="d-busca">${ico("duplicats")}Buscar duplicats</button></div>
     <div id="d-res"></div>`;
   // se'n poden triar diverses: p. ex. 2 Musica + 1 Noves, per trobar una canco nova que ja tenies

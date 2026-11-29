@@ -38,12 +38,14 @@ const q = (v) => h(JSON.stringify(v));
 const ENERGIES = ["+0", "+1", "+2", "+3", "+4"];
 
 /* ------------------------------------------------------------------ avisos */
+const ICO_TOAST = { ok: "check", err: "alerta", avis: "alerta" };
 function toast(text, tipus = "", enClicar = null) {
   const d = document.createElement("div");
   d.className = "toast " + tipus + (enClicar ? " clicable" : "");
-  d.innerHTML = text;
+  d.innerHTML = `<span class="t-ico">${ico(ICO_TOAST[tipus] || "info")}</span><div>${text}</div>`;
   d.onclick = () => { if (enClicar) enClicar(); d.remove(); };
   $("#toasts").appendChild(d);
+  while ($("#toasts").children.length > 3) $("#toasts").firstElementChild.remove();   // com a molt 3 a la vista
   setTimeout(() => d.remove(), tipus === "err" || enClicar ? 9000 : 4500);
 }
 function modal(html, { tanca = true, ample = false, classe = "" } = {}) {
@@ -73,6 +75,16 @@ const LLEUGERES = ["etiquetar_aplica", "substitueix", "llistes", "tauler", "cand
 // Una feina que ha acabat, o que s'ha aturat o ha fallat pero porta el que havia fet fins aleshores
 const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].includes(e.estat));
 
+/* ESTATS (iguals a tot arreu): en marxa, a la cua, fet, error, aturat. Color + icona + text. */
+const ESTAT_TXT = { corrent: "En marxa", en_cua: "A la cua", fet: "Fet", error: "Error", aturada: "Aturat" };
+const ESTAT_XIP = { corrent: "marxa", en_cua: "cua", fet: "fet", error: "error", aturada: "aturat" };
+const PUNTS = `<span class="punts" aria-hidden="true"><i></i><i></i><i></i></span>`;
+function estatXip(estat, text = null) {
+  const cls = ESTAT_XIP[estat] || estat;
+  const icona = { marxa: PUNTS, cua: ico("rellotge"), fet: ico("check"), error: ico("x"), aturat: ico("atura") }[cls] || "";
+  return `<span class="estat ${cls}">${icona}${h(text ?? ESTAT_TXT[estat] ?? estat)}</span>`;
+}
+
 /* Engega una feina i en segueix l'estat. 'enParcial(acumulat, e)' es crida cada
    cop que arriba alguna cosa nova del resultat parcial (el que la feina porta
    trobat fins ara), perque la vista ho pugui anar ensenyant. */
@@ -84,7 +96,7 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
   const log = [], acum = {};
   const principal = !LLEUGERES.includes(tipus);
   // R: el que en sap la finestra (Activitat la ensenya; R.e es l'ultim estat que ha arribat)
-  const R = { id, tipus, titol: params._titol || tipus, params, log, parcial: acum, estat: r.en_cua ? "en_cua" : "corrent", e: null };
+  const R = { id, tipus, titol: params._titol || tipus, params, log, parcial: acum, estat: r.en_cua ? "en_cua" : "corrent", e: null, hora: new Date() };
   const repinta = (tot) => { if (S.vista !== "activitat") return; if (tot) VISTES.activitat(); else pintaLlistaFeines(); };
   if (principal) {
     S.feines[id] = R; S.ordreFeines.unshift(id);
@@ -140,28 +152,33 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
 function comencaActivitat(R) {
   S.feinaAct = R;
   document.body.classList.add("treballant");
-  $("#act").classList.remove("fet");
+  $("#act-estat").innerHTML = "";
   $("#act-det").textContent = R.titol;
+  $("#act-fila").hidden = false;
   $("#act-barra-p").hidden = false;
   $("#act-barra").style.width = "0";
+  $("#act-n").textContent = "";
 }
 function pintaActivitat(e) {
   const pct = e.total ? Math.min(100, (100 * e.fet) / e.total) : null;
-  $("#act-det").textContent = `${e.titol}${pct != null ? ` · ${Math.round(pct)}%` : ""}`;
+  $("#act-det").textContent = e.titol;
   $("#act-det").title = e.text || "";
+  $("#act-n").textContent = e.total ? `${num(e.fet)} de ${num(e.total)}` : mmss(e.segons);
   $("#act-barra-p").classList.toggle("indet", pct == null);
   if (pct != null) $("#act-barra").style.width = pct + "%";
 }
 function acabaActivitat(e) {
   document.body.classList.remove("treballant");
-  $("#act").classList.add("fet");
   $("#act-barra-p").hidden = true;
-  $("#act-det").textContent = ({ fet: "Fet: ", error: "Error: ", aturada: "Aturat: " }[e.estat] || "") + e.titol;
+  $("#act-n").textContent = "";
+  $("#act-estat").innerHTML = estatXip(e.estat);
+  $("#act-det").textContent = e.titol;
 }
 function pintaWidget() {
   const R = S.feinaAct, corre = !!(R && R.estat === "corrent");
   const cua = S.ordreFeines.map((id) => S.feines[id]).filter((x) => x && x.estat === "en_cua");
   $("#act-atura").hidden = !corre;
+  $("#act-fila").hidden = !corre;
   $("#act-cua").hidden = !cua.length;
   $("#act-cua-n").textContent = cua.length === 1 ? `1 a la cua: ${cua[0].titol}` : `${cua.length} a la cua`;
 }
@@ -223,7 +240,10 @@ function marcaSonant() {
 }
 function lligaReproductor() {
   const a = audio(), pos = $("#rp-pos"), vol = $("#rp-vol");
-  const pinta = (el) => el.style.setProperty("--p", (100 * el.value) / el.max + "%");
+  // l'ona es decorativa (no s'analitza l'audio); la part ja sonada, en magenta
+  const barres = Array.from({ length: 120 }, (_, i) => `<i style="height:${(22 + Math.abs(Math.sin(i * 0.55) * 58 + Math.sin(i * 1.7) * 20)).toFixed(0)}%"></i>`).join("");
+  $$("#rp-ona .ona-barres").forEach((d) => (d.innerHTML = barres));
+  const pinta = (el) => (el === pos ? $("#rp-ona") : el).style.setProperty("--p", (100 * el.value) / el.max + "%");
   a.volume = 0.85; pinta(vol);
   a.ontimeupdate = () => { if (!S.arrossega && a.duration) { pos.value = (1000 * a.currentTime) / a.duration; pinta(pos); } $("#rp-ara").textContent = mmss(a.currentTime); };
   a.onloadedmetadata = () => ($("#rp-dur").textContent = mmss(a.duration));
@@ -308,12 +328,14 @@ function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusc
     (mp3tag && S.ini.programes.mp3tag ? `<button class="ico" title="Obrir amb Mp3tag (només aquesta)" data-mp3tag='${q(p)}'>${ico("tag")}</button>` : "") +
     (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "");
 }
+/* Capcalera de cada pantalla: titol, una frase (com a molt 2 linies) i les accions a la dreta */
 function capEina(titol, desc, seccio, accions = "") {
-  return `<div class="cap"><div><h1>${titol}</h1><p>${desc}</p></div><div class="accions">${accions}
-    ${seccio ? `<button class="ico cfg" title="Configuració de ${h(titol)}" data-cfg="${seccio}">${ico("config")}</button>` : ""}</div></div>`;
+  const net = String(desc).replace(/<[^>]+>/g, "");
+  return `<div class="cap"><div class="cap-txt"><h1>${titol}</h1>${desc ? `<p title="${h(net)}">${desc}</p>` : ""}</div><div class="cap-acc">${accions}
+    ${seccio ? `<button class="ico vora" title="Configuració de ${h(titol)}" data-cfg="${seccio}">${ico("config")}</button>` : ""}</div></div>`;
 }
-function botonsMarca(id) {
-  return `<button class="btn fantasma" data-marca="${id}">${ico("check")}Marca-les totes</button><button class="btn fantasma" data-desmarca="${id}">Desmarca-les totes</button>`;
+function botonsMarca(id, curt = false) {
+  return `<button class="btn fantasma petit" data-marca="${id}" title="Marca-les totes">${ico("check")}${curt ? "Totes" : "Marca-les totes"}</button><button class="btn fantasma petit" data-desmarca="${id}" title="Desmarca-les totes">${curt ? "Cap" : "Desmarca-les"}</button>`;
 }
 function lligaMarca(id, totes, set, repinta) {
   const m = $(`[data-marca="${id}"]`), d = $(`[data-desmarca="${id}"]`);
@@ -372,10 +394,11 @@ function lligaTriaCarpetes(clau, enCanvi = null) {
   };
 }
 function posaCarpetes(clau, sel) { estatCarpetes(clau, sel); S.carp[clau].sel = [...sel]; desaCarpetes(clau); }
+/* Fins on arriba el so: escala 11-22 kHz, verd si arriba al minim i vermell si talla abans; la ratlla es el minim */
+const pctKhz = (k) => Math.max(3, Math.min(100, ((k - 11) / 11) * 100));
 function khzBarra(k, minim) {
   if (k == null) return `<span class="apagat petit">sense mirar</span>`;
-  const pct = Math.max(4, Math.min(100, ((k - 11) / (21 - 11)) * 100));
-  return `<div class="khz"><div class="pista"><i style="width:${pct}%"></i></div><b style="color:${k < minim ? "var(--err)" : "var(--ok)"}">${k.toFixed(1)}</b></div>`;
+  return `<span class="khz ${k < minim ? "dolenta" : ""}" title="El so arriba fins a ${k.toFixed(1)} kHz (mínim ${minim})"><span class="khz-pista"><i style="width:${pctKhz(k).toFixed(1)}%"></i><u style="left:${pctKhz(minim).toFixed(1)}%"></u></span><b>${k.toFixed(1)}</b></span>`;
 }
 function barres(dades, max) {
   return `<div class="barres-h">${dades.map(([g, v]) => `<div class="b"><span title="${h(g)}">${h(g)}</span><div class="pista"><i style="width:${(v / max) * 100}%"></i></div><span>${num(v)}</span></div>`).join("")}</div>`;
@@ -476,7 +499,8 @@ function obreAlternatives() {
   repintaAlternatives();
 }
 function repintaAlternatives() {
-  if ($("#q-alts-caixa")) $("#q-alts-caixa").hidden = !(S.alts && S.alts.cancons.length);
+  const caixa = $("#q-alts-caixa");
+  if (caixa) { caixa.hidden = !(S.alts && S.alts.cancons.length); caixa.parentElement.classList.toggle("amb-alts", !caixa.hidden); }
   $$("#alt-cos, #q-alts, #a-alts").forEach((c) => { c.innerHTML = htmlAlternatives(); lligaAlternatives(c); });
 }
 function htmlAlternatives() {
@@ -527,8 +551,10 @@ function lligaAlternatives(arrel) {
 const VISTES = {};
 function mostra(nom, ...args) {
   S.vista = nom;
+  vista().classList.remove("plena");
   $$("#nav a, #act").forEach((a) => a.classList.toggle("actiu", a.dataset.v === nom));
   vista().scrollTop = 0;
   (VISTES[nom] || VISTES.inici)(...args);
 }
 $$("#nav a, #act").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));
+$("#act").onkeydown = (e) => { if (e.key === "Enter") mostra("activitat"); };

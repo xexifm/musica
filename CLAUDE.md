@@ -114,8 +114,9 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 20. **Botons** (estandard, ronda 4): a cada fila nomes icones i sempre
    `botonsFitxer` (base.js) en aquest ordre: Escoltar, Spotify, Espectre, Tornar
    a buscar, Mp3tag, Carpeta. Accio principal: `.btn.prim.gran` a la
-   `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
-   tancar/descartar.
+   `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca
+   (`botonsMarca(id, curt)`, petits) i tancar/descartar; `.btn.perill`
+   aturar/esborrar; la configuracio de cada eina, `.ico.vora` a la capcalera.
 21. **Spotify**: el boto obre `#sp-panell` amb l'embed d'Spotify (30 s sense
    login; WebView2 no te el DRM per a la canco sencera) i "Sencera al meu
    Spotify" fa `PUT /me/player/play` (cal Premium i els scopes
@@ -144,11 +145,16 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    va amb `GIT_TERMINAL_PROMPT=0` i `GCM_INTERACTIVE=never` (si el repositori es
    privat i no s'ha entrat a GitHub, falla en lloc de quedar penjat; el primer
    login es fa amb Actualitzar.bat, que te consola).
-27. El reproductor d'Spotify es una targeta al lateral, damunt d'Activitat
-   (`#sp-panell`, embed compacte de 80 px); el menu no te barra de desplacament.
+27. El reproductor d'Spotify es una targeta al lateral, damunt de la finestreta
+   d'Activitat (`#sp-panell`, embed compacte de 80 px); el menu no te barra de
+   desplacament.
 
-28. **Inici** (ronda 6) es un quadre de comandament: xifres (`.kpi2`) i grafics
-   on cada barra crida `api.cancons_grup(on, camp, valor)`; els grups els fa
+28. **Inici** (ronda 6, redissenyat a la 7) es un quadre de comandament: el cami
+   en 3 targetes (`.cami`/`.pas`; la del primer pas pendent porta "Ara toca"),
+   les carpetes (`.carp`) i grafics (`.cols` energia i decades, `.bars` la resta)
+   on cada barra crida `api.cancons_grup(on, camp, valor)`. `pendentsCami()`
+   (inici.js) decideix que toca i el fan servir Inici i els xips del menu
+   (`actualitzaXips`, arrencada.js); els grups els fa
    `biblioteca.grup_de` (la mateixa funcio compta i filtra). "Etiquetes" es diu
    **Dades d'Spotify** (la vista segueix sent `etiquetes`). Duplicats accepta
    diverses carpetes (`quina` pot ser una llista).
@@ -159,6 +165,22 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    recorda per pantalla (localStorage). El nucli rep llistes: `comu._arrels` i
    `comu.fitxers_de` (sense repetir Remixos dins de 1 Noves). Biblioteca hi suma
    les carpetes externes (`per_moure(altres=...)`, lloc "altra").
+
+30. **Disseny "Cabina"** (ronda 7, proposat i aprovat a Claude Design): tokens a
+   `:root` d'`estil.css` (superficies `--fons/--sup*`, text, un sol accent
+   `--grad`, estats amb fons `--ok-f`..., energia `--e0..--e4`, espais `--s*`,
+   radis `--r*`). Pensat per a **1056x688 px CSS** (1320x860 al 125%) i
+   funciona fins a 800x528 (el minim al 125%: menu nomes d'icones). Peces comunes
+   a base.js: `capEina` (capcalera d'una linia), `estatXip(estat, text)` (en marxa,
+   a la cua, fet, error, aturat: color + icona), `khzBarra` (un color i la ratlla
+   del minim). La `barra-accio` es enganxada a baix (`sticky`) i, si es l'ultim
+   bloc, baixa fins a baix de tot. Llistes i Activitat son vistes "plenes"
+   (`vista().classList.add("plena")`, `mostra()` ho treu): panells que desplacen
+   per separat. El reproductor es una franja fixa a sota (`body.amb-rp` escurca
+   `#app`). Toasts a baix a la dreta, com a molt 3. A Biblioteca l'energia es
+   posa amb 5 botons (un clic; clicar l'actiu el treu): es un input de l'usuari,
+   no una proposta. Les captures (`proves/ui/captures.js`) fan tambe `-125` i
+   `-minim`.
 
 ## Coses externes que canvien
 

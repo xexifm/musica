@@ -5,7 +5,7 @@
 /* ================================================================== REMIXOS */
 VISTES.remixos = async () => {
   vista().innerHTML = capEina("Remixos", `Tria cançons de la col·lecció i en buscaré un remix a Soulseek (i, si no n'hi ha, una descàrrega oberta a SoundCloud). Van a <b>${h(S.ini.noms.noves)} › ${h(S.ini.noms.remixos)}</b> amb «${h(S.ini.config.etiquetes.prefix_remix)}» davant de l'artista.`, "etiquetes",
-    `<button class="btn" data-carpeta="remixos">${ico("carpeta")}Obrir Remixos</button>`) + `<div id="r-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
+    `<button class="btn" data-carpeta="remixos">${ico("carpeta")}Obrir Remixos</button>`) + `<div id="r-cont"><div class="buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
   if (!S.remix) {
     const e = await feina("candidates_remix");
     if (!teResultat(e)) { $("#r-cont") && ($("#r-cont").innerHTML = ""); return; }
