@@ -164,7 +164,7 @@ VISTES.config = async (anar) => {
     $("#pr-res").innerHTML = r.pendents == null ? `<span class="suau">No ho he pogut comprovar (sense connexió, sense git, o el repositori és privat i en aquest ordinador encara no has entrat a GitHub: fes-ho un cop amb <b>Actualitzar.bat</b>).</span>` :
       r.pendents === 0 ? `<span class="etiqueta ok">Tens l'última versió</span>` :
         `<div class="info-caixa fila"><b>Hi ha ${r.pendents} canvis nous.</b><span class="espai"></span><button class="btn prim" id="pr-actualitza">Actualitzar ara</button></div>`;
-    if ($("#pr-actualitza")) $("#pr-actualitza").onclick = actualitza;
+    if ($("#pr-actualitza")) $("#pr-actualitza").onclick = () => actualitza();
   };
   $("#pr-acces").onclick = async () => {
     const r = await api().acces_directe();
@@ -202,10 +202,17 @@ async function desaConfig(silenci) {
   actualitzaXips();
   if (!silenci) { toast("Configuració desada.", "ok"); mostra("config"); }
 }
-async function actualitza() {
-  if (!(await confirma("Actualitzar el programa", "Tancaré la finestra, baixaré l'última versió de GitHub i el tornaré a obrir. La teva configuració no es toca.", "Actualitzar"))) return;
-  const r = await api().actualitza();
+async function actualitza(preguntat = false) {
+  if (!preguntat && !(await confirma("Actualitzar el programa", "Tancaré la finestra, baixaré l'última versió de GitHub i el tornaré a obrir. La teva configuració no es toca.", "Actualitzar"))) return false;
+  let r = await api().actualitza(false);
+  if (!r.ok && r.ocupat) {
+    // hi ha una feina en marxa: la pots aturar (el que ja s'ha fet es queda) i actualitzar igualment
+    if (!(await confirma("Hi ha una feina en marxa", `Ara mateix està en marxa <b>${h(r.ocupat)}</b>. Si actualitzes, l'aturo: el que ja s'ha fet es queda, i la pots tornar a engegar després (el que ja tens no es torna a baixar).`, "Aturar-la i actualitzar"))) return false;
+    toast("Aturant la feina...");
+    r = await api().actualitza(true);
+  }
   if (!r.ok) toast(h(r.error), "err");
+  return r.ok;
 }
 
 /* ------------------------------------------------------------------ reorganitzar carpetes */

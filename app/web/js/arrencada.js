@@ -53,10 +53,10 @@ async function miraActualitzacions() {
   const n = r.pendents;
   const m = modal(`<h2>Hi ha una versió nova</h2><p class="suau">${n === 1 ? "Hi ha 1 canvi nou" : `Hi ha ${n} canvis nous`} a GitHub:</p>
     ${canvis.length ? `<ul class="canvis-nous">${canvis.map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
-    <p class="apagat petit">Tancaré la finestra, baixaré la versió nova i el tornaré a obrir. La teva configuració no es toca.${S.feinaAct && S.feinaAct.estat === "corrent" ? " <b>Ara hi ha una feina en marxa:</b> espera que acabi." : ""}</p>
+    <p class="apagat petit">Tancaré la finestra, baixaré la versió nova i el tornaré a obrir. La teva configuració no es toca.${S.feinaAct && S.feinaAct.estat === "corrent" ? " <b>Ara hi ha una feina en marxa:</b> et preguntaré si l'aturo (el que ja s'ha fet es queda)." : ""}</p>
     <div class="fila dreta mt2"><button class="btn fantasma" id="ac-no">Més tard</button><button class="btn prim" id="ac-si">${ico("refresca")}Actualitzar ara</button></div>`, { tanca: true });
   $("#ac-no", m).onclick = tancaModal;
-  $("#ac-si", m).onclick = async () => { const x = await api().actualitza(); if (!x.ok) toast(h(x.error), "err"); else tancaModal(); };
+  $("#ac-si", m).onclick = async () => { tancaModal(); await actualitza(true); };
 }
 
 if (window.pywebview && window.pywebview.api) arrenca();

@@ -426,9 +426,18 @@ class Api:
         """Els titols dels canvis nous (per ensenyar-los abans d'actualitzar)."""
         return sistema.canvis_nous()
 
-    def actualitza(self):
-        if GESTOR.ocupat():
-            return {"ok": False, "error": "Hi ha una feina en marxa. Espera que acabi o atura-la."}
+    def actualitza(self, atura=False):
+        """Tanca i actualitza. Si hi ha una feina en marxa, primer pregunta (torna
+           'ocupat' amb el titol); amb atura=True l'atura (es conserva el que ja
+           s'ha fet), buida la cua i actualitza."""
+        if GESTOR.ocupat() or GESTOR.cua:
+            if not atura:
+                f = GESTOR.actual
+                return {"ok": False, "ocupat": f.titol if f and f.estat == "corrent" else "la cua de feines",
+                        "error": "Hi ha una feina en marxa."}
+            GESTOR.atura_tot()
+            if GESTOR.ocupat():
+                return {"ok": False, "error": "La feina no s'ha aturat a temps. Torna-ho a provar d'aqui a uns segons."}
         if not sistema.llanca_actualitzador():
             return {"ok": False, "error": "No trobo l'Actualitzar.bat (nomes funciona a Windows)."}
         threading.Timer(0.8, self._tanca).start()
