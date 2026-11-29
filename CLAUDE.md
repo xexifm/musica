@@ -20,6 +20,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 - `proves/ui/mock_api.js` simula `window.pywebview.api` per veure la finestra en
   un Chromium normal. Si afegeixes un metode a `api.py` que la finestra crida
   en obrir una pantalla, afegeix-lo tambe al mock.
+- `python3 proves/ui/fes_demo.py sortida.html` fa una DEMO de la finestra en un
+  sol .html amb les dades del mock (per ensenyar-la o passar-la a Claude Design).
 - `MUSICA_DADES` canvia la carpeta de dades (les proves la posen a un temporal).
 
 ## Arquitectura
