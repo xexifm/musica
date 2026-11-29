@@ -21,7 +21,7 @@ const S = {
   remix: null, remixTriades: new Set(), remixFiltre: { text: "", genere: "", energia: "", amaga: true },
   qualitat: null, qualTriades: new Set(), alts: null,
   etiq: null, etiqDec: {}, etiqFets: new Set(), dup: null, dupDec: {},
-  moure: null, moureEdits: {}, moureTriades: new Set(), moureFiltre: "totes", moureLloc: "noves", moureText: "", moureMax: 300,
+  moure: null, moureEdits: {}, moureTriades: new Set(), moureFiltre: "totes", moureText: "", moureMax: 300,
   tauler: null, sonant: null,
 };
 
@@ -321,16 +321,57 @@ function lligaMarca(id, totes, set, repinta) {
   if (d) d.onclick = () => { set.clear(); repinta(); };
 }
 const NOMS_CARPETA = () => ({ coleccio: S.ini.noms.coleccio, noves: S.ini.noms.noves, remixos: S.ini.noms.remixos });
-function selectorCarpeta(id, valor = "coleccio") {
-  const n = NOMS_CARPETA();
-  const opts = [["coleccio", n.coleccio], ["noves", n.noves], ["remixos", n.remixos]];
-  return `<select id="${id}">${opts.map(([v, t]) => `<option value="${v}" ${v === valor ? "selected" : ""}>${h(t)}</option>`).join("")}<option value="__altra">Una altra carpeta...</option></select>`;
+
+/* SELECTOR DE CARPETES (el mateix a Qualitat, Dades d'Spotify, Duplicats i Biblioteca):
+   les carpetes del programa com a fitxes que es marquen i desmarquen (se'n poden
+   triar diverses) i "Una altra carpeta..." per afegir-ne de l'ordinador (amb la x
+   es treuen). Cada pantalla te la seva tria ('clau') i es recorda. */
+S.carp = {};
+function estatCarpetes(clau, defecte) {
+  if (!S.carp[clau]) {
+    let desat = null;
+    try { desat = JSON.parse(localStorage.getItem("carpetes:" + clau) || "null"); } catch (e) { desat = null; }
+    S.carp[clau] = desat && Array.isArray(desat.sel) ? { sel: desat.sel, altres: desat.altres || [] } : { sel: [...defecte], altres: [] };
+  }
+  return S.carp[clau];
 }
-async function valorCarpeta(id) {
-  const v = $("#" + id).value;
-  if (v !== "__altra") return v;
-  return (await api().tria_carpeta("")) || null;
+function desaCarpetes(clau) {
+  try { localStorage.setItem("carpetes:" + clau, JSON.stringify({ sel: S.carp[clau].sel, altres: S.carp[clau].altres })); } catch (e) { /* sense memoria: no passa res */ }
 }
+const carpetesTriades = (clau) => [...(S.carp[clau] ? S.carp[clau].sel : [])];
+function triaCarpetes(clau, defecte, comptes = null) {
+  const E = estatCarpetes(clau, defecte), n = NOMS_CARPETA();
+  E.comptes = comptes;
+  const fitxa = (v, nom, titol, altra) => {
+    const on = E.sel.includes(v), c = comptes && comptes[v] != null ? `<em>${num(comptes[v])}</em>` : "";
+    return `<button class="xcarp ${on ? "on" : ""}" data-v="${h(v)}" title="${h(titol)}"><span class="xc-marca">${on ? ico("check") : ""}</span>${ico("carpeta")}<span class="xc-nom">${h(nom)}</span>${c}${altra ? `<i class="xc-treu" data-treu="${h(v)}" title="Treure-la de la llista">${ico("x")}</i>` : ""}</button>`;
+  };
+  return `<div class="carpetes" data-tc="${h(clau)}">
+    ${[["coleccio", n.coleccio], ["noves", n.noves], ["remixos", n.remixos]].map(([v, nom]) => fitxa(v, nom, S.ini.carpetes[v] || nom, false)).join("")}
+    ${E.altres.map((p) => fitxa(p, p.split(/[\\/]/).filter(Boolean).pop() || p, p, true)).join("")}
+    <button class="xcarp afegir" data-afegir title="Afegir una altra carpeta de l'ordinador">${ico("carpeta")}<span class="xc-nom">Una altra...</span></button></div>`;
+}
+function lligaTriaCarpetes(clau, enCanvi = null) {
+  const c = $(`[data-tc="${clau}"]`);
+  if (!c) return;
+  const E = S.carp[clau];
+  const repinta = () => { const nou = document.createElement("div"); nou.innerHTML = triaCarpetes(clau, E.sel, E.comptes); c.replaceWith(nou.firstElementChild); lligaTriaCarpetes(clau, enCanvi); desaCarpetes(clau); if (enCanvi) enCanvi(carpetesTriades(clau)); };
+  $$(".xcarp[data-v]", c).forEach((b) => (b.onclick = (ev) => {
+    const treu = ev.target.closest("[data-treu]");
+    const v = b.dataset.v;
+    if (treu) { E.altres = E.altres.filter((x) => x !== v); E.sel = E.sel.filter((x) => x !== v); return repinta(); }
+    E.sel = E.sel.includes(v) ? E.sel.filter((x) => x !== v) : [...E.sel, v];
+    repinta();
+  }));
+  $("[data-afegir]", c).onclick = async () => {
+    const p = await api().tria_carpeta("");
+    if (!p) return;
+    if (!E.altres.includes(p)) E.altres.push(p);
+    if (!E.sel.includes(p)) E.sel.push(p);
+    repinta();
+  };
+}
+function posaCarpetes(clau, sel) { estatCarpetes(clau, sel); S.carp[clau].sel = [...sel]; desaCarpetes(clau); }
 function khzBarra(k, minim) {
   if (k == null) return `<span class="apagat petit">sense mirar</span>`;
   const pct = Math.max(4, Math.min(100, ((k - 11) / (21 - 11)) * 100));

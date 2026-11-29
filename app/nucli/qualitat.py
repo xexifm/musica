@@ -10,23 +10,25 @@ from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .soulseek import Sockseek
 from .text import titol_net, unic
-from .comu import _arrel, _bitrate, _carpetes, _espectre
+from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de
 
 
 def qualitat(f, quina, totes=False):
+    """'quina': una carpeta o una llista (el selector de carpetes de la finestra)."""
     esp = _espectre()
     if esp is None:
         raise RuntimeError("Per mirar la qualitat real cal ffmpeg i numpy. Torna a obrir el programa "
                            "amb Musica.bat perque els instal.li.")
     cfg = config.carrega()
-    arrel = _arrel(cfg, quina)
+    arrels = _arrels(cfg, quina)
+    arrel = arrels[0]
     minim = float(cfg["qualitat"]["khz_minim"])
-    fitxers = biblioteca.fitxers_audio(arrel, nomes_mp3=True)
-    f.say("== Comprovant la qualitat real de %d cancons (%s) ==" % (len(fitxers), arrel))
+    fitxers = fitxers_de(arrels, nomes_mp3=True)
+    f.say("== Comprovant la qualitat real de %d cancons (%s) ==" % (len(fitxers), ", ".join(arrels)))
     f.say("   Descodifico un minut del centre de cada canco i miro on talla l'espectre.")
     f.say("   Les que ja havia mirat i no han canviat no es tornen a mirar.")
     out, mirades, noves = [], 0, 0
-    res = {"arrel": arrel, "minim": minim, "cancons": out, "mirades": 0}
+    res = {"arrel": arrel, "arrels": arrels, "minim": minim, "cancons": out, "mirades": 0}
     f.parcial = res
     try:
         for i, p in enumerate(fitxers, 1):
@@ -57,7 +59,7 @@ def qualitat(f, quina, totes=False):
                   [("CANCONS TALLADES  (per sota de %.0f kHz)" % minim,
                     "Poden ser recodificacions d'un mp3 pitjor. Mira'n l'espectre al programa per veure-ho\n"
                     "i, si vols, busca'n una versio millor.",
-                    ["   %5.1f kHz   %s" % (x["khz"], os.path.relpath(x["path"], arrel)) for x in dol])])
+                    ["   %5.1f kHz   %s" % (x["khz"], x["path"]) for x in dol])])
     return res
 
 

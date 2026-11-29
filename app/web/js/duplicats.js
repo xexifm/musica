@@ -5,32 +5,13 @@
 /* ================================================================== DUPLICATS */
 VISTES.duplicats = () => {
   vista().innerHTML = capEina("Duplicats", `Agrupo les còpies de la mateixa cançó (un remix <i>no</i> és un duplicat de l'original) i et proposo quedar-te la de més qualitat: tall d'espectre, després bitrate, després mida. Les altres van a la <b>paperera de Windows</b> (es poden recuperar).`, "qualitat") + `
-    <div class="targeta fila mb"><span class="suau">Busca a:</span><div class="pastilles" id="d-carpetes"></div>
-      <button class="btn petit" id="d-altra">${ico("carpeta")}Una altra carpeta...</button><span class="espai"></span><button class="btn prim" id="d-busca">${ico("duplicats")}Buscar duplicats</button></div>
+    <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("duplicats", ["coleccio", "noves"])}
+      <button class="btn prim" id="d-busca">${ico("duplicats")}Buscar duplicats</button></div>
     <div id="d-res"></div>`;
   // se'n poden triar diverses: p. ex. 2 Musica + 1 Noves, per trobar una canco nova que ja tenies
-  S.dupQuines = S.dupQuines || ["coleccio", "noves"];
-  S.dupAltres = S.dupAltres || [];
-  const pintaCarpetes = () => {
-    const n = NOMS_CARPETA();
-    const totes = [["coleccio", n.coleccio], ["noves", n.noves], ["remixos", n.remixos], ...S.dupAltres.map((p) => [p, p.split(/[\\/]/).pop()])];
-    $("#d-carpetes").innerHTML = totes.map(([v, t]) => `<span class="pastilla ${S.dupQuines.includes(v) ? "on" : ""}" data-v="${h(v)}" title="${h(v)}">${h(t)}</span>`).join("");
-    $$("#d-carpetes .pastilla").forEach((x) => (x.onclick = () => {
-      const v = x.dataset.v;
-      S.dupQuines = S.dupQuines.includes(v) ? S.dupQuines.filter((y) => y !== v) : [...S.dupQuines, v];
-      pintaCarpetes();
-    }));
-  };
-  pintaCarpetes();
-  $("#d-altra").onclick = async () => {
-    const p = await api().tria_carpeta("");
-    if (!p) return;
-    if (!S.dupAltres.includes(p)) S.dupAltres.push(p);
-    if (!S.dupQuines.includes(p)) S.dupQuines.push(p);
-    pintaCarpetes();
-  };
+  lligaTriaCarpetes("duplicats");
   $("#d-busca").onclick = async () => {
-    const c = [...S.dupQuines];
+    const c = carpetesTriades("duplicats");
     if (!c.length) return toast("Tria alguna carpeta.", "avis");
     S.dup = null; S.dupQuina = c; S.dupDec = {};
     const posa = (r, enMarxa) => {

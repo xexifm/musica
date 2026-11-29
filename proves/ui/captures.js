@@ -90,7 +90,7 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.screenshot({ path: path.join(SORTIDA, "spotify.png") });
   await pg.evaluate(() => { tancaSpotify(); $("#rp-tanca").click(); });
   // Biblioteca: la col.leccio
-  await pg.evaluate(() => { S.moureLloc = "coleccio"; mostra("moure"); });
+  await pg.evaluate(() => { posaCarpetes("bib", ["coleccio", "noves"]); mostra("moure"); });
   await espera(900);
   await pg.screenshot({ path: path.join(SORTIDA, "biblioteca-musica.png") });
   // Qualitat: tornar-la a buscar (les alternatives al costat de la teva)

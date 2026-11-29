@@ -9,7 +9,7 @@ import time
 from . import biblioteca, config, dades, etiquetes
 from .feines import escriu_report
 from .text import atoks, clau_canco, kt, netexja, unic
-from .comu import _arrel, _carpetes, _durada, _spotify_si_pot
+from .comu import _arrels, _carpetes, _durada, _spotify_si_pot, fitxers_de
 
 
 # ---------------------------------------------------------------------------
@@ -43,18 +43,21 @@ def _clau_descart(art, tit, camp, valor):
 #  ETIQUETAR: proposar -> triar -> aplicar
 # ---------------------------------------------------------------------------
 def etiquetar_proposa(f, quina, camps):
+    """'quina': una carpeta o una llista (el selector de carpetes de la finestra)."""
     cfg = config.carrega()
     k = _carpetes(cfg)
-    arrel = _arrel(cfg, quina)
-    es_nou = os.path.normcase(arrel).startswith(os.path.normcase(k["noves"])) if k["noves"] else False
-    vol_tit = "titol" in camps and es_nou
+    arrels = _arrels(cfg, quina)
+    arrel = arrels[0]
+    noves_dir = os.path.normcase(k["noves"]) if k["noves"] else "\0"
+    # titol i artista nomes es proposen per a les noves (les de la col.leccio ja estan revisades)
+    vol_tit = "titol" in camps and any(os.path.normcase(a).startswith(noves_dir) for a in arrels)
     vol_any, vol_cover, vol_bros = "any" in camps, "caratula" in camps, "brossa" in camps
     llindar = float(cfg["etiquetes"]["llindar_titol"])
     sp = _spotify_si_pot(f, cfg) if (vol_any or vol_cover or vol_tit) else None
     if (vol_any or vol_cover or vol_tit) and sp is None:
         f.say("   (Sense Spotify connectat: busco a iTunes i MusicBrainz.)")
-    fitxers = biblioteca.fitxers_audio(arrel, nomes_mp3=True)
-    f.say("== Etiquetar: %d fitxers de %s ==" % (len(fitxers), arrel))
+    fitxers = fitxers_de(arrels, nomes_mp3=True)
+    f.say("== Dades d'Spotify: %d fitxers de %s ==" % (len(fitxers), ", ".join(arrels)))
     f.say("   Nomes et proposo canvis; no toco res fins que no ho aprovis.")
     f.say("   Album (energia), genere, BPM i tonalitat no es toquen mai.")
     propostes = []
@@ -69,7 +72,7 @@ def etiquetar_proposa(f, quina, camps):
             return
         dada["descart"] = clau
         canvis[camp] = dada
-    res = {"propostes": propostes, "arrel": arrel, "feina_id": f.id}
+    res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id}
     f.parcial = res                       # la finestra les va ensenyant a mesura que surten
     f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
     remixos_dir = os.path.normcase(k["remixos"]) if k["remixos"] else "\0"
@@ -81,8 +84,9 @@ def etiquetar_proposa(f, quina, camps):
             continue
         dur = _durada(p)
         remix = os.path.normcase(p).startswith(remixos_dir)
+        es_nou = os.path.normcase(p).startswith(noves_dir)
         canvis = {}
-        if vol_tit:
+        if vol_tit and es_nou:
             cand, font = dades.identifica(sp, art, tit, dur, llindar=llindar)
             if cand:
                 arts = cand["artists"]

@@ -5,15 +5,16 @@
 /* ================================================================== QUALITAT */
 VISTES.qualitat = () => {
   vista().innerHTML = capEina("Qualitat", "Troba els mp3 que diuen «320» però vénen d'un de pitjor (l'espectre talla abans d'hora).", "qualitat") + `
-    <div class="targeta fila mb">${selectorCarpeta("q-carpeta", S.qualCarpeta || "coleccio")}
-      <label class="fila petit suau"><input type="checkbox" id="q-totes">Ensenya-les totes (no només les sospitoses)</label><span class="espai"></span>
+    <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("qualitat", ["coleccio"])}
+      <label class="fila petit suau"><input type="checkbox" id="q-totes">Ensenya-les totes (no només les sospitoses)</label>
       <button class="btn prim" id="q-comprova">${ico("qualitat")}Comprovar</button></div>
     <div id="q-alts-caixa" ${S.alts && S.alts.cancons.length ? "" : "hidden"} class="targeta mb"><div class="fila"><h2 style="margin:0">Alternatives per triar</h2><span class="espai"></span><button class="btn" onclick="obreAlternatives()">Veure-les en gran</button></div><div id="q-alts"></div></div>
     <div id="q-res"></div>`;
   repintaAlternatives();
+  lligaTriaCarpetes("qualitat");
   $("#q-comprova").onclick = async () => {
-    const c = await valorCarpeta("q-carpeta"); if (!c) return;
-    S.qualCarpeta = $("#q-carpeta").value;
+    const c = carpetesTriades("qualitat");
+    if (!c.length) return toast("Tria alguna carpeta.", "avis");
     S.qualitat = null; S.qualTriades = new Set(); S._qn = -1;
     // les sospitoses van sortint a mesura que es miren (les noves dubtoses, ja marcades)
     const posa = (r, enMarxa) => {

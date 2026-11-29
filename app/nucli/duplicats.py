@@ -9,7 +9,7 @@ from collections import defaultdict
 from . import biblioteca, config, sistema
 from .feines import escriu_report
 from .text import atoks, kt, sa
-from .comu import _arrel, _bitrate, _carpetes, _espectre, qualitat_tupla
+from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, qualitat_tupla
 
 
 # ---------------------------------------------------------------------------
@@ -36,22 +36,10 @@ def duplicats_proposa(f, quina):
        canco nova que ja tenies a la col.leccio)."""
     cfg = config.carrega()
     k = _carpetes(cfg)
-    arrels = []
-    for q in (quina if isinstance(quina, (list, tuple)) else [quina]):
-        a = _arrel(cfg, q)
-        if a and a not in arrels:
-            arrels.append(a)
-    if not arrels:
-        raise RuntimeError("Tria alguna carpeta.")
+    arrels = _arrels(cfg, quina)
     arrel = arrels[0]
     esp = _espectre()
-    fitxers, vistos = [], set()
-    for a in arrels:                         # Remixos es dins de 1 Noves: cada fitxer un cop
-        for p in biblioteca.fitxers_audio(a, nomes_mp3=True):
-            n = os.path.normcase(os.path.abspath(p))
-            if n not in vistos:
-                vistos.add(n)
-                fitxers.append(p)
+    fitxers = fitxers_de(arrels, nomes_mp3=True)
     biblioteca.escaneja(arrels, f)
     f.say("== Buscant duplicats a %s (%d fitxers) ==" % (", ".join(arrels), len(fitxers)))
     col = os.path.normcase(k["coleccio"] or "\0")

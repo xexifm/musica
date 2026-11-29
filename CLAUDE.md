@@ -151,6 +151,13 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    **Dades d'Spotify** (la vista segueix sent `etiquetes`). Duplicats accepta
    diverses carpetes (`quina` pot ser una llista).
 
+29. **Selector de carpetes** (un de sol, ronda 6): `triaCarpetes(clau, defecte,
+   comptes)` + `lligaTriaCarpetes` + `carpetesTriades` (base.js). Fitxes que es
+   marquen (diverses) i "Una altra..." per afegir carpetes de l'ordinador; es
+   recorda per pantalla (localStorage). El nucli rep llistes: `comu._arrels` i
+   `comu.fitxers_de` (sense repetir Remixos dins de 1 Noves). Biblioteca hi suma
+   les carpetes externes (`per_moure(altres=...)`, lloc "altra").
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

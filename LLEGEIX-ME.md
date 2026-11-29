@@ -107,6 +107,10 @@ escoltes una cançó (espai = play/pausa).
 Si tanques la finestra amb una feina en marxa, et pregunta abans. Si una
 feina llarga acaba mentre fas una altra cosa, t'avisa amb una notificació.
 
+A Qualitat, Dades d'Spotify, Duplicats i Biblioteca tries les **carpetes** de la
+mateixa manera: marques les que vulguis (`2 Música`, `1 Noves`, `Remixos`) i, amb
+*Una altra...*, n'afegeixes de l'ordinador. Cada pantalla recorda la seva tria.
+
 Cada eina té a dalt a la dreta un botó ⚙ que porta a la seva part de la
 configuració. A totes les llistes hi ha **Marca-les totes / Desmarca-les totes**.
 

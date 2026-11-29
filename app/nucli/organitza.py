@@ -294,7 +294,7 @@ def neteja_noms(f, paths):
     return {"fets": fets, "paperera": paperera}
 
 
-def per_moure(f):
+def per_moure(f, altres=None):
     """Biblioteca: les cancons de '1 Noves' (i Remixos), amb el que els falta per
        poder anar a la col.leccio, i les de '2 Musica' (per escoltar-les, comparar-les
        amb Spotify i corregir-ne les etiquetes)."""
@@ -325,7 +325,18 @@ def per_moure(f):
     if _dins(k["noves"], k["coleccio"]):
         col = [(p, e) for p, e in col if not _dins(p, k["noves"])]
     files += [_fila(p, e, cfg, k) for p, e in sorted(col, key=lambda x: (sa(x[1].get("a", "")), sa(x[1].get("t", ""))))]
-    generes = sorted({e.get("g") for _p, e in col + items if e.get("g")}, key=sa)
+    # altres carpetes de l'ordinador (el selector de carpetes): es poden editar i moure a 2 Musica
+    extra = []
+    for a in altres or []:
+        if not a or not os.path.isdir(a) or _dins(a, k["noves"]) or _dins(a, k["coleccio"]):
+            continue
+        for p, e in biblioteca.escaneja([a], f):
+            fila = _fila(p, e, cfg, k)
+            fila.update({"lloc": "altra", "arrel": a,
+                         "carpeta": os.path.relpath(os.path.dirname(p), os.path.dirname(a.rstrip("\\/")))})
+            files.append(fila)
+            extra.append((p, e))
+    generes = sorted({e.get("g") for _p, e in col + items + extra if e.get("g")}, key=sa)
     return {"files": files, "generes": generes, "obligatoris": cfg["moure"]["obligatoris"],
             "repetits": noms_repetits([x["path"] for x in files]),
             "qualitat_ok": cfg["moure"].get("qualitat_ok", True), "carpeta": k["noves"],

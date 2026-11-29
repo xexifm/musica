@@ -106,6 +106,33 @@ def track_publica(t):
                                   "cover_petita", "dur", "llista", "clau", "ignorada", "tens")}
 
 
+def _arrels(cfg, quina):
+    """Una carpeta o una llista (claus 'coleccio', 'noves', 'remixos' o rutes):
+       totes les que existeixen, sense repetir. Es el selector de carpetes de la
+       finestra (Qualitat, Dades d'Spotify, Duplicats, Biblioteca)."""
+    out = []
+    for q in (quina if isinstance(quina, (list, tuple)) else [quina]):
+        a = _arrel(cfg, q)
+        if a and a not in out:
+            out.append(a)
+    if not out:
+        raise RuntimeError("Tria alguna carpeta.")
+    return out
+
+
+def fitxers_de(arrels, nomes_mp3=False):
+    """Els fitxers d'audio de diverses carpetes, cada un un sol cop (Remixos es
+       dins de 1 Noves: si tries les dues, no surten repetits)."""
+    out, vistos = [], set()
+    for a in arrels:
+        for p in biblioteca.fitxers_audio(a, nomes_mp3=nomes_mp3):
+            n = os.path.normcase(os.path.abspath(p))
+            if n not in vistos:
+                vistos.add(n)
+                out.append(p)
+    return out
+
+
 def _arrel(cfg, quina):
     k = _carpetes(cfg)
     if quina in ("coleccio", "noves", "remixos"):

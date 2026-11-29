@@ -111,7 +111,7 @@ function pintaTauler(comp) {
   $$("[data-bib]", $("#tauler")).forEach((b) => (b.onclick = (ev) => {
     if (ev.target.closest("[data-carpeta]")) return;
     const v = b.dataset.bib;
-    S.moureLloc = v === "coleccio" ? "coleccio" : "noves";
+    posaCarpetes("bib", v === "coleccio" ? ["coleccio"] : ["noves", "remixos"]);
     S.moureFiltre = v === "completar" ? "completar" : v === "llestes" ? "llestes" : "totes";
     S.moureText = ""; mostra("moure");
   }));
