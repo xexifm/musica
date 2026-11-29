@@ -215,6 +215,85 @@ def _fila(p, e, cfg, k):
     }
 
 
+def _dins(p, carpeta):
+    """'p' es dins de 'carpeta' (o es la mateixa)."""
+    if not p or not carpeta:
+        return False
+    a, b = os.path.normcase(os.path.abspath(p)), os.path.normcase(os.path.abspath(carpeta))
+    return a == b or a.startswith(b.rstrip("\\/") + os.sep)
+
+
+def comprova_carpetes(k):
+    """Les noves i la col.leccio han de ser carpetes diferents: si son la mateixa,
+       MOURE posaria cada canco al seu propi lloc amb un (2) al nom."""
+    if k["noves"] and k["coleccio"] and _dins(k["noves"], k["coleccio"]) and _dins(k["coleccio"], k["noves"]):
+        raise RuntimeError("La carpeta de les noves i la de la col.leccio son la mateixa (%s). "
+                           "Canvia-ho a Configuracio > Carpetes > Canviar una carpeta concreta."
+                           % k["coleccio"])
+
+
+# Els "(2)", "(2) (2)"... que posava MOURE quan el desti ja tenia el mateix nom
+_SUFIX = re.compile(r'^(?P<net>.+?)(?: \(\d+\))+$')
+
+
+def noms_repetits(paths):
+    """Fitxers amb " (2)" (o " (2) (2)"...) al final del nom. Per a cadascun, el nom
+       net i si ja hi ha un fitxer amb aquest nom a la mateixa carpeta."""
+    out = []
+    for p in paths:
+        stem, ext = os.path.splitext(os.path.basename(p))
+        m = _SUFIX.match(stem)
+        if not m:
+            continue
+        net = os.path.join(os.path.dirname(p), m.group("net") + ext)
+        out.append({"path": p, "net": net, "existeix": os.path.exists(net)})
+    return out
+
+
+def neteja_noms(f, paths):
+    """Treu els (2) dels noms. Si ja hi ha la mateixa canco amb el nom net, es queda
+       la de mes qualitat amb el nom net i l'altra va a la paperera de Windows."""
+    from .comu import _espectre, qualitat_tupla
+    esp = _espectre()
+    fets, paperera = [], []
+    f.parcial = {"fets": fets, "paperera": paperera}
+    # primer els de menys sufixos: "X (2)" abans que "X (2) (2)"
+    for i, x in enumerate(sorted(noms_repetits(paths), key=lambda x: len(x["path"])), 1):
+        f.comprova()
+        p, net = x["path"], x["net"]
+        f.progres(i - 1, len(paths), os.path.basename(p))
+        if not os.path.isfile(p):
+            continue
+        try:
+            if os.path.exists(net):
+                if qualitat_tupla(p, esp) > qualitat_tupla(net, esp):
+                    sistema.a_la_paperera(net)
+                    biblioteca.oblida(net)
+                    paperera.append(os.path.basename(net))
+                else:
+                    sistema.a_la_paperera(p)
+                    biblioteca.oblida(p)
+                    paperera.append(os.path.basename(p))
+                    f.say("   %s  -> paperera (ja hi era, igual o millor)" % os.path.basename(p))
+                    continue
+            os.rename(p, net)
+            biblioteca.mou_fitxer(p, net)
+            fets.append(os.path.basename(net))
+            f.say("   %s  ->  %s" % (os.path.basename(p), os.path.basename(net)))
+        except Exception as e:
+            f.say("   !! %s: %s" % (os.path.basename(p), e))
+    biblioteca.desa_cau()
+    if (fets or paperera) and config.carrega()["rekordbox"].get("activa", True):
+        try:
+            exporta_rekordbox(f)
+        except Exception as e:
+            f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % e)
+    escriu_report(f, "Treure els (2) dels noms", [("Reanomenades", len(fets)), ("A la paperera", len(paperera))],
+                  [("REANOMENADES", "", ["   " + x for x in fets]),
+                   ("A LA PAPERERA  (copia repetida; es quedava la de mes qualitat)", "", ["   " + x for x in paperera])])
+    return {"fets": fets, "paperera": paperera}
+
+
 def per_moure(f):
     """Biblioteca: les cancons de '1 Noves' (i Remixos), amb el que els falta per
        poder anar a la col.leccio, i les de '2 Musica' (per escoltar-les, comparar-les
@@ -224,7 +303,11 @@ def per_moure(f):
     k = config.carpetes(cfg)
     if not k["noves"]:
         raise RuntimeError("Encara no has triat la carpeta de la teva musica (Configuracio > Carpetes).")
+    comprova_carpetes(k)
     items = biblioteca.escaneja([k["noves"]], f)
+    # si una carpeta es dins de l'altra, cada canco nomes a la seva
+    if _dins(k["coleccio"], k["noves"]):
+        items = [(p, e) for p, e in items if not _dins(p, k["coleccio"])]
     if not cfg["moure"].get("inclou_remixos", True) and k["remixos"]:
         r = os.path.normcase(k["remixos"])
         items = [(p, e) for p, e in items if not os.path.normcase(p).startswith(r)]
@@ -239,9 +322,12 @@ def per_moure(f):
         biblioteca.desa_cau()
     files = [_fila(p, e, cfg, k) for p, e in sorted(items, key=lambda x: -x[1].get("m", 0))]
     col = biblioteca.escaneja([k["coleccio"]], f) if k["coleccio"] and os.path.isdir(k["coleccio"]) else []
+    if _dins(k["noves"], k["coleccio"]):
+        col = [(p, e) for p, e in col if not _dins(p, k["noves"])]
     files += [_fila(p, e, cfg, k) for p, e in sorted(col, key=lambda x: (sa(x[1].get("a", "")), sa(x[1].get("t", ""))))]
     generes = sorted({e.get("g") for _p, e in col + items if e.get("g")}, key=sa)
     return {"files": files, "generes": generes, "obligatoris": cfg["moure"]["obligatoris"],
+            "repetits": noms_repetits([x["path"] for x in files]),
             "qualitat_ok": cfg["moure"].get("qualitat_ok", True), "carpeta": k["noves"],
             "desti": k["coleccio"], "khz_minim": cfg["qualitat"]["khz_minim"]}
 
@@ -291,20 +377,45 @@ def mou(f, paths):
     k = config.carpetes(cfg)
     if not k["coleccio"]:
         raise RuntimeError("No hi ha carpeta de col.leccio configurada.")
+    comprova_carpetes(k)
+    from .comu import _espectre, qualitat_tupla
+    esp = _espectre()
     os.makedirs(k["coleccio"], exist_ok=True)
     f.say("== Movent %d cancons a %s ==" % (len(paths), k["coleccio"]))
-    moguts = []
+    moguts, paperera, ja = [], [], []
     f.parcial = lambda: {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": None}
     for i, p in enumerate(paths, 1):
         f.comprova()
         f.progres(i - 1, len(paths), os.path.basename(p))
         if not os.path.isfile(p):
             continue
-        desti = unic(os.path.join(k["coleccio"], os.path.basename(p)))
-        shutil.move(p, desti)
+        if _dins(os.path.dirname(p), k["coleccio"]):
+            ja.append(p)                       # ja hi es: no la moguis sobre ella mateixa
+            continue
+        desti = os.path.join(k["coleccio"], os.path.basename(p))
+        try:
+            if os.path.exists(desti):
+                # la mateixa canco (mateix nom) ja hi es: es queda la de mes qualitat, sense "(2)"
+                if qualitat_tupla(p, esp) > qualitat_tupla(desti, esp):
+                    sistema.a_la_paperera(desti)
+                    biblioteca.oblida(desti)
+                    paperera.append(os.path.basename(desti) + "  (la que hi havia, pitjor)")
+                    f.say("   ~~ %s: la nova es millor, la d'abans a la paperera" % os.path.basename(p))
+                else:
+                    sistema.a_la_paperera(p)
+                    biblioteca.oblida(p)
+                    paperera.append(os.path.basename(p) + "  (ja hi era igual o millor)")
+                    f.say("   == %s: ja hi era (igual o millor); la de 1 Noves a la paperera" % os.path.basename(p))
+                    continue
+            shutil.move(p, desti)
+        except Exception as e:
+            f.say("   !! %s: %s" % (os.path.basename(p), e))
+            continue
         biblioteca.mou_fitxer(p, desti)
         moguts.append(desti)
         f.say("   %s" % os.path.basename(desti))
+    if ja:
+        f.say("   (%d ja eren a la col.leccio)" % len(ja))
     biblioteca.desa_cau()
     xml = None
     if moguts and cfg["rekordbox"].get("activa", True):
@@ -312,9 +423,10 @@ def mou(f, paths):
             xml = exporta_rekordbox(f)
         except Exception as e:
             f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % e)
-    escriu_report(f, "Moure a la col.leccio", [("Mogudes", len(moguts))],
-                  [("MOGUDES  -> " + k["coleccio"], "", ["   " + os.path.basename(x) for x in moguts])])
-    return {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": xml}
+    escriu_report(f, "Moure a la col.leccio", [("Mogudes", len(moguts)), ("Repetides (paperera)", len(paperera))],
+                  [("MOGUDES  -> " + k["coleccio"], "", ["   " + os.path.basename(x) for x in moguts]),
+                   ("JA HI ERAN AMB EL MATEIX NOM  -> paperera de Windows", "", ["   " + x for x in paperera])])
+    return {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": xml, "repetides": len(paperera)}
 
 
 # ---------------------------------------------------------------------------

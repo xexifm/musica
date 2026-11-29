@@ -124,6 +124,13 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 23. **Mp3tag** s'obre amb `/fn:"ruta sencera"` (nomes aquell fitxer; amb `/fp`
    carregava tota la carpeta).
 
+24. **Memoria cau del WebView2**: despres d'actualitzar, la finestra pot seguir
+   amb els .js vells i el Python nou (ronda 4: Inici penjat i la pantalla vella de
+   Moure va moure cancons de la col.leccio sobre elles mateixes amb "(2)").
+   `main._neteja_cau_web` buida la cau quan canvien els fitxers de `app/web`.
+   `organitza.mou` no mou mai el que ja es a la col.leccio ni fa "(2)" (es queda
+   la de mes qualitat), i `neteja_noms` (boto a Biblioteca) arregla els noms.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

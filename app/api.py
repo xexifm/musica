@@ -34,6 +34,7 @@ FEINES = {
     "baixa_resultat": ("Baixant un resultat", accions.baixa_resultat, True),
     "per_moure": ("Mirant que es pot moure", organitza.per_moure, False),
     "moure": ("Movent a la col.leccio", organitza.mou, True),
+    "neteja_noms": ("Traient els (2) dels noms", organitza.neteja_noms, True),
     "reorganitza": ("Reorganitzant les carpetes", organitza.reorganitza, True),
     "rekordbox": ("Escrivint el rekordbox.xml", organitza.exporta_rekordbox, False),
     "tauler": ("Llegint la col.leccio", lambda f: biblioteca.estadistiques(f), False),

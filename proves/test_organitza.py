@@ -112,3 +112,35 @@ def test_passa_de_3_colleccio_a_2_musica(tmp_path, mp3_bo):
 
 def test_location_windows():
     assert organitza.location(r"C:\Users\jo\Música\a b.mp3").endswith("/a%20b.mp3") or os.name != "nt"
+
+
+def test_moure_no_mou_les_que_ja_son_a_la_colleccio_i_arregla_els_2(tmp_path, mp3_bo):
+    """Ronda 4: la pantalla vella (de la memoria cau) va enviar a MOURE cancons que ja
+       eren a la col.leccio i les va deixar amb "(2)" i "(2) (2)" al nom."""
+    config.actualitza({"carpetes": {"base": str(tmp_path / "M")}})
+    organitza.crea_estructura()
+    k = config.carpetes()
+    a = _mp3(os.path.join(k["coleccio"], "A - Una.mp3"), mp3_bo, "A", "Una")
+    m = organitza.mou(Feina("m", "prova"), [a])
+    assert m["moguts"] == 0 and os.listdir(k["coleccio"]) == ["A - Una.mp3"]
+    # la mateixa canco a 1 Noves: no fa "(2)", es queda una sola copia
+    b = _mp3(os.path.join(k["noves"], "A - Una.mp3"), mp3_bo, "A", "Una")
+    organitza.mou(Feina("m", "prova"), [b])
+    assert os.listdir(k["coleccio"]) == ["A - Una.mp3"] and not os.path.exists(b)
+    # els noms que van quedar amb (2): tornen al de sempre
+    os.rename(a, os.path.join(k["coleccio"], "A - Una (2) (2).mp3"))
+    _mp3(os.path.join(k["coleccio"], "B - Dues (2).mp3"), mp3_bo, "B", "Dues")
+    _mp3(os.path.join(k["coleccio"], "B - Dues.mp3"), mp3_bo, "B", "Dues")
+    r = organitza.per_moure(Feina("m", "prova"))
+    assert sorted(os.path.basename(x["path"]) for x in r["repetits"]) == ["A - Una (2) (2).mp3", "B - Dues (2).mp3"]
+    n = organitza.neteja_noms(Feina("n", "prova"), [x["path"] for x in r["repetits"]])
+    assert n["fets"] == ["A - Una.mp3"] and len(n["paperera"]) == 1
+    assert sorted(os.listdir(k["coleccio"])) == ["A - Una.mp3", "B - Dues.mp3"]
+    assert organitza.per_moure(Feina("m", "prova"))["repetits"] == []
+
+
+def test_noves_i_colleccio_la_mateixa_carpeta(tmp_path):
+    import pytest
+    config.actualitza({"carpetes": {"base": str(tmp_path / "M"), "noves": str(tmp_path / "X"), "coleccio": str(tmp_path / "X")}})
+    with pytest.raises(RuntimeError, match="mateixa"):
+        organitza.per_moure(Feina("m", "prova"))

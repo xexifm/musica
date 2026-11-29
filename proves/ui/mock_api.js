@@ -62,7 +62,7 @@
     fila("REMIX Dua Lipa", "Levitating (Purple Disco Machine Remix)", "+3", "House", "2020", 19.9, [], true),
     fila("Dom Dolla", "Saving Up", "+3", "Tech House", "2023", 20.2, [], false, true), fila("Chris Lake", "Turn Off The Lights", "+4", "Tech House", "2019", 19.9, [], false, true),
     fila("Morat", "Besos en Guerra", "+1", "Pop", "2018", 20.0, [], false, true), fila("Dua Lipa", "Houdini", "", "Automatic", "2023", 19.6, ["energia"], false, "festa")],
-    generes: ["Tech House", "House", "Reggaeton", "Pop", "Català"], obligatoris: ["titol", "artista", "energia", "genere", "any"], qualitat_ok: true, khz_minim: 19 };
+    repetits: [{ path: P + "2 Música\\ABBA - Mamma Mia (2) (2).mp3", net: P + "2 Música\\ABBA - Mamma Mia.mp3", existeix: false }], generes: ["Tech House", "House", "Reggaeton", "Pop", "Català"], obligatoris: ["titol", "artista", "energia", "genere", "any"], qualitat_ok: true, khz_minim: 19 };
   const log = ["== Baixant 7 cançons de Soulseek (nomes mp3 320 kbps) ==", "   Cada canco s'etiqueta i va a _NOU tan bon punt acaba de baixar-se.", "", "   | Searching: Fisher - Losing It", "   | Downloading: Fisher - Losing It.mp3 from 'djmaster'", "   OK  Fisher - Losing It.mp3", "   | Searching: Mau P - Drugs From Amsterdam", "   OK  Mau P - Drugs From Amsterdam.mp3", "   xx  Rosalia - Despecha.mp3  (tallada a 16.2 kHz (per sota de 19): possible fake)", "== Reintentant 1 cancons tallades amb altres fonts ==", "   [1/1] Rosalía - Despechá", "   OK  Rosalía - Despechá.mp3"];
   const resultats = {
     tauler: tauler, llistes: { llistes, seleccionades: ["a", "b", "__liked__"], preferides: ["a", "b", "e"] }, compara: comp,

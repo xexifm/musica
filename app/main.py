@@ -128,9 +128,10 @@ def obre_finestra(debug=False):
     except Exception:
         pass
     _neteja_temporals()
+    magatzem = config.ruta_dades("webview", "x").rsplit(os.sep, 1)[0]
+    _neteja_cau_web(magatzem)
     try:
-        webview.start(debug=debug, http_server=True, private_mode=False,
-                      storage_path=config.ruta_dades("webview", "x").rsplit(os.sep, 1)[0])
+        webview.start(debug=debug, http_server=True, private_mode=False, storage_path=magatzem)
     finally:
         from nucli.feines import GESTOR
         GESTOR.atura_tot()
@@ -152,6 +153,48 @@ def _en_tancar():
         text = ("Hi ha una feina en marxa: %s.\n\nSi tanques, s'aturara (el que ja s'ha fet es queda).\n\n"
                 "Vols tancar igualment?" % f.titol)
     return bool(sistema.pregunta_si_no("Musica", text))
+
+
+def _empremta_web():
+    """Una empremta dels fitxers de la finestra (canvia quan s'actualitza el programa)."""
+    import hashlib
+    h = hashlib.sha1()
+    web = os.path.join(AQUI, "web")
+    for dp, _dn, fn in sorted(os.walk(web)):
+        for n in sorted(fn):
+            q = os.path.join(dp, n)
+            try:
+                st = os.stat(q)
+            except OSError:
+                continue
+            h.update(("%s|%d|%d\n" % (os.path.relpath(q, web), st.st_size, int(st.st_mtime))).encode("utf-8"))
+    return h.hexdigest()
+
+
+def _neteja_cau_web(magatzem):
+    """El WebView2 guarda els .js i .css a la memoria cau i, despres d'actualitzar,
+       pot seguir fent servir els vells amb el Python nou (ronda 4: Inici penjat i
+       MOURE amb la pantalla d'abans). Si la finestra ha canviat, buida la cau."""
+    import shutil
+    marca = os.path.join(magatzem, "versio_web.txt")
+    ara = _empremta_web()
+    try:
+        abans = open(marca, encoding="utf-8").read().strip()
+    except Exception:
+        abans = ""
+    if abans == ara:
+        return
+    for dp, dn, _fn in os.walk(magatzem):
+        for d in list(dn):
+            if d in ("Cache", "Code Cache", "GPUCache", "Service Worker"):
+                shutil.rmtree(os.path.join(dp, d), ignore_errors=True)
+                dn.remove(d)
+    try:
+        os.makedirs(magatzem, exist_ok=True)
+        with open(marca, "w", encoding="utf-8") as fh:
+            fh.write(ara)
+    except Exception:
+        pass
 
 
 def _neteja_temporals():

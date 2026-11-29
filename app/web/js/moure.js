@@ -38,7 +38,9 @@ function pintaMoure() {
   const nEdits = Object.keys(E).length;
   const obl = new Set(M.obligatoris);
   const inp = (f, c, ample, extra = "") => `<input class="ed ${E[f.path] && c in E[f.path] ? "canviat" : ""} ${obl.has(c) && !val(f, c) ? "buit" : ""}" data-p='${q(f.path)}' data-c="${c}" value="${h(val(f, c))}" style="min-width:${ample}px" ${extra}>`;
+  const rep = M.repetits || [];
   $("#mv-cont").innerHTML = `
+    ${rep.length ? `<div class="avis-caixa mb fila"><div><b>${num(rep.length)} cançons tenen «(2)» al nom</b> (un error de la versió d'abans en moure-les). Ho arreglo: els torno el nom de sempre i, si n'hi ha dues de iguals, em quedo la de més qualitat i l'altra va a la paperera de Windows.</div><span class="espai"></span><button class="btn prim" id="mv-noms">Arreglar els noms</button></div>` : ""}
     <div class="fila mb"><div class="segment">${[["noves", `${h(S.ini.noms.noves)} (${noves.length})`], ["coleccio", `${h(S.ini.noms.coleccio)} (${num(col.length)})`], ["totes", "Totes"]].map(([v, t]) => `<button class="${lloc === v ? "on" : ""}" data-lloc="${v}">${t}</button>`).join("")}</div>
       ${lloc === "noves" ? `<div class="segment">${[["totes", "Totes"], ["completar", `Per completar (${noves.length - nLlestes})`], ["llestes", `Llestes (${nLlestes})`]].map(([v, t]) => `<button class="${filtre === v ? "on" : ""}" data-f="${v}">${t}</button>`).join("")}</div>` : ""}
       <input type="text" id="mv-text" placeholder="Busca per artista, títol o gènere" value="${h(S.moureText)}" style="flex:1;min-width:130px">
@@ -63,6 +65,12 @@ function pintaMoure() {
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="mv-n">${nMoure()}</b> llestes de ${h(S.ini.noms.noves)} marcades per moure</span><span class="espai"></span>
       <button class="btn prim gran" id="mv-mou">${ico("moure")}Moure a ${h(S.ini.noms.coleccio)}</button></div>`;
   $$("[data-f]").forEach((b) => (b.onclick = () => { S.moureFiltre = b.dataset.f; pintaMoure(); }));
+  if ($("#mv-noms")) $("#mv-noms").onclick = async () => {
+    const iguals = rep.filter((x) => x.existeix).length;
+    if (!(await confirma("Arreglar els noms", `${num(rep.length - iguals)} es reanomenaran (sense el «(2)»).${iguals ? ` ${num(iguals)} tenen al costat la mateixa cançó amb el nom bo: em quedo la de més qualitat i l'altra va a la paperera de Windows.` : ""} Tanca el rekordbox abans.`, "Arreglar-los"))) return;
+    const e = await feina("neteja_noms", { paths: rep.map((x) => x.path), _titol: "Traient els (2) dels noms" });
+    if (teResultat(e)) { toast(`${num(e.resultat.fets.length)} noms arreglats${e.resultat.paperera.length ? `, ${num(e.resultat.paperera.length)} repetides a la paperera` : ""}.`, "ok"); carregaMoure(true); }
+  };
   $$("[data-lloc]").forEach((b) => (b.onclick = () => { S.moureLloc = b.dataset.lloc; S.moureMax = 300; pintaMoure(); }));
   if ($("#mv-mes")) $("#mv-mes").onclick = () => { S.moureMax += 500; pintaMoure(); };
   $("#mv-text").oninput = (e) => {
