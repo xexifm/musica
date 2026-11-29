@@ -82,16 +82,26 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
   i el botó ancorat no apunten a la carpeta del programa sinó a un llançador a
   `%LOCALAPPDATA%\Musica` que el programa refà cada cop que s'obre: si mous
   la carpeta del programa, obre'l un cop amb `Musica.bat` i tot torna a anar.
-- **Actualitzar:** Configuració › Programa › *Buscar actualitzacions*, o doble
-  clic a `Actualitzar.bat`. La configuració no es toca.
+- **Actualitzar:** en obrir, el programa mira si hi ha una versió nova i et
+  pregunta si l'instal·la (es pot treure a Configuració › Programa). També a
+  Configuració › Programa › *Buscar actualitzacions*, o doble clic a
+  `Actualitzar.bat`. La configuració no es toca.
+- **Si el repositori de GitHub és privat:** a cada ordinador cal entrar a GitHub
+  un cop. Fes doble clic a `Actualitzar.bat`: el Git et demanarà entrar (s'obre
+  el navegador) i ho recordarà. Fins llavors, la comprovació en obrir no trobarà
+  res. Qui no tingui accés al repositori no podrà actualitzar.
 
 ---
 
 ## 3. Les pantalles
 
 A l'esquerra hi ha el menú, ordenat pel camí de les cançons. A baix de tot hi
-ha **Activitat**: el que està fent el programa ara mateix, amb el progrés i una
-creu per aturar-ho. A baix de la finestra apareix el **reproductor** quan
+ha **Activitat**: el que està fent el programa ara mateix, amb el progrés i el
+botó **Aturar** (es conserva el que ja s'ha fet). Només hi pot anar una feina
+de Soulseek alhora: si en comences una altra, va a la **cua** i comença sola
+quan acaba l'anterior; les de la cua es poden cancel·lar des d'aquí mateix o
+des de la pantalla Activitat (a l'esquerra totes les feines; a la dreta, en
+gran, la que tries). El reproductor d'Spotify surt com una targeta just a sobre. A baix de la finestra apareix el **reproductor** quan
 escoltes una cançó (espai = play/pausa).
 
 Si tanques la finestra amb una feina en marxa, et pregunta abans. Si una

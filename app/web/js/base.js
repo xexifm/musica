@@ -14,7 +14,7 @@
 const S = {
   ini: null, vista: "inici",
   feinaAct: null,         // feina exclusiva en curs (la del bloc d'Activitat)
-  historial: [],
+  feines: {}, ordreFeines: [], actSel: null,   // totes les feines principals d'aquesta sessio (Activitat)
   llistes: null, seleccio: new Set(), preferides: new Set(), nomesPreferides: false,
   comparacio: null, mostraIgnorades: false, mostraTens: false, triades: new Set(),
   cerca: null, cercaTriades: {}, soulseek: null, etiquetarCom: null,
@@ -83,16 +83,28 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
   let desde = 0, ja = {};
   const log = [], acum = {};
   const principal = !LLEUGERES.includes(tipus);
+  // R: el que en sap la finestra (Activitat la ensenya; R.e es l'ultim estat que ha arribat)
+  const R = { id, tipus, titol: params._titol || tipus, params, log, parcial: acum, estat: r.en_cua ? "en_cua" : "corrent", e: null };
+  const repinta = (tot) => { if (S.vista !== "activitat") return; if (tot) VISTES.activitat(); else pintaLlistaFeines(); };
   if (principal) {
-    comencaActivitat({ id, tipus, titol: params._titol || tipus, log, parcial: acum });
-    if (S.vista === "activitat") VISTES.activitat();
+    S.feines[id] = R; S.ordreFeines.unshift(id);
+    if (r.en_cua) toast(`${ico("activitat")} <b>A la cua:</b> ${h(R.titol)}<br><small>Començarà quan acabi «${h(r.davant)}».</small>`);
+    else { comencaActivitat(R); S.actSel = id; }
+    pintaWidget(); repinta(true);
   }
   for (;;) {
     await dorm(450);
     const e = await api().feina(id, desde, ja);
     if (!e) return null;
+    R.e = e;
     log.push(...e.log);
     desde = e.log_n;
+    const veig = () => S.vista === "activitat" && S.actSel === id;
+    if (principal && R.estat === "en_cua" && e.estat === "corrent") {        // li ha arribat el torn
+      R.estat = "corrent"; comencaActivitat(R);
+      if (!S.actSel || !S.feines[S.actSel] || S.feines[S.actSel].estat !== "corrent") S.actSel = id;
+      pintaWidget(); repinta(true);
+    }
     if (e.parcial) {
       const nou = Object.entries(e.parcial).some(([k, v]) => (Array.isArray(v) ? v.length : acum[k] !== v));
       for (const [k, v] of Object.entries(e.parcial)) {
@@ -101,19 +113,22 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
       ja = e.parcial_n || ja;
       if (nou) {
         if (enParcial) { try { enParcial(acum, e); } catch (err) { console.error(err); } }
-        if (principal && S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) pintaResultat({ tipus, estat: "corrent", resultat: acum });
+        if (principal && veig()) pintaResultat({ tipus, estat: "corrent", resultat: acum, params });
       }
     }
-    if (principal) pintaActivitat(e);
-    if (S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) pintaConsola(log, e);
-    if (e.estat !== "corrent") {
+    if (principal && e.estat === "corrent") { pintaActivitat(e); if (S.vista === "activitat") pintaLlistaFeines(); }
+    if (veig() && e.estat === "corrent") pintaConsola(log, e);
+    if (e.estat !== "corrent" && e.estat !== "en_cua") {
       e.logComplet = log;
+      R.estat = e.estat;
       if (principal) {
-        acabaActivitat(e); S.historial.unshift(e); S.historial = S.historial.slice(0, 10);
-        if (S.vista === "activitat" && S.feinaAct && S.feinaAct.id === id) VISTES.activitat();
+        if (S.feinaAct === R) acabaActivitat(e);
+        pintaWidget();
+        repinta(veig());
       }
-      const veure = principal ? () => { S.feinaAct = e; mostra("activitat"); } : null;
-      if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
+      const veure = principal ? () => { S.actSel = id; mostra("activitat"); } : null;
+      if (e.cancellada) toast("Treta de la cua: " + h(R.titol), "avis");
+      else if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
       else if (e.estat === "aturada" && !silenci) toast(e.resultat ? "Aturat. Es conserva el que s'havia fet fins ara." : "Aturat.", "avis", e.resultat && veure);
       else if (e.estat === "fet" && principal && S.vista !== "activitat") toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
       return e;
@@ -121,15 +136,14 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
   }
 }
 
-function comencaActivitat(f) {
-  S.feinaAct = f;
+/* La finestreta d'Activitat del menu: la feina en marxa (amb Aturar) i la cua (amb Cancel.lar). */
+function comencaActivitat(R) {
+  S.feinaAct = R;
   document.body.classList.add("treballant");
   $("#act").classList.remove("fet");
-  $("#act-det").textContent = f.titol;
+  $("#act-det").textContent = R.titol;
   $("#act-barra-p").hidden = false;
   $("#act-barra").style.width = "0";
-  $("#act-atura").hidden = false;
-  $("#act-atura").onclick = (e) => { e.stopPropagation(); api().atura(f.id); };
 }
 function pintaActivitat(e) {
   const pct = e.total ? Math.min(100, (100 * e.fet) / e.total) : null;
@@ -141,9 +155,28 @@ function pintaActivitat(e) {
 function acabaActivitat(e) {
   document.body.classList.remove("treballant");
   $("#act").classList.add("fet");
-  $("#act-atura").hidden = true;
   $("#act-barra-p").hidden = true;
   $("#act-det").textContent = ({ fet: "Fet: ", error: "Error: ", aturada: "Aturat: " }[e.estat] || "") + e.titol;
+}
+function pintaWidget() {
+  const R = S.feinaAct, corre = !!(R && R.estat === "corrent");
+  const cua = S.ordreFeines.map((id) => S.feines[id]).filter((x) => x && x.estat === "en_cua");
+  $("#act-atura").hidden = !corre;
+  $("#act-cua").hidden = !cua.length;
+  $("#act-cua-n").textContent = cua.length === 1 ? `1 a la cua: ${cua[0].titol}` : `${cua.length} a la cua`;
+}
+function lligaWidget() {
+  $("#act-atura").onclick = async (ev) => {
+    ev.stopPropagation(); ev.preventDefault();
+    const R = S.feinaAct;
+    if (!R || R.estat !== "corrent") return;
+    if (await confirma("Aturar", `Aturo «${h(R.titol)}»? El que ja s'ha fet es conserva.`, "Aturar")) api().atura(R.id);
+  };
+  $("#act-buida").onclick = async (ev) => {
+    ev.stopPropagation(); ev.preventDefault();
+    const n = $("#act-cua-n").textContent;
+    if (await confirma("Cancel·lar la cua", `Trec de la cua el que encara no ha començat (${h(n)}). El que està en marxa continua.`, "Cancel·lar-les")) api().buida_cua();
+  };
 }
 
 /* ------------------------------------------------------------------ reproductor */

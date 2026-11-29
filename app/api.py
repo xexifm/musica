@@ -151,7 +151,14 @@ class Api:
             f = GESTOR.comenca(tipus, params.pop("_titol", titol), fn, exclusiva=excl, **params)
         except RuntimeError as e:
             return {"error": str(e)}
-        return {"id": f.id}
+        return {"id": f.id, "en_cua": f.estat == "en_cua",
+                "davant": GESTOR.actual.titol if f.estat == "en_cua" and GESTOR.actual else ""}
+
+    def buida_cua(self):
+        """Cancel.la totes les feines que esperen torn."""
+        n = len(GESTOR.cua)
+        GESTOR.buida_cua()
+        return n
 
     def feina(self, fid, desde=0, ja=None):
         """Estat d'una feina: el registre a partir de 'desde' i, del resultat
@@ -414,6 +421,10 @@ class Api:
 
     def comprova_actualitzacio(self):
         return {"pendents": sistema.hi_ha_actualitzacio(), "versio": sistema.versio()}
+
+    def novetats_versio(self):
+        """Els titols dels canvis nous (per ensenyar-los abans d'actualitzar)."""
+        return sistema.canvis_nous()
 
     def actualitza(self):
         if GESTOR.ocupat():

@@ -36,11 +36,27 @@ async function arrenca() {
   const v = S.ini.versio;
   $("#versio").innerHTML = v.commit ? `Versió ${h(v.commit)} · ${h(v.data)}` : "";
   lligaReproductor();
+  lligaWidget();
   actualitzaXips();
   mostra("inici");
   if (S.ini.falta.includes("carpeta_musica") && !S.ini.importat) assistent();
   if (S.ini.feina && S.ini.feina.estat === "corrent") toast("Hi ha una feina en marxa: " + h(S.ini.feina.titol));
   bucleNovetats();
+  if ((S.ini.config.actualitzacions || {}).en_obrir !== false) setTimeout(miraActualitzacions, 4000);
+}
+
+/* En obrir: si hi ha una versio nova a GitHub, pregunta si s'instal.la (es tria a Configuracio > Programa). */
+async function miraActualitzacions() {
+  const r = await api().comprova_actualitzacio();
+  if (!r || !r.pendents) return;
+  const canvis = await api().novetats_versio();
+  const n = r.pendents;
+  const m = modal(`<h2>Hi ha una versió nova</h2><p class="suau">${n === 1 ? "Hi ha 1 canvi nou" : `Hi ha ${n} canvis nous`} a GitHub:</p>
+    ${canvis.length ? `<ul class="canvis-nous">${canvis.map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
+    <p class="apagat petit">Tancaré la finestra, baixaré la versió nova i el tornaré a obrir. La teva configuració no es toca.${S.feinaAct && S.feinaAct.estat === "corrent" ? " <b>Ara hi ha una feina en marxa:</b> espera que acabi." : ""}</p>
+    <div class="fila dreta mt2"><button class="btn fantasma" id="ac-no">Més tard</button><button class="btn prim" id="ac-si">${ico("refresca")}Actualitzar ara</button></div>`, { tanca: true });
+  $("#ac-no", m).onclick = tancaModal;
+  $("#ac-si", m).onclick = async () => { const x = await api().actualitza(); if (!x.ok) toast(h(x.error), "err"); else tancaModal(); };
 }
 
 if (window.pywebview && window.pywebview.api) arrenca();

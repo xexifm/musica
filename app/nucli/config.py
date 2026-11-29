@@ -227,6 +227,9 @@ DEFECTE = {
         "subcarpeta": "Festa",    # dins de 2 Musica; a dins, una carpeta per festa (data)
         "reintents": 3,           # quants cops es torna a buscar una que no surt
     },
+    "actualitzacions": {
+        "en_obrir": True,        # en obrir el programa, mirar si n'hi ha i preguntar si s'actualitza
+    },
     "programada": {
         "activa": False,
         "hora": "03:30",

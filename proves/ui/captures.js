@@ -98,6 +98,22 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await espera(600);
   await pg.screenshot({ path: path.join(SORTIDA, "botigues.png") });
   await pg.evaluate(() => tancaModal());
+  // Activitat: una baixada en marxa, una feina a la cua i el reproductor d'Spotify al lateral
+  await pg.evaluate(() => {
+    window.__CORRENT = true; window.__CUA = true;
+    const tracks = [...window.__COMP.llistes.flatMap((l) => l.falten)];
+    feina("baixar", { tracks, _titol: "Baixant 7 cançons" });
+    feina("remixos", { cancons: [], _titol: "Remixos de 5 cançons" });
+    mostra("activitat"); obreSpotify({ a: "Fisher", t: "Losing It" });
+  });
+  await espera(1600);
+  await pg.screenshot({ path: path.join(SORTIDA, "activitat-cua.png") });
+  await pg.evaluate(() => { window.__CORRENT = false; window.__CUA = false; tancaSpotify(); });
+  // en obrir: hi ha una versio nova
+  await pg.evaluate(() => { window.__ACTUALITZACIO = true; miraActualitzacions(); });
+  await espera(700);
+  await pg.screenshot({ path: path.join(SORTIDA, "actualitzacio.png") });
+  await pg.evaluate(() => tancaModal());
   await pg.evaluate(() => mostra("config", "rekordbox"));
   await espera(1200);
   await pg.screenshot({ path: path.join(SORTIDA, "config-rekordbox.png") });

@@ -113,6 +113,8 @@ VISTES.config = async (anar) => {
 
     <div class="targeta" id="sec-programa"><h2>Programa</h2>
       <p class="suau">Versió <b style="color:var(--text)">${h(S.ini.versio.commit || "?")}</b> · ${h(S.ini.versio.data || "")} · branca ${h(S.ini.versio.branca || "?")}<br><span class="apagat petit">${h(S.ini.versio.missatge || "")}</span></p>
+      <div class="formulari mb"><span class="etiq">Mirar si n'hi ha en obrir</span>${interr("actualitzacions.en_obrir", (c.actualitzacions || {}).en_obrir !== false)}
+        <span class="ajuda">Cada cop que obres el programa mira si hi ha una versió nova a GitHub i et pregunta si l'instal·les.</span></div>
       <div class="fila"><button class="btn" id="pr-comprova">${ico("refresca")}Buscar actualitzacions</button><button class="btn" id="pr-acces">Crear l'accés directe (barra de tasques)</button><button class="btn" id="pr-diag">Diagnòstic</button><button class="btn" id="cf-importa">Importar del sistema antic</button><button class="btn" data-mostra='${q(S.ini.dades)}'>${ico("carpeta")}Carpeta de dades</button></div>
       <div id="pr-res" class="mt"></div></div>`;
 
@@ -159,7 +161,7 @@ VISTES.config = async (anar) => {
   $("#pr-comprova").onclick = async () => {
     $("#pr-res").innerHTML = `<span class="suau">Mirant GitHub...</span>`;
     const r = await api().comprova_actualitzacio();
-    $("#pr-res").innerHTML = r.pendents == null ? `<span class="suau">No ho he pogut comprovar (sense connexió o sense git).</span>` :
+    $("#pr-res").innerHTML = r.pendents == null ? `<span class="suau">No ho he pogut comprovar (sense connexió, sense git, o el repositori és privat i en aquest ordinador encara no has entrat a GitHub: fes-ho un cop amb <b>Actualitzar.bat</b>).</span>` :
       r.pendents === 0 ? `<span class="etiqueta ok">Tens l'última versió</span>` :
         `<div class="info-caixa fila"><b>Hi ha ${r.pendents} canvis nous.</b><span class="espai"></span><button class="btn prim" id="pr-actualitza">Actualitzar ara</button></div>`;
     if ($("#pr-actualitza")) $("#pr-actualitza").onclick = actualitza;

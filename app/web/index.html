@@ -28,6 +28,7 @@
   <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M7 5v14M19 5 9 12l10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-seguent" viewBox="0 0 24 24"><path d="M17 5v14M5 5l10 7-10 7z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
   <symbol id="i-spotify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><path d="M6.6 9.1c3.6-1.1 7.9-.8 11 1.1M7.2 12.4c3-.9 6.5-.6 9.1 1M7.9 15.5c2.4-.7 5-.5 7 .7" fill="none" stroke="#14101d" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-atura" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
   <symbol id="i-cistella" viewBox="0 0 24 24"><path d="M3 5h2.5l2 10h10l2-7H7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.4" fill="currentColor"/><circle cx="16.5" cy="19" r="1.4" fill="currentColor"/></symbol>
   <symbol id="i-biblioteca" viewBox="0 0 24 24"><path d="M5 4v16M9 4v16M13.5 4.5l5.5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-festa" viewBox="0 0 24 24"><path d="M4 20 9 7l8 8zM9 7l2-4M15 5l1-2M19 9l2-1M17 12h3M13 4l1 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -72,10 +73,17 @@
       <a data-v="reports"><svg><use href="#i-reports"/></svg>Reports</a>
       <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
     </nav>
+    <div id="sp-panell" hidden>
+      <div class="fila sp-cap"><svg class="sp-logo"><use href="#i-spotify"/></svg><div class="sp-tit"><b>Spotify</b><small id="sp-de"></small></div><span class="espai"></span>
+        <button class="ico petit" title="Tancar" onclick="tancaSpotify()"><svg><use href="#i-x"/></svg></button></div>
+      <div id="sp-cos"></div>
+      <div class="fila sp-peu"><button class="btn prim petit" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium). Aquí només en sona un tros de 30 s." id="sp-sona" onclick="sonaSencera()"><svg><use href="#i-play"/></svg>Sencera</button><button class="btn petit" id="sp-obre" title="Obrir-la a l'app d'Spotify">Obrir</button></div>
+    </div>
     <a class="activitat-nav" data-v="activitat" id="act">
-      <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span><span class="espai"></span><button class="ico petit" id="act-atura" title="Aturar" hidden><svg><use href="#i-x"/></svg></button></div>
+      <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span></div>
       <div class="act-det" id="act-det">Res en marxa</div>
-      <div class="barra" id="act-barra-p" hidden><i id="act-barra"></i></div>
+      <div class="act-fila"><div class="barra" id="act-barra-p" hidden><i id="act-barra"></i></div><button class="btn perill petit" id="act-atura" title="Aturar la feina en marxa (es conserva el que ja s'ha fet)" hidden><svg><use href="#i-atura"/></svg>Aturar</button></div>
+      <div class="act-cua" id="act-cua" hidden><span id="act-cua-n"></span><button class="ico petit" id="act-buida" title="Cancel·lar les que esperen a la cua"><svg><use href="#i-x"/></svg></button></div>
     </a>
     <div class="peu" id="versio"></div>
   </aside>
@@ -102,13 +110,6 @@
   <audio id="audio" preload="metadata"></audio>
 </div>
 
-<div id="sp-panell" hidden>
-  <div class="fila sp-cap"><svg class="sp-logo"><use href="#i-spotify"/></svg><div class="sp-tit"><b>Spotify</b><small id="sp-de"></small></div><span class="espai"></span>
-    <button class="ico" title="Tancar" onclick="tancaSpotify()"><svg><use href="#i-x"/></svg></button></div>
-  <div id="sp-cos"></div>
-  <div class="fila sp-peu"><button class="btn prim petit" id="sp-sona" onclick="sonaSencera()"><svg><use href="#i-play"/></svg>Sencera al meu Spotify</button><button class="btn petit" id="sp-obre">Obrir a Spotify</button></div>
-  <p class="apagat petit sp-nota">Aquí en sona un tros de 30 s. «Sencera» la fa sonar al teu Spotify obert (PC o mòbil, amb Premium).</p>
-</div>
 
 <div id="toasts"></div>
 <div id="modal" hidden><div class="modal-caixa" id="modal-caixa"></div></div>

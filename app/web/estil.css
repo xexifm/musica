@@ -60,7 +60,7 @@ a { color: var(--cia); }
   border-right: 1px solid var(--vora);
   display: flex; flex-direction: column; padding: 18px 12px 12px; min-height: 0;
 }
-.marca { display: flex; align-items: center; gap: 12px; padding: 4px 8px 18px; }
+.marca { display: flex; align-items: center; gap: 12px; padding: 0 8px 10px; }
 .marca .nom { font-weight: 700; font-size: 21px; letter-spacing: .3px; }
 .marca .sub { color: var(--suau); font-size: 12px; }
 .vinil {
@@ -74,16 +74,17 @@ a { color: var(--cia); }
 .vinil.petit { width: 34px; height: 34px; }
 @keyframes gira { to { transform: rotate(360deg); } }
 
-#nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; flex: 1; }
+#nav { display: flex; flex-direction: column; gap: 1px; overflow-y: auto; flex: 1; min-height: 0; scrollbar-width: none; }
+#nav::-webkit-scrollbar { display: none; }
 #nav a {
-  display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 10px;
+  display: flex; align-items: center; gap: 11px; padding: 7px 12px; border-radius: 10px;
   color: var(--suau); text-decoration: none; cursor: pointer; position: relative; user-select: none;
 }
 #nav a svg { width: 19px; height: 19px; flex: none; }
 #nav a:hover { background: rgba(255, 255, 255, .04); color: var(--text); }
 #nav a.actiu { background: linear-gradient(90deg, rgba(155, 123, 255, .20), rgba(155, 123, 255, .04)); color: var(--text); }
 #nav a.actiu::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--grad); }
-#nav .sep { color: var(--apagat); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; padding: 16px 12px 6px; }
+#nav .sep { color: var(--apagat); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; padding: 11px 12px 4px; }
 .xip { margin-left: auto; background: var(--grad); color: #140d1f; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; }
 .xip.avis { background: var(--avis); }
 .peu { color: var(--apagat); font-size: 11.5px; padding: 10px 12px 2px; border-top: 1px solid var(--vora); }
@@ -258,7 +259,7 @@ body.amb-dock .barra-accio { bottom: -40px; }
 .caratules figcaption { font-size: 12px; color: var(--suau); margin-top: 4px; }
 
 /* activitat (a baix de la barra lateral) */
-.activitat-nav { display: grid; gap: 6px; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--vora); background: rgba(255, 255, 255, .025); cursor: pointer; text-decoration: none; color: var(--suau); }
+.activitat-nav { display: grid; gap: 6px; margin: 8px 0 4px; flex: none; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--vora); background: rgba(255, 255, 255, .025); cursor: pointer; text-decoration: none; color: var(--suau); }
 .activitat-nav:hover { border-color: var(--vora2); color: var(--text); }
 .activitat-nav.actiu { border-color: var(--lila); color: var(--text); }
 .activitat-nav .fila-act { display: flex; align-items: center; gap: 9px; }
@@ -408,13 +409,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .acc .ico + .ico { margin-left: 1px; }
 
 /* Spotify dins la finestra (per comparar amb l'arxiu) */
-#sp-panell { position: fixed; right: 16px; bottom: 14px; width: 360px; z-index: 21; background: rgba(30, 24, 44, .97); backdrop-filter: blur(14px);
-  border: 1px solid rgba(30, 215, 96, .35); border-radius: 16px; padding: 10px 12px 8px; box-shadow: var(--ombra); display: grid; gap: 8px; }
-body.amb-rp #sp-panell { bottom: 96px; }
+/* al lateral, com una targeta damunt d'Activitat */
+#sp-panell { margin: 8px 0 0; padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(30, 215, 96, .35);
+  background: rgba(30, 215, 96, .05); display: grid; gap: 7px; flex: none; }
 .sp-cap { gap: 10px; } .sp-logo { width: 22px; height: 22px; color: #1ed760; flex: none; }
 .sp-tit { display: grid; min-width: 0; } .sp-tit small { color: var(--suau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#sp-cos iframe { width: 100%; height: 152px; border: 0; border-radius: 12px; display: block; background: #282828; }
-.sp-espera { height: 152px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--suau); }
+#sp-cos iframe { width: 100%; height: 80px; border: 0; border-radius: 10px; display: block; background: #282828; }
+.sp-espera { height: 80px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--suau); font-size: 12.5px; }
+#sp-cos .suau { margin: 0; }
+.sp-cap { gap: 8px; } .sp-logo { width: 18px; height: 18px; }
+.sp-tit b { font-size: 13px; } .sp-tit small { font-size: 11.5px; }
+.sp-peu .btn { flex: 1; justify-content: center; }
 .sp-peu { gap: 8px; } .sp-nota { margin: 0; }
 
 /* tornar-la a buscar: la teva i les alternatives */
@@ -472,3 +477,42 @@ body.amb-rp #sp-panell { bottom: 96px; }
 .esp-creu b.esquerra { transform: translate(calc(-100% - 10px), -130%); }
 .botiga svg { width: 20px; height: 20px; color: var(--cia); flex: none; }
 .info-caixa svg, .toast svg { width: 16px; height: 16px; vertical-align: -3px; }
+
+/* finestreta d'Activitat: Aturar i la cua */
+#act-atura { padding: 3px 8px; font-size: 11.5px; } #act-atura svg { width: 10px; height: 10px; }
+.act-cua { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--avis); border-top: 1px solid var(--vora); padding-top: 5px; }
+.act-cua span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Activitat: la llista de feines fixa a l'esquerra, el detall gran a la dreta */
+.act-graella { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+.act-llista { position: sticky; top: 0; padding: 10px; max-height: calc(100vh - 150px); overflow-y: auto; }
+.act-grup + .act-grup { margin-top: 10px; }
+.act-sep { color: var(--apagat); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; padding: 4px 8px; }
+.act-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--suau); }
+.act-item:hover { background: rgba(255, 255, 255, .04); color: var(--text); }
+.act-item.on { background: rgba(155, 123, 255, .18); color: var(--text); }
+.act-txt { display: grid; min-width: 0; flex: 1; }
+.act-txt b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.act-txt small { font-size: 11.5px; color: var(--apagat); }
+.act-punt { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--apagat); }
+.act-punt.ok { background: var(--ok); } .act-punt.err { background: var(--err); } .act-punt.avis { background: var(--avis); }
+.act-punt.lila { background: var(--mag); box-shadow: 0 0 0 3px rgba(255, 79, 216, .25); }
+#act-detall { min-width: 0; }
+/* el que falta per baixar */
+.per-baixar { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; max-height: 340px; overflow-y: auto; }
+.pb { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, .03); min-width: 0; }
+.pb img { width: 28px; height: 28px; border-radius: 5px; flex: none; }
+.pb > span { display: grid; min-width: 0; } .pb b, .pb small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb b { font-weight: 500; font-size: 13px; } .pb small { color: var(--suau); font-size: 11.5px; }
+/* cap targeta d'una graella no s'eixampla mes del que toca (les taules no se'n surten) */
+.reixa > * { min-width: 0; }
+.canvis-nous { margin: 8px 0; padding-left: 20px; color: var(--suau); max-height: 260px; overflow-y: auto; } .canvis-nous li { margin: 3px 0; }
+.activitat-nav > * { min-width: 0; }
+.act-fila { display: flex; align-items: center; gap: 8px; }
+.act-fila .barra { flex: 1; }
+.act-fila:has(> .barra[hidden]) #act-atura { margin-left: auto; }
+/* amb la targeta d'Spotify oberta, el menu s'estreny perque tot hi capiga sense desplacar-se */
+body.amb-sp #nav a { padding-top: 4px; padding-bottom: 4px; }
+body.amb-sp #nav .sep { padding: 6px 12px 2px; }
+body.amb-sp .marca { padding-bottom: 4px; }
+body.amb-sp .marca .vinil { width: 34px; height: 34px; }

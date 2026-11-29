@@ -131,6 +131,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `organitza.mou` no mou mai el que ja es a la col.leccio ni fa "(2)" (es queda
    la de mes qualitat), i `neteja_noms` (boto a Biblioteca) arregla els noms.
 
+25. **Cua de feines** (ronda 5): `Gestor.comenca` posa les exclusives "en_cua"
+   si ja n'hi ha una en marxa i `_seguent` les engega quan acaba; `Feina.aturar`
+   d'una de la cua la cancel.la (`cancellada`). A la finestra cada feina principal
+   es un registre `S.feines[id]` (`S.ordreFeines`, `S.actSel`); Activitat te la
+   llista fixa a l'esquerra i el detall a la dreta; la finestreta del menu te
+   Aturar i "N a la cua" amb cancel.lar.
+26. **Actualitzacions en obrir** (`actualitzacions.en_obrir`, Configuracio >
+   Programa): `miraActualitzacions` pregunta i ensenya els canvis. El git de fons
+   va amb `GIT_TERMINAL_PROMPT=0` i `GCM_INTERACTIVE=never` (si el repositori es
+   privat i no s'ha entrat a GitHub, falla en lloc de quedar penjat; el primer
+   login es fa amb Actualitzar.bat, que te consola).
+27. El reproductor d'Spotify es una targeta al lateral, damunt d'Activitat
+   (`#sp-panell`, embed compacte de 80 px); el menu no te barra de desplacament.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

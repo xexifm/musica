@@ -5,8 +5,10 @@ Feines en segon pla.
 Tot el que triga (llegir Spotify, baixar, mirar la qualitat...) corre en un
 fil a part com a 'Feina'. La finestra pregunta cada mig segon com va
 (registre, progres, resultat) i pot aturar-la. Nomes hi pot haver UNA feina
-alhora: Soulseek nomes admet una sessio per usuari i, a mes, dues feines
-tocant les mateixes carpetes alhora es buscar-se problemes.
+EXCLUSIVA alhora: Soulseek nomes admet una sessio per usuari i, a mes, dues
+feines tocant les mateixes carpetes alhora es buscar-se problemes. Les que
+arriben mentre n'hi ha una en marxa van a la CUA (estat "en_cua") i comencen
+soles quan acaba l'anterior; les de la cua es poden cancel.lar.
 
 Cada feina acaba escrivint un report a %LOCALAPPDATA%\\Musica\\reports.
 """
@@ -43,7 +45,7 @@ class Feina:
         self.id = "%s-%d" % (tipus, int(time.time() * 1000))
         self.tipus = tipus
         self.titol = titol
-        self.estat = "corrent"          # corrent | fet | error | aturada
+        self.estat = "corrent"          # en_cua | corrent | fet | error | aturada
         self.log = []
         self.fet = 0
         self.total = 0
@@ -82,6 +84,8 @@ class Feina:
 
     # --- aturar -------------------------------------------------------------
     def aturar(self):
+        if self.estat == "en_cua" and (getattr(self, "gestor", None) or GESTOR).cancella(self):
+            return
         self._aturar.set()
         for p in list(self._processos):
             try:
@@ -155,6 +159,7 @@ class Feina:
             "resultat": self.resultat if self.estat != "corrent" else None,
             "segons": int((self.fi or time.time()) - self.inici),
             "report": self.report, "exclusiva": self.exclusiva,
+            "cancellada": getattr(self, "cancellada", False),
         }
 
 
@@ -162,7 +167,8 @@ class Gestor:
     def __init__(self):
         self.actual = None
         self.anteriors = {}
-        self._bloq = threading.Lock()
+        self.cua = []                  # [(feina, funcio, args, kw)] que esperen torn
+        self._bloq = threading.RLock()
         self.en_acabar = []            # funcions(feina) a cridar quan acaba una feina
 
     def ocupat(self):
@@ -170,20 +176,59 @@ class Gestor:
 
     def comenca(self, tipus, titol, funcio, *args, exclusiva=True, **kw):
         """Engega una feina. Les 'exclusives' (les que fan servir Soulseek o
-           mouen fitxers) no poden coincidir; les lleugeres (llegir, buscar a
+           mouen fitxers) no poden coincidir: si ja n'hi ha una en marxa, la nova
+           va a la cua i comenca sola quan toca. Les lleugeres (llegir, buscar a
            Spotify...) poden anar en paral.lel."""
         with self._bloq:
-            if exclusiva and self.ocupat():
-                raise RuntimeError("Ja hi ha una feina en marxa (%s). Espera que acabi o atura-la."
-                                   % self.actual.titol)
             f = Feina(tipus, titol)
             f.exclusiva = exclusiva
+            f.gestor = self
+            self.anteriors[f.id] = f
+            # nomes en guardem unes quantes (mai les de la cua ni la que corre)
+            vives = {x[0].id for x in self.cua} | ({self.actual.id} if self.actual else set())
+            for k in [k for k in list(self.anteriors)[:-16] if k not in vives]:
+                self.anteriors.pop(k, None)
+            if exclusiva and (self.ocupat() or self.cua):
+                f.estat = "en_cua"
+                f.say("A la cua: comencara quan acabi %s." % (self.actual.titol if self.actual else "l'anterior"))
+                self.cua.append((f, funcio, args, kw))
+                return f
             if exclusiva:
                 self.actual = f
-            self.anteriors[f.id] = f
-            # nomes en guardem unes quantes
-            for k in list(self.anteriors)[:-12]:
-                self.anteriors.pop(k, None)
+        self._engega(f, funcio, args, kw)
+        return f
+
+    def cancella(self, f):
+        """Treu de la cua una feina que encara no ha comencat."""
+        with self._bloq:
+            for x in list(self.cua):
+                if x[0] is f:
+                    self.cua.remove(x)
+                    f.cancellada = True
+                    f.say("Cancel.lada abans de comencar.")
+                    f.fi = time.time()
+                    f.estat = "aturada"
+                    return True
+        return False
+
+    def buida_cua(self):
+        for x in list(self.cua):
+            self.cancella(x[0])
+
+    def _seguent(self):
+        """Quan acaba l'exclusiva en marxa, comenca la primera de la cua."""
+        with self._bloq:
+            if self.ocupat() or not self.cua:
+                return
+            f, funcio, args, kw = self.cua.pop(0)
+            f.estat = "corrent"
+            f.inici = time.time()
+            f.say("Comenca.")
+            self.actual = f
+        self._engega(f, funcio, args, kw)
+
+    def _engega(self, f, funcio, args, kw):
+        tipus = f.tipus
 
         def corre():
             try:
@@ -218,9 +263,10 @@ class Gestor:
                         cb(f)
                     except Exception:
                         pass
+                if f.exclusiva:
+                    self._seguent()
 
         threading.Thread(target=corre, daemon=True, name="feina-" + tipus).start()
-        return f
 
     def corre_aqui(self, tipus, titol, funcio, *args, **kw):
         """Igual que comenca(), pero al fil actual (mode automatic, sense finestra)."""
@@ -246,6 +292,7 @@ class Gestor:
         """En tancar la finestra: atura la feina en marxa i espera que plegui
            (aixi el sockseek no es queda baixant amagat i el .conf temporal
            amb la contrasenya s'esborra)."""
+        self.buida_cua()
         f = self.actual
         if f is None or f.estat != "corrent":
             return

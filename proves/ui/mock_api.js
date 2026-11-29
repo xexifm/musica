@@ -45,6 +45,7 @@
       { id: "__liked__", nom: "Cançons que m'agraden", total: 412, tens: 410, avis: "", falten: [tr(["Rosalía"], "Despechá", "2022", 157, 6, "Cançons que m'agraden"), tr(["Bad Bunny"], "Tití Me Preguntó", "2022", 243, 7, "Cançons que m'agraden")] },
     ],
   };
+  window.__COMP = comp;
   const tauler = {
     col: { total: 3184, generes: [["Tech House", 612], ["Reggaeton", 488], ["Pop", 402], ["House", 351], ["Català", 214], ["Garage", 160], ["80s", 155], ["Techno", 121], ["Chill", 97]], energies: [["+0", 210], ["+1", 644], ["+2", 1022], ["+3", 803], ["+4", 391], ["(buida)", 114]], decades: [["1970s", 81], ["1980s", 340], ["1990s", 288], ["2000s", 412], ["2010s", 1203], ["2020s", 812], ["(sense any)", 48]], dubtoses: 23, sense_khz: 410, baix_bitrate: 5 },
     nou: { total: 46, generes: [], energies: [], decades: [], dubtoses: 2, sense_khz: 0, baix_bitrate: 0 },
@@ -86,14 +87,22 @@
   const impl = {
     estat_inicial: () => ini, novetats: () => ({ missatges: [] }),
     ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
-    comenca: (tipus, params) => { const id = tipus + ++n; feines[id] = { tipus, params, t: 0 }; return { id }; },
+    comenca: (tipus, params) => { const id = tipus + ++n; const cua = !!(window.__CUA && tipus === "remixos"); feines[id] = { tipus, params, t: 0, cua }; return { id, en_cua: cua, davant: "Baixant 7 cançons" }; },
+    buida_cua: () => 1, novetats_versio: () => ["Moure: la finestra vella de la memoria cau movia la col.leccio", "Cua de feines i Activitat nova"],
+    comprova_actualitzacio: () => (window.__ACTUALITZACIO ? { pendents: 2, versio: {} } : { pendents: 0 }),
     feina: (id) => { const f = feines[id]; f.t++;
       if (f.tipus === "etiquetar" && (f.t === 1 || window.__LENT)) {   // les propostes arriben a trossos
         const r = resultats.etiquetar;
         return { id, tipus: f.tipus, titol: "Preparant canvis d'etiquetes", estat: "corrent", fet: 1, total: 5, text: "", log: [], log_n: 0, segons: 3, exclusiva: false,
           parcial: { propostes: f.t === 1 ? r.propostes.slice(0, 1) : [], feina_id: "x", arrel: r.arrel }, parcial_n: { propostes: 1 } };
       }
+      if (f.cua) return { id, tipus: f.tipus, titol: f.params._titol, estat: "en_cua", fet: 0, total: 0, text: "", log: f.t === 1 ? ["A la cua: començarà quan acabi Baixant 7 cançons."] : [], log_n: 1, segons: 0, exclusiva: true };
       const corrent = window.__CORRENT && f.tipus === "baixar";
+      if (corrent && f.params.tracks && f.params.tracks.length) {
+        const tr = f.params.tracks;
+        return { id, tipus: f.tipus, titol: f.params._titol, estat: "corrent", fet: 2, total: tr.length, text: "", log: f.t === 1 ? log : [], log_n: log.length, segons: 242, exclusiva: true,
+          parcial: f.t === 1 ? { fets: tr.slice(0, 2).map((t) => ({ ...t, path: P + "1 Noves\\" + t.title + ".mp3", khz: 20.1 })), pendents: tr.length - 2, rebutjats: [], gates: [] } : { pendents: tr.length - 2 }, parcial_n: { fets: 2 } };
+      }
       return { id, tipus: f.tipus, titol: (f.params && f.params._titol) || f.tipus, estat: corrent ? "corrent" : "fet", fet: 3, total: 7, text: "Downloading: Mau P - Drugs From Amsterdam.mp3", log: f.t === 1 ? log : [], log_n: log.length, error: "", resultat: corrent ? null : resultats[f.tipus], segons: 154, report: "x", exclusiva: true }; },
     audio: (p) => ({ url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artista: "Fisher", khz: 20.1, caratula: null }),
     espectre: () => ({ src: window.__ESPECTRE || C(5), khz: 17.1, minim: 19, durada: 360, nyquist: 22.05, br: 320, artista: "Rosalía", titol: "Despechá", nom: "x.mp3" }),

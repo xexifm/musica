@@ -424,7 +424,11 @@ def _crea_lnk(lnk):
 #  Versio i actualitzacio (git, com el programa de Cornella)
 # ---------------------------------------------------------------------------
 def _git(*args, timeout=60):
-    return run(["git", "-C", config.ARREL_PROGRAMA] + list(args), timeout=timeout)
+    # Sense finestra no es pot preguntar res: si el repositori es privat i encara no
+    # has entrat a GitHub en aquest ordinador, que falli de seguida en lloc de quedar
+    # penjat (l'Actualitzar.bat, amb consola, si que et deixa entrar-hi).
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    return run(["git", "-C", config.ARREL_PROGRAMA] + list(args), timeout=timeout, env=env)
 
 
 def versio():
@@ -448,6 +452,15 @@ def hi_ha_actualitzacio():
         return int(r.stdout.strip()) if r.returncode == 0 else None
     except Exception:
         return None
+
+
+def canvis_nous(maxim=12):
+    """Els missatges dels canvis que hi ha a GitHub i encara no tens."""
+    try:
+        r = _git("log", "--format=%s", "-n", str(maxim), "HEAD..@{u}", timeout=15)
+        return [x for x in r.stdout.splitlines() if x.strip()] if r.returncode == 0 else []
+    except Exception:
+        return []
 
 
 def llanca_actualitzador():
