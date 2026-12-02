@@ -35,19 +35,27 @@ def test_baixar_filtra_reintenta_i_etiqueta(entorn):
     from mutagen import File as MFile
     tracks = [{"title": "Losing It", "artists": ["Fisher"], "dur": 8, "llista": "DJ"},
               {"title": "Cancó fake", "artists": ["Pep"], "dur": 8, "llista": "DJ"},
-              {"title": "Una notrobada", "artists": ["Ningu"], "dur": 8, "llista": "DJ"}]
+              {"title": "Una notrobada", "artists": ["Ningu"], "dur": 8, "llista": "DJ"},
+              {"title": "Una nomestrany", "artists": ["Algu"], "dur": 8, "llista": "DJ"}]
     f = Feina("baixar", "prova")
     r = accions.baixar(f, tracks, {"soundcloud": False})
     noms = sorted(os.path.basename(t["path"]) for t in r["fets"])
-    assert noms == ["Fisher - Losing It.mp3", "Pep - Cancó fake.mp3"], "\n".join(f.log)
-    assert [t["title"] for t in r["fallats"]] == ["Una notrobada"]
+    assert noms == ["Algu - Una nomestrany.mp3", "Fisher - Losing It.mp3", "Pep - Cancó fake.mp3"], "\n".join(f.log)
+    # la que no surt amb el nom exacte: es busca amb un nom mes simple i queda PER CONFIRMAR
+    assert r["fallats"] == [] and [c["track"]["title"] for c in r["per_confirmar"]] == ["Una notrobada"]
+    c = r["per_confirmar"][0]
+    assert c["cerca"] == "Ningu Una notrobada" and os.path.dirname(c["path"]) == config.carpetes()["confirmar"]
+    assert [x["path"] for x in accions.per_confirmar()] == [c["path"]]
+    acc = accions.confirma(Feina("c", "prova"), [c["path"]])
+    assert acc["fets"][0]["path"] == os.path.join(config.carpetes()["noves"], "Ningu - Una notrobada.mp3")
+    assert accions.per_confirmar() == []
     assert any("tallada" in x["motiu"] for x in r["rebutjats"])
     k = config.carpetes()
     a = MFile(os.path.join(k["noves"], "Fisher - Losing It.mp3"), easy=True)
     assert a["artist"] == ["Fisher"] and a["title"] == ["Losing It"] and a["date"] == ["2020"]
     assert not os.path.exists(os.path.join(k["noves"], "_tmp"))
-    # la tallada rebutjada s'ha esborrat: nomes queden les dues bones
-    assert sum(1 for _d, _n, fs in os.walk(str(entorn)) for x in fs if x.endswith(".mp3")) == 2
+    # la tallada rebutjada s'ha esborrat: nomes queden les bones (i la confirmada)
+    assert sum(1 for _d, _n, fs in os.walk(str(entorn)) for x in fs if x.endswith(".mp3")) == 4
     assert all(t["khz"] >= 19 for t in r["fets"])
     assert f.report and os.path.isfile(f.report)
     # el .conf temporal amb la contrasenya s'ha esborrat

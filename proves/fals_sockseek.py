@@ -39,8 +39,11 @@ if entrada.lower().endswith(".csv"):
                 continue
             orig = tallat if "fake" in r["Title"].lower() else bo
             print("Downloading: %s - %s from 'usuari_%s'" % (r["Artist"], r["Title"], "dolent" if orig == tallat else "bo"))
-            shutil.copy(orig, os.path.join(out, "%s - %s.mp3" % (r["Artist"], r["Title"])))
-            print("Succeeded")
+            # 'nomestrany': el fitxer es diu d'una altra manera (com "03.-Amante bandido.mp3");
+            # nomes el "succeeded" del sockseek diu de quina canco es
+            nom = "03.-pista rara.mp3" if "nomestrany" in r["Title"].lower() else "%s - %s.mp3" % (r["Artist"], r["Title"])
+            shutil.copy(orig, os.path.join(out, nom))
+            print("[009] SongJob: succeeded: %s - %s: usuari_bo\\Musica\\%s" % (r["Artist"], r["Title"], nom))
 else:
     print("Downloading: %s from 'usuari_bo'" % entrada)
     shutil.copy(bo, os.path.join(out, "%s.mp3" % entrada))

@@ -70,14 +70,17 @@
       <a data-v="etiquetes"><svg><use href="#i-etiqueta"/></svg>Dades d'Spotify</a>
       <a data-v="duplicats"><svg><use href="#i-duplicats"/></svg>Duplicats</a>
       <div class="sep">Altres</div>
-      <a data-v="reports"><svg><use href="#i-reports"/></svg>Reports</a>
       <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
     </nav>
     <div id="sp-panell" hidden>
-      <div class="fila sp-cap"><svg class="sp-logo"><use href="#i-spotify"/></svg><div class="sp-tit"><b>Spotify</b><small id="sp-de"></small></div><span class="espai"></span>
+      <div class="fila sp-cap"><button class="ico petit sp-play" id="sp-play" title="Play / pausa (un tros de 30 s)" onclick="playPausaSpotify()"><svg><use href="#i-play"/></svg></button>
+        <div class="sp-tit"><small class="sp-marca"><svg class="sp-logo"><use href="#i-spotify"/></svg>Spotify</small><b id="sp-de"></b></div>
         <button class="ico petit" title="Tancar" onclick="tancaSpotify()"><svg><use href="#i-x"/></svg></button></div>
-      <div id="sp-cos"></div>
-      <div class="fila sp-peu"><button class="btn prim petit" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium). Aquí només en sona un tros de 30 s." id="sp-sona" onclick="sonaSencera()"><svg><use href="#i-play"/></svg>Sencera</button><button class="btn petit" id="sp-obre" title="Obrir-la a l'app d'Spotify">Obrir</button></div>
+      <div class="sp-barra" id="sp-barra"><i></i></div>
+      <div class="suau petit" id="sp-avis" hidden></div>
+      <div id="sp-cos" hidden></div>
+      <div class="fila sp-peu"><a href="#" id="sp-sona" onclick="sonaSencera();return false" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium)">Sencera al meu Spotify</a><span class="espai"></span><a href="#" id="sp-obre" onclick="return false" title="Obrir-la a l'app d'Spotify">Obrir</a></div>
+      <div id="sp-amagat" aria-hidden="true"></div>
     </div>
     <a class="activitat-nav" data-v="activitat" id="act">
       <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span></div>

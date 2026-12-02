@@ -160,6 +160,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `comu.fitxers_de` (sense repetir Remixos dins de 1 Noves). Biblioteca hi suma
    les carpetes externes (`per_moure(altres=...)`, lloc "altra").
 
+30. **Cerca simple -> Per confirmar** (ronda 7): les que el sockseek no troba amb el
+   nom exacte d'Spotify es tornen a buscar per tandes (`baixar.tandes`: artista +
+   titol net, sense accents, artista curt, nomes titol) i el que surt va a
+   `<base>\_per_confirmar` (amagada) + `per_confirmar.json`; l'usuari l'escolta i
+   l'accepta (`confirma`: etiquetes d'Spotify i a 1 Noves) o la descarta. Es pot
+   treure amb `fonts.cerca_simple`. El nom de cada fitxer baixat es lliga a la seva
+   canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
+31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:
+   `api.cerca_reports`). Spotify a la finestra fa servir l'API de l'iframe
+   (`apiSpotify`): sona sol (WebView2 amb `--autoplay-policy=no-user-gesture-required`,
+   `main.obre_finestra`) i la targeta es una barreta; sense l'API, l'embed normal.
+   La canco que sona: boto `.actual/.sona` amb ones i `tr:has(...)` ressaltada.
+   Biblioteca s'ordena clicant les capcaleres (`S.moureOrdre`).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

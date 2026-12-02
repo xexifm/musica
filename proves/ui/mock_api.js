@@ -46,6 +46,10 @@
     ],
   };
   window.__COMP = comp;
+  const PERCONF = [
+    { path: P + "_per_confirmar\\Kase.O, SFDK - Ringui Dingui - con SFDK.mp3", nom_original: "01 Ringui Dingui (Con SFDK).mp3", cerca: "Kase.O Ringui Dingui", khz: 19.9, durada: 205, semblanca: "alta", track: tr(["Kase.O", "SFDK"], "Ringui Dingui - con SFDK", "2021", 205, 2) },
+    { path: P + "_per_confirmar\\The Tyets - Menorca.mp3", nom_original: "07 - Menorca (en directe).mp3", cerca: "The Tyets Menorca", khz: 20.1, durada: 262, semblanca: "mitjana", track: tr(["The Tyets"], "Menorca", "2022", 231, 5) },
+    { path: P + "_per_confirmar\\Pedro Marin - Aire - Remastered.mp3", nom_original: "Aire (Remix 2010).mp3", cerca: "Pedro Marin Aire", khz: 19.4, durada: 301, semblanca: "baixa", track: tr(["Pedro Marin"], "Aire - Remastered", "1983", 224, 6) }];
   const tauler = {
     col: { total: 3184, generes: [["Tech House", 612], ["Reggaeton", 488], ["Pop", 402], ["House", 351], ["Català", 214], ["Garage", 160], ["80s", 155], ["Techno", 121], ["Chill", 97]], energies: [["+0", 210], ["+1", 644], ["+2", 1022], ["+3", 803], ["+4", 391], ["(sense energia)", 114]], decades: [["1970s", 81], ["1980s", 340], ["1990s", 288], ["2000s", 412], ["2010s", 1203], ["2020s", 812], ["(sense any)", 48]], dubtoses: 23, sense_khz: 410, baix_bitrate: 5,
       khz: [["< 16 kHz", 4], ["16-17 kHz", 6], ["17-18 kHz", 5], ["18-19 kHz", 8], ["19-20 kHz", 1320], ["(sense mirar)", 410], [">= 20 kHz", 1431]].sort((a, b) => ["< 16 kHz", "16-17 kHz", "17-18 kHz", "18-19 kHz", "19-20 kHz", ">= 20 kHz", "(sense mirar)"].indexOf(a[0]) - ["< 16 kHz", "16-17 kHz", "17-18 kHz", "18-19 kHz", "19-20 kHz", ">= 20 kHz", "(sense mirar)"].indexOf(b[0])),
@@ -70,7 +74,7 @@
   const log = ["== Baixant 7 cançons de Soulseek (nomes mp3 320 kbps) ==", "   Cada canco s'etiqueta i va a _NOU tan bon punt acaba de baixar-se.", "", "   | Searching: Fisher - Losing It", "   | Downloading: Fisher - Losing It.mp3 from 'djmaster'", "   OK  Fisher - Losing It.mp3", "   | Searching: Mau P - Drugs From Amsterdam", "   OK  Mau P - Drugs From Amsterdam.mp3", "   xx  Rosalia - Despecha.mp3  (tallada a 16.2 kHz (per sota de 19): possible fake)", "== Reintentant 1 cancons tallades amb altres fonts ==", "   [1/1] Rosalía - Despechá", "   OK  Rosalía - Despechá.mp3"];
   const resultats = {
     tauler: tauler, llistes: { llistes, seleccionades: ["a", "b", "__liked__"], preferides: ["a", "b", "e"] }, compara: comp,
-    baixar: { fets: comp.llistes[0].falten.slice(0, 3).map((t) => ({ ...t, path: P + "_NOU\\a.mp3" })), fallats: [comp.llistes[2].falten[1]], rebutjats: [{ nom: "Rosalia - Despecha.mp3", motiu: "tallada a 16.2 kHz (per sota de 19): possible fake", path: "x" }], gates: [{ artists: ["Mau P"], title: "Drugs From Amsterdam (VIP Edit)", gate: "https://hypeddit.com/x", per: "Mau P - Drugs From Amsterdam" }] },
+    baixar: { per_confirmar: PERCONF, fets: comp.llistes[0].falten.slice(0, 3).map((t) => ({ ...t, path: P + "_NOU\\a.mp3" })), fallats: [comp.llistes[2].falten[1]], rebutjats: [{ nom: "Rosalia - Despecha.mp3", motiu: "tallada a 16.2 kHz (per sota de 19): possible fake", path: "x" }], gates: [{ artists: ["Mau P"], title: "Drugs From Amsterdam (VIP Edit)", gate: "https://hypeddit.com/x", per: "Mau P - Drugs From Amsterdam" }] },
     qualitat: { arrel: P + "MUSICA", minim: 19, mirades: 3184, cancons: [["Nada", "Amore Disperato", 15.9], ["La Frontera", "El Límite", 16.4], ["Van Morrison", "Moondance", 17.1], ["Mozart La Para", "Mujeres", 18.6], ["Matthias Meyer", "Tout Va Bien", 19.6]].map(([a, t, k], i) => ({ path: P + "MUSICA\\" + a + ".mp3", nom: a + " - " + t + ".mp3", khz: k, artista: a, titol: t, br: 320, dubtosa: k < 19 })) },
     etiquetar: { feina_id: "x", arrel: P + "_NOU", propostes: [
       { path: "p1", nom: "Fisher - Losing It.mp3", artista: "Fisher", titol: "Losing It", canvis: { any: { actual: "2019", proposat: "2018", font: "any: Spotify (8.0 punts)", descart: "d1" }, caratula: { actual: null, proposat: { src: C(1), w: 640, h: 640, kb: 88 }, font: "Spotify", descart: "d2" }, brossa: { camps: ["COMM", "TRCK", "TPUB", "TXXX"], descart: "d3" } } },
@@ -120,7 +124,9 @@
       moviments: [{ id: "rebutjats", que: "Les rebutjades (ja no cal guardar-les)", de: P + "2 Per revisar\\Rebutjades", a: "(paperera de Windows)", n: 12 },
         { id: "millors", que: "Les millors versions (es revisen amb les noves)", de: P + "2 Per revisar\\Millors versions", a: P + "1 Noves", n: 4, fusio: true },
         { id: "coleccio", que: "La col·lecció", de: P + "3 Col·lecció", a: P + "2 Música", n: 3184 }] }),
-    reports: () => [{ nom: "2026-11-28 183012 - Baixar", path: "r1" }, { nom: "2026-11-28 181500 - Mirar que falta", path: "r2" }],
+    reports: () => [{ nom: "2026-12-01 195203 - Baixar", path: "r1" }, { nom: "2026-11-30 181500 - Mirar que falta", path: "r2" }, { nom: "2026-11-29 120000 - Qualitat real (aturat)", path: "r3" }, { nom: "2026-11-28 100000 - Baixar (error)", path: "r4" }],
+    cerca_reports: (t) => (t.toLowerCase().includes("tyets") ? ["r1"] : []),
+    per_confirmar: () => PERCONF, descarta_confirmar: () => 1,
     llegeix_report: () => "==========\nREPORT  -  Baixar  -  28/11/2026 18:30\n==========\n\nRESUM\n   Es buscaven ........... 7\n   Baixades i OK ......... 6",
     ignorades: () => [{ clau: "k", titol: "Kerala", artistes: ["Bonobo"], quan: "20/11/2026" }],
     estat_programada: () => ({ estat: "Ready", propera: "29/11/2026 3:30:00" }), busca_antic: () => P,

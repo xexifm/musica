@@ -35,7 +35,10 @@ from .baixar import (
     Baixada,
     automatic,
     baixa_resultat,
-    baixar)
+    baixar,
+    confirma,
+    descarta_confirmar,
+    per_confirmar)
 from .remixos import (
     candidates_remix,
     remixos)
@@ -81,6 +84,9 @@ __all__ = [
     "automatic",
     "baixa_resultat",
     "baixar",
+    "confirma",
+    "descarta_confirmar",
+    "per_confirmar",
     "candidates_remix",
     "remixos",
     "millors",

@@ -40,6 +40,13 @@ function pintaMoure() {
   M.files.forEach((f) => { comptes[fitxaDe(f)] = (comptes[fitxaDe(f)] || 0) + 1; });
   const totes = delLloc.filter((f) => (!esNova(f) || filtre === "totes" || (filtre === "llestes" ? !f.falta.length : f.falta.length)) &&
     (!txt || `${f.artista} ${f.titol} ${f.nom} ${f.genere}`.toLowerCase().includes(txt)));
+  // ordenar clicant la capcalera (un altre clic, al reves)
+  const O = S.moureOrdre;
+  if (O) {
+    const clau = { titol: (f) => val(f, "titol").toLowerCase(), artista: (f) => val(f, "artista").toLowerCase(), energia: (f) => val(f, "energia") || "~",
+      genere: (f) => (val(f, "genere") || "~").toLowerCase(), any: (f) => val(f, "any") || "9999", khz: (f) => (f.khz == null ? 99 : f.khz), estat: (f) => f.falta.length }[O.col];
+    totes.sort((a, b) => { const x = clau(a), y = clau(b); return (x < y ? -1 : x > y ? 1 : 0) * O.dir; });
+  }
   const files = totes.slice(0, S.moureMax);
   const nLlestes = noves.filter((f) => !f.falta.length).length;
   const nEdits = Object.keys(E).length;
@@ -60,19 +67,24 @@ function pintaMoure() {
       <button class="btn" id="mv-aplica">Posar-ho</button><span class="espai"></span>
       <button class="btn ${nEdits ? "prim" : ""}" id="mv-desa" ${nEdits ? "" : "disabled"}>${ico("check")}Desar els canvis (${nEdits})</button></div>
     <datalist id="generes">${M.generes.map((g) => `<option value="${h(g)}">`).join("")}</datalist>
-    <div class="targeta" style="padding:8px 10px"><table class="taula moure"><thead><tr><th></th><th>Títol</th><th>Artista</th><th>Energia</th><th>Gènere</th><th>Any</th><th>Qualitat</th><th>Estat</th><th></th></tr></thead><tbody>
+    <div class="targeta" style="padding:8px 10px"><table class="taula moure"><thead><tr><th></th>${[["titol", "Títol"], ["artista", "Artista"], ["energia", "Energia"], ["genere", "Gènere"], ["any", "Any"], ["khz", "Qualitat"], ["estat", "Estat"]].map(([c, t]) => `<th class="ordena ${O && O.col === c ? "on" : ""}" data-ordre="${c}" title="Ordenar">${t}${O && O.col === c ? (O.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}<th></th></tr></thead><tbody>
     ${files.map((f) => `<tr data-fila='${q(f.path)}'><td style="width:30px"><input type="checkbox" data-sel='${q(f.path)}' ${S.moureTriades.has(f.path) ? "checked" : ""}></td>
       <td class="ed-c">${inp(f, "titol", 130)}</td><td class="ed-c">${inp(f, "artista", 110)}</td>
       <td class="ed-c"><select class="ed ${E[f.path] && "energia" in E[f.path] ? "canviat" : ""}" data-p='${q(f.path)}' data-c="energia"><option value="">–</option>${ENERGIES.map((x) => `<option ${val(f, "energia") === x ? "selected" : ""}>${x}</option>`).join("")}</select></td>
       <td class="ed-c">${inp(f, "genere", 120, 'list="generes"')}</td><td class="ed-c">${inp(f, "any", 56, 'maxlength="4"')}</td>
       <td>${khzBarra(f.khz, M.khz_minim)}</td>
-      <td>${diverses ? `<span class="etiqueta ${esNova(f) ? "" : "ok"}">${h(f.lloc === "altra" ? f.arrel.split(/[\\/]/).filter(Boolean).pop() : S.ini.noms[f.lloc] || f.lloc)}</span> ` : ""}${f.falta.length ? f.falta.map((x) => `<span class="etiqueta ${x === "qualitat" ? "err" : "avis"}">${CAMP_NOM[x] || x}</span>`).join(" ") : esNova(f) ? `<span class="etiqueta ok">llesta</span>` : ""}${f.carpeta && f.carpeta !== "." ? ` <span class="etiqueta lila">${h(f.carpeta)}</span>` : ""}</td>
+      <td>${diverses ? `<span class="etiqueta ${esNova(f) ? "" : "ok"}">${h(f.lloc === "altra" ? f.arrel.split(/[\\/]/).filter(Boolean).pop() : S.ini.noms[f.lloc] || f.lloc)}</span> ` : ""}${f.falta.length ? f.falta.map((x) => `<span class="etiqueta ${x === "qualitat" ? "err" : "avis"}">${CAMP_NOM[x] || x}</span>`).join(" ") : esNova(f) ? `<span class="etiqueta ok">llesta</span>` : ""}${f.carpeta && f.carpeta !== "." && !(diverses && f.lloc === "remixos" && f.carpeta === S.ini.noms.remixos) ? ` <span class="etiqueta lila">${h(f.carpeta)}</span>` : ""}</td>
       <td class="acc">${botonsFitxer(f.path, { track: { artista: val(f, "artista"), titol: val(f, "titol") }, carpeta: false })}</td></tr>`).join("")}
     </tbody></table>${files.length ? "" : `<p class="suau" style="padding:10px">Res per aquí.</p>`}
     ${totes.length > files.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(files.length)} de ${num(totes.length)}.</span><button class="btn petit" id="mv-mes">Mostra'n més</button><span class="apagat petit">o filtra per trobar-les.</span></div>` : ""}</div>
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="mv-n">${nMoure()}</b> llestes de ${h(S.ini.noms.noves)} marcades per moure</span><span class="espai"></span>
       <button class="btn prim gran" id="mv-mou">${ico("moure")}Moure a ${h(S.ini.noms.coleccio)}</button></div>`;
   $$("[data-f]").forEach((b) => (b.onclick = () => { S.moureFiltre = b.dataset.f; pintaMoure(); }));
+  $$("[data-ordre]").forEach((th) => (th.onclick = () => {
+    const c = th.dataset.ordre, O = S.moureOrdre;
+    S.moureOrdre = O && O.col === c ? (O.dir > 0 ? { col: c, dir: -1 } : null) : { col: c, dir: 1 };
+    pintaMoure();
+  }));
   if ($("#mv-noms")) $("#mv-noms").onclick = async () => {
     const iguals = rep.filter((x) => x.existeix).length;
     if (!(await confirma("Arreglar els noms", `${num(rep.length - iguals)} es reanomenaran (sense el «(2)»).${iguals ? ` ${num(iguals)} tenen al costat la mateixa cançó amb el nom bo: em quedo la de més qualitat i l'altra va a la paperera de Windows.` : ""} Tanca el rekordbox abans.`, "Arreglar-los"))) return;

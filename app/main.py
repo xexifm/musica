@@ -98,6 +98,10 @@ def main(argv):
 
 
 def obre_finestra(debug=False):
+    # el reproductor d'Spotify de la finestra ha de poder comencar a sonar sol
+    args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
+    if "--autoplay-policy" not in args:
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = (args + " --autoplay-policy=no-user-gesture-required").strip()
     try:
         import webview
     except ImportError:

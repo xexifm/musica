@@ -156,6 +156,11 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate i tall de
 freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
+Les que no surten amb el nom exacte d'Spotify es tornen a buscar amb noms més
+simples (sense «Radio Edit», sense el segon artista, sense accents...). El que
+surt així pot ser una altra versió, per això no va a `1 Noves`: queda **per
+confirmar** (Activitat, o la xifra a Inici). L'escoltes, la compares amb Spotify i
+dius *És aquesta* (s'etiqueta i va a `1 Noves`) o la descartes.
 
 ### 2 · Comprovar
 - **Qualitat**: mesura fins on arriba el so de cada cançó i et marca les
@@ -180,7 +185,8 @@ freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
   i també altres carpetes de l'ordinador. Les altres van a la paperera de Windows.
 
 ### Reports i Configuració
-Cada feina deixa un report. A Configuració: carpetes, Soulseek, Spotify (amb
+Cada feina deixa un report: són a **Activitat**, amb un cercador (també busca
+dins dels reports). A Configuració: carpetes, Soulseek, Spotify (amb
 els passos per crear l'app), qualitat, etiquetes, què ha de tenir una cançó per
 moure-la, rekordbox, baixada programada, ignorades i el **Diagnòstic**.
 

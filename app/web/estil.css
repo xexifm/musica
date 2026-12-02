@@ -145,7 +145,7 @@ h3 { font-size: 14px; margin: 0 0 8px; font-weight: 650; }
 .ico svg { width: 16px; height: 16px; }
 
 /* --- formularis ------------------------------------------------------------- */
-input[type=text], input[type=password], input[type=number], input[type=time], select, textarea {
+input[type=text], input[type=search], input[type=password], input[type=number], input[type=time], select, textarea {
   background: var(--fons2); border: 1px solid var(--vora2); border-radius: 9px; padding: 8px 11px; outline: none; min-width: 0;
 }
 input:focus, select:focus, textarea:focus { border-color: var(--lila); box-shadow: 0 0 0 3px rgba(155, 123, 255, .2); }
@@ -410,16 +410,26 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 
 /* Spotify dins la finestra (per comparar amb l'arxiu) */
 /* al lateral, com una targeta damunt d'Activitat */
-#sp-panell { margin: 8px 0 0; padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(30, 215, 96, .35);
-  background: rgba(30, 215, 96, .05); display: grid; gap: 7px; flex: none; }
+#sp-panell { margin: 8px 0 0; padding: 7px 8px 6px; border-radius: 12px; border: 1px solid rgba(30, 215, 96, .25);
+  background: rgba(30, 215, 96, .04); display: grid; gap: 5px; flex: none; position: relative; }
+#sp-panell.sonant { border-color: rgba(30, 215, 96, .55); }
+.sp-play { color: #1ed760; } .sp-play:hover { color: #3be477; }
+.sp-marca { display: flex; align-items: center; gap: 5px; color: #1ed760 !important; font-size: 10.5px !important; letter-spacing: .5px; text-transform: uppercase; }
+.sp-marca .sp-logo { width: 11px; height: 11px; }
+.sp-tit b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-barra { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.sp-barra i { display: block; height: 100%; width: 0; background: #1ed760; transition: width .4s linear; }
+.sp-peu a { font-size: 11.5px; color: var(--suau); text-decoration: none; }
+.sp-peu a:hover { color: #1ed760; }
+#sp-amagat { position: fixed; left: -10000px; top: 0; width: 300px; height: 80px; overflow: hidden; }
 .sp-cap { gap: 10px; } .sp-logo { width: 22px; height: 22px; color: #1ed760; flex: none; }
 .sp-tit { display: grid; min-width: 0; } .sp-tit small { color: var(--suau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #sp-cos iframe { width: 100%; height: 80px; border: 0; border-radius: 10px; display: block; background: #282828; }
 .sp-espera { height: 80px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--suau); font-size: 12.5px; }
 #sp-cos .suau { margin: 0; }
-.sp-cap { gap: 8px; } .sp-logo { width: 18px; height: 18px; }
+.sp-cap { gap: 6px; } .sp-logo { width: 18px; height: 18px; }
 .sp-tit b { font-size: 13px; } .sp-tit small { font-size: 11.5px; }
-.sp-peu .btn { flex: 1; justify-content: center; }
+
 .sp-peu { gap: 8px; } .sp-nota { margin: 0; }
 
 /* tornar-la a buscar: la teva i les alternatives */
@@ -565,3 +575,30 @@ body.amb-sp .marca .vinil { width: 34px; height: 34px; }
 .bc u { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
 .bc.fluix u { background: linear-gradient(90deg, #fb7185, #fbbf24); }
 .bc em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Activitat: cercador i reports */
+#act-cerca { width: 100%; margin-bottom: 8px; }
+.act-punt.buit { background: transparent; border: 2px solid var(--apagat); }
+.act-punt.buit.ok { border-color: rgba(74, 222, 128, .7); } .act-punt.buit.err { border-color: var(--err); } .act-punt.buit.avis { border-color: var(--avis); }
+.report-text { max-height: calc(100vh - 230px); overflow: auto; white-space: pre-wrap; }
+.report-text mark { background: rgba(251, 191, 36, .35); color: var(--text); border-radius: 3px; }
+
+/* la canco que sona: fila ressaltada i ones al boto (amb el ratoli, la pausa) */
+/* (amb :has, la fila es marca encara que la taula es torni a pintar) */
+tr:has([data-play].actual) td { background: rgba(255, 79, 216, .08) !important; }
+tr:has([data-play].actual) td:first-child, tr.sonant td:first-child { box-shadow: inset 3px 0 0 var(--mag); }
+.alt-fila.sonant, .alt-cap.sonant { background: rgba(255, 79, 216, .08); }
+[data-play].sona { color: var(--mag); }
+[data-play].sona svg { display: none; }
+[data-play].sona:hover .ones { display: none; }
+[data-play].sona:hover svg { display: block; }
+.ones { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.ones i { width: 3px; border-radius: 2px; background: var(--grad); animation: eq 0.9s ease-in-out infinite; }
+.ones i:nth-child(2) { animation-delay: -.3s; } .ones i:nth-child(3) { animation-delay: -.6s; } .ones i:nth-child(4) { animation-delay: -.15s; }
+
+/* Biblioteca: capcaleres per ordenar */
+th.ordena { cursor: pointer; user-select: none; white-space: nowrap; }
+th.ordena:hover { color: var(--text); }
+th.ordena.on { color: var(--cia); }
+.modal-caixa.per-conf { width: min(1200px, 96vw); }
+#a-pc .khz, #m-pc .khz { grid-template-columns: 80px 44px; }

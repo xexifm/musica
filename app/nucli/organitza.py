@@ -184,7 +184,7 @@ def reorganitza(f, ids):
 def crea_estructura():
     """Crea les carpetes que falten (primer cop, sense sistema antic)."""
     for c, p in config.carpetes().items():
-        if c not in ("base", "alternatives") and p:
+        if c not in ("base", "alternatives", "confirmar") and p:
             os.makedirs(p, exist_ok=True)
 
 

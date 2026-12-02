@@ -20,6 +20,7 @@ FEINES = {
     "llistes": ("Llegint les teves llistes", accions.llistes_disponibles, False),
     "compara": ("Mirant que et falta", accions.compara, False),
     "baixar": ("Baixant", accions.baixar, True),
+    "confirma": ("Acceptant les cancons trobades", accions.confirma, False),
     "candidates_remix": ("Preparant la col.leccio", accions.candidates_remix, False),
     "remixos": ("Buscant remixos", accions.remixos, True),
     "qualitat": ("Comprovant la qualitat", accions.qualitat, True),
@@ -303,6 +304,13 @@ class Api:
         """Inici: el llistat d'una barra dels grafics (un genere, una energia...)."""
         return biblioteca.cancons_grup(on, camp, valor)[:2000]
 
+    def per_confirmar(self):
+        """Les trobades amb una cerca mes simple que esperen que diguis si son la canco."""
+        return accions.per_confirmar()
+
+    def descarta_confirmar(self, paths):
+        return accions.descarta_confirmar(paths or [])
+
     def descarta_alternatives(self, paths):
         return accions.descarta(paths or [])
 
@@ -394,6 +402,21 @@ class Api:
     # ------------------------------------------------------------ reports
     def reports(self):
         return llista_reports()
+
+    def cerca_reports(self, text):
+        """Els reports que contenen 'text' (Activitat > cercador)."""
+        text = (text or "").strip().lower()
+        if len(text) < 3:
+            return []
+        out = []
+        for r in llista_reports():
+            try:
+                with open(r["path"], encoding="utf-8", errors="replace") as fh:
+                    if text in fh.read().lower():
+                        out.append(r["path"])
+            except Exception:
+                pass
+        return out
 
     def llegeix_report(self, path):
         d = os.path.join(config.carpeta_dades(), "reports")

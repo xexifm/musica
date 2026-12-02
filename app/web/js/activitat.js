@@ -6,19 +6,43 @@
 const ESTAT_TXT = { corrent: "En marxa", en_cua: "A la cua", fet: "Fet", error: "Error", aturada: "Aturat" };
 const ESTAT_CLS = { corrent: "lila", en_cua: "avis", fet: "ok", error: "err", aturada: "avis" };
 
-/* ================================================================== ACTIVITAT */
-VISTES.activitat = () => {
-  vista().innerHTML = capEina("Activitat", "El que fa el programa ara mateix, el que espera torn i el que ha fet.", "", `<button class="btn" onclick="mostra('reports')">${ico("reports")}Reports</button>`) +
-    `<div class="act-graella"><div class="targeta act-llista" id="act-llista"></div><div id="act-detall"></div></div>`;
-  if (!S.actSel || !S.feines[S.actSel]) S.actSel = (S.feinaAct && S.feinaAct.id) || S.ordreFeines[0] || null;
+/* ================================================================== ACTIVITAT
+   Feines d'aquesta sessio (ara, a la cua, fetes) i els REPORTS de totes les
+   anteriors (abans era una pantalla a part), amb un cercador per a totes dues. */
+const nomReport = (r) => {
+  const m = (r.nom || "").match(/^(\d{4})-(\d\d)-(\d\d)[ _](\d\d)(\d\d)\d\d[ _]-[ _](.*)$/);
+  return m ? { titol: m[6].replace(/_/g, " "), quan: `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` } : { titol: r.nom, quan: "" };
+};
+VISTES.activitat = async () => {
+  vista().innerHTML = capEina("Activitat", "El que fa el programa ara mateix, el que espera torn i tot el que ha fet (amb el seu report).", "") +
+    `<div class="act-graella"><div class="targeta act-llista"><input type="search" id="act-cerca" placeholder="Busca feines i reports..." value="${h(S.actCerca || "")}">
+      <div id="act-llista"></div></div><div id="act-detall"></div></div>`;
+  if (!S.actSel || (!S.feines[S.actSel] && !String(S.actSel).startsWith("r:"))) S.actSel = (S.feinaAct && S.feinaAct.id) || S.ordreFeines[0] || null;
+  $("#act-cerca").oninput = (ev) => {
+    S.actCerca = ev.target.value; clearTimeout(S._ac);
+    S._ac = setTimeout(async () => {   // tambe dins dels reports (que no surti nomes pel nom)
+      S.actTrobats = S.actCerca.trim().length >= 3 ? new Set(await api().cerca_reports(S.actCerca.trim())) : null;
+      pintaLlistaFeines();
+    }, 300);
+  };
   pintaLlistaFeines();
   pintaDetallFeina();
+  S.reports = await api().reports();
+  if (S.vista !== "activitat") return;
+  if (!S.actSel && S.reports.length) S.actSel = "r:" + S.reports[0].path;
+  pintaLlistaFeines();
+  if (String(S.actSel).startsWith("r:")) pintaDetallFeina();
 };
+VISTES.reports = () => mostra("activitat");     // la pantalla de Reports ara es dins d'Activitat
 function pintaLlistaFeines() {
   const c = $("#act-llista");
   if (!c) return;
-  const tots = S.ordreFeines.map((id) => S.feines[id]).filter(Boolean);
+  const txt = (S.actCerca || "").trim().toLowerCase();
+  const passa = (t) => !txt || t.toLowerCase().includes(txt);
+  const tots = S.ordreFeines.map((id) => S.feines[id]).filter((R) => R && passa(R.titol));
   const ara = tots.filter((R) => R.estat === "corrent"), cua = tots.filter((R) => R.estat === "en_cua").reverse(), abans = tots.filter((R) => !["corrent", "en_cua"].includes(R.estat));
+  const deSessio = new Set(Object.values(S.feines).map((R) => R.e && R.e.report).filter(Boolean));
+  const reps = (S.reports || []).filter((r) => !deSessio.has(r.path) && (passa(r.nom) || (S.actTrobats && S.actTrobats.has(r.path))));
   const fila = (R) => {
     const e = R.e || {};
     const pct = R.estat === "corrent" && e.total ? ` · ${Math.round((100 * e.fet) / e.total)}%` : "";
@@ -26,16 +50,37 @@ function pintaLlistaFeines() {
       <span class="act-txt"><b>${h(R.titol)}</b><small>${ESTAT_TXT[R.estat] || R.estat}${pct}${e.segons && R.estat !== "en_cua" ? " · " + mmss(e.segons) : ""}</small></span>
       ${R.estat === "en_cua" ? `<button class="ico petit" title="Treure-la de la cua" data-cancel="${h(R.id)}">${ico("x")}</button>` : ""}</a>`;
   };
-  const grup = (t, llista, extra = "") => llista.length ? `<div class="act-grup"><div class="fila"><span class="act-sep">${t}</span><span class="espai"></span>${extra}</div>${llista.map(fila).join("")}</div>` : "";
-  c.innerHTML = tots.length ? grup("Ara", ara) + grup(`A la cua (${cua.length})`, cua, cua.length > 1 ? `<button class="btn petit" data-buida>Buidar</button>` : "") + grup("Anteriors", abans)
-    : `<p class="suau petit" style="margin:4px">Encara no has fet res en aquesta sessió. Els reports de les feines d'altres dies són a <a href="#" onclick="mostra('reports');return false">Reports</a>.</p>`;
+  const filaRep = (r) => {
+    const n = nomReport(r), err = /\(error\)/i.test(n.titol), at = /\(aturat\)/i.test(n.titol);
+    return `<a class="act-item ${S.actSel === "r:" + r.path ? "on" : ""}" data-sel="${h("r:" + r.path)}"><span class="act-punt ${err ? "err" : at ? "avis" : "ok"} buit"></span>
+      <span class="act-txt"><b>${h(n.titol)}</b><small>${h(n.quan)}</small></span></a>`;
+  };
+  const grup = (t, llista, f, extra = "") => llista.length ? `<div class="act-grup"><div class="fila"><span class="act-sep">${t}</span><span class="espai"></span>${extra}</div>${llista.map(f).join("")}</div>` : "";
+  const html = grup("Ara", ara, fila) + grup(`A la cua (${cua.length})`, cua, fila, cua.length > 1 ? `<button class="btn petit" data-buida>Buidar</button>` : "") +
+    grup("En aquesta sessió", abans, fila) + grup(`Reports anteriors (${reps.length})`, reps.slice(0, 300), filaRep);
+  c.innerHTML = html || `<p class="suau petit" style="margin:6px">${txt ? "Res no coincideix amb la cerca." : "Encara no hi ha cap feina ni cap report."}</p>`;
   $$("[data-sel]", c).forEach((a) => (a.onclick = () => { S.actSel = a.dataset.sel; pintaLlistaFeines(); pintaDetallFeina(); }));
   $$("[data-cancel]", c).forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); api().atura(b.dataset.cancel); }));
   $$("[data-buida]", c).forEach((b) => (b.onclick = () => api().buida_cua()));
 }
+async function pintaReport(path) {
+  const d = $("#act-detall");
+  const r = (S.reports || []).find((x) => x.path === path) || { nom: path.split(/[\\/]/).pop(), path };
+  const n = nomReport(r);
+  d.innerHTML = `<div class="targeta"><div class="fila mb"><div><b>${h(n.titol)}</b><div class="suau petit">${h(n.quan)}</div></div><span class="espai"></span>
+      <button class="btn" id="rp-obre">${ico("reports")}Obrir al Bloc de notes</button></div><div class="pre report-text" id="rp-text">Llegint...</div></div>`;
+  $("#rp-obre").onclick = () => api().obre(path);
+  const text = await api().llegeix_report(path);
+  if (S.actSel !== "r:" + path || !$("#rp-text")) return;
+  const t = (S.actCerca || "").trim();
+  $("#rp-text").innerHTML = t.length >= 3 ? h(text).replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[&<>"']/g, (x) => h(x)), "gi"), (m) => `<mark>${m}</mark>`) : h(text);
+  const primer = $("#rp-text mark");
+  if (primer) primer.scrollIntoView({ block: "center" });
+}
 function pintaDetallFeina() {
   const d = $("#act-detall");
   if (!d) return;
+  if (String(S.actSel).startsWith("r:")) return pintaReport(S.actSel.slice(2));
   const R = S.feines[S.actSel];
   if (!R) { d.innerHTML = `<div class="targeta buit-gran"><div class="vinil"><span></span></div>Ara mateix no hi ha res en marxa.</div>`; return; }
   const e = R.e || {};
@@ -88,9 +133,11 @@ function pintaResultat(e) {
       <div class="targeta"><h2>Baixades${enMarxa ? " fins ara" : ""} (${fets.length})</h2>${fets.length ? `<p class="apagat petit">Totes han passat el control de qualitat (bitrate i tall de freqüències). Les tallades s'han rebutjat i s'ha buscat una altra font.</p><table class="taula"><tbody>${fets.map((t) => `<tr><td>${t.title ? canco(t) : h(t.nom)}</td><td>${t.khz !== undefined ? khzBarra(t.khz, minim) : ""}</td><td class="acc">${t.path ? botonsFitxer(t.path, { track: t.title ? t : null }) : t.title ? botoSpotify(t) : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap.</p>`}</div>
       ${dreta || `<div class="targeta mt"><h2>${e.estat === "aturada" ? "No baixades" : "No trobades"} (${fallats.length})</h2>${fallats.length ? `<table class="taula"><tbody>${fallats.map((t, i) => `<tr><td>${t.title ? canco(t) : h(t.artista + " - " + t.titol)}</td><td class="acc">${t.title ? botoSpotify(t) : ""}${t.title ? `<button class="ico" title="Buscar-la tu mateix a Soulseek" data-ama="${i}">${ico("cerca")}</button>` : ""}</td></tr>`).join("")}</tbody></table>
         <p class="apagat petit">Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">Totes trobades!</p>`}</div>`}</div>
+      ${(r.per_confirmar || []).length ? `<div class="targeta mt" id="a-pc"></div>` : ""}
       ${(r.gates || []).length ? `<div class="targeta mt"><h2>Descàrrega gratuïta a SoundCloud (a mà)</h2><p class="suau petit">L'artista la regala però demana seguir-lo abans. Fes-ho des del navegador:</p><table class="taula"><tbody>${r.gates.map((g) => `<tr><td><b>${h(g.title)}</b><div class="suau petit">${h(g.artists.join(", "))}${g.per ? " · per a " + h(g.per) : ""}</div></td><td class="acc"><button class="btn petit" data-url="${h(g.gate)}">${ico("link")}Obrir</button></td></tr>`).join("")}</tbody></table></div>` : ""}
       ${(r.rebutjats || []).length ? `<details class="targeta mt desplegable"><summary>Rebutjades i esborrades (${r.rebutjats.length})</summary><table class="taula mt"><tbody>${r.rebutjats.map((x) => `<tr><td>${h(x.nom)}<div class="suau petit">${h(x.motiu)}</div></td></tr>`).join("")}</tbody></table></details>` : ""}
       ${fets.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('moure')">${ico("moure")}Següent pas: completar i moure</button></div>` : ""}`;
+    if ($("#a-pc", d)) pintaPerConfirmar($("#a-pc", d), r.per_confirmar);
     $$("[data-ama]", d).forEach((b) => (b.onclick = () => {
       const t = fallats[+b.dataset.ama];
       S.etiquetarCom = t; S.soulseekQ = `${(t.artists[0] || "").split(/[,&]/)[0].trim()} ${t.title.replace(/[\(\[].*$/, "").trim()}`; S.soulseek = null;
@@ -100,4 +147,48 @@ function pintaResultat(e) {
   else if (e.tipus === "diagnostic") d.innerHTML = taulaDiagnostic(r);
   else if (e.tipus === "duplicats_aplica") d.innerHTML = `<div class="targeta"><h2>${r.moguts} còpies a la paperera de Windows</h2><p class="suau">Si en vols recuperar alguna, és a la paperera.</p></div>`;
   else if (e.tipus === "moure") d.innerHTML = `<div class="targeta"><h2>${r.moguts} cançons a la col·lecció</h2>${r.rekordbox ? `<p class="suau">rekordbox.xml actualitzat: <span class="mono">${h(r.rekordbox)}</span></p>` : ""}</div>`;
+}
+
+/* ------------------------------------------------------------------ PER CONFIRMAR
+   Les que no han sortit amb el nom exacte d'Spotify i s'han trobat amb un nom mes
+   simple: poden ser una altra canco, aixi que no van a 1 Noves fins que dius que si. */
+S.pcFets = new Set();
+const SEMBLA = { alta: ["ok", "sembla la mateixa"], mitjana: ["avis", "potser"], baixa: ["err", "dubtosa"] };
+function pintaPerConfirmar(c, llista) {
+  const ll = (llista || []).filter((x) => !S.pcFets.has(x.path));
+  if (!ll.length) { c.innerHTML = `<h2>Per confirmar</h2><p class="suau">Ja les has mirat totes.</p>`; return; }
+  const minim = S.ini.config.qualitat.khz_minim;
+  c.innerHTML = `<div class="fila mb"><h2 style="margin:0">Per confirmar (${ll.length})</h2><span class="espai"></span>
+      ${ll.some((x) => x.semblanca === "alta") ? `<button class="btn" data-pc-altes>${ico("check")}Acceptar les que semblen la mateixa</button>` : ""}</div>
+    <p class="suau petit">Amb el nom exacte d'Spotify no sortien; les he trobat buscant amb un nom més simple. Escolta-les (també a Spotify) i digues si són aquestes: les que acceptis s'etiqueten i van a ${h(S.ini.noms.noves)}; les altres s'esborren.</p>
+    <table class="taula"><tbody>${ll.map((x, i) => {
+      const [cls, txt] = SEMBLA[x.semblanca] || SEMBLA.baixa, t = x.track || {};
+      return `<tr data-pc="${i}"><td>${canco(t)}</td>
+        <td style="min-width:220px"><div class="petit">trobada: <b>${h(x.nom_original)}</b></div><div class="apagat petit">cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${t.dur ? ` (Spotify ${mmss(t.dur)})` : ""}</div></td>
+        <td><span class="etiqueta ${cls}">${txt}</span></td><td>${khzBarra(x.khz, minim)}</td>
+        <td class="acc">${botonsFitxer(x.path, { track: t, rebusca: false, mp3tag: false, carpeta: false })}
+          <button class="btn prim petit" title="Sí, és aquesta cançó: etiquetar-la i portar-la a 1 Noves" data-pc-si="${i}">${ico("check")}Sí</button><button class="ico" title="No és aquesta: esborrar-la" data-pc-no="${i}">${ico("x")}</button></td></tr>`;
+    }).join("")}</tbody></table>`;
+  const accepta = async (items) => {
+    const e = await feina("confirma", { paths: items.map((x) => x.path), _titol: "Acceptant les cançons trobades" });
+    if (!teResultat(e)) return;
+    items.forEach((x) => S.pcFets.add(x.path));
+    toast(`${e.resultat.fets.length} a ${h(S.ini.noms.noves)}, etiquetades amb les dades d'Spotify.`, "ok");
+    S.tauler = null;
+    pintaPerConfirmar(c, llista);
+  };
+  $$("[data-pc-si]", c).forEach((b) => (b.onclick = () => accepta([ll[+b.dataset.pcSi]])));
+  $$("[data-pc-no]", c).forEach((b) => (b.onclick = async () => {
+    const x = ll[+b.dataset.pcNo];
+    if (S.sonant === x.path) $("#rp-tanca").click();
+    await api().descarta_confirmar([x.path]);
+    S.pcFets.add(x.path);
+    pintaPerConfirmar(c, llista);
+  }));
+  if ($("[data-pc-altes]", c)) $("[data-pc-altes]", c).onclick = () => accepta(ll.filter((x) => x.semblanca === "alta"));
+}
+async function obrePerConfirmar() {
+  const ll = await api().per_confirmar();
+  const m = modal(`<div class="fila mb"><span class="espai"></span><button class="ico" onclick="tancaModal()">${ico("x")}</button></div><div id="m-pc"></div>`, { ample: true, classe: "alternatives per-conf" });
+  pintaPerConfirmar($("#m-pc", m), ll);
 }

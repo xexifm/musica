@@ -141,6 +141,7 @@ NOMS = {
     "remixos": "Remixos",
     "coleccio": "2 M\u00fasica",
     "alternatives": "_alternatives",   # amagada: versions per comparar a Qualitat
+    "confirmar": "_per_confirmar",     # amagada: trobades amb una cerca mes simple (cal dir si son la canco)
 }
 # L'estructura anterior (ronda 2), per proposar el canvi a qui la fa servir
 NOMS_ANTICS = {
@@ -193,6 +194,7 @@ DEFECTE = {
     },
     "fonts": {
         "soundcloud": True,     # si Soulseek no la troba, prova descarregues gratuites de SoundCloud
+        "cerca_simple": True,   # si no la troba amb el nom exacte, la busca amb noms mes simples (per confirmar)
     },
     "etiquetes": {
         "prefix_remix": "REMIX",
@@ -362,6 +364,7 @@ def carpetes(c=None):
         "noves": noves,
         "remixos": q("remixos") or (os.path.join(noves, NOMS["remixos"]) if noves else ""),
         "alternatives": os.path.join(arrel, NOMS["alternatives"]) if arrel else "",
+        "confirmar": os.path.join(arrel, NOMS["confirmar"]) if arrel else "",
     }
 
 

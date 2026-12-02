@@ -9,7 +9,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "moure", "duplicats", "reports", "config"];
+const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "moure", "duplicats", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -26,7 +26,8 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   const b = await chromium.launch();
   const pg = await b.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
   pg.on("pageerror", (e) => errors.push(String(e)));
-  pg.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // els recursos de fora (Spotify) aqui no carreguen: no compten com a error
+  pg.on("console", (m) => { if (m.type() === "error" && !/net::ERR_/.test(m.text())) errors.push(m.text()); });
   // ESPECTRE_JPG=fitxer.jpg: un espectrograma de debo per veure la finestra de l'espectre
   if (process.env.ESPECTRE_JPG) await pg.addInitScript(`window.__ESPECTRE = "data:image/jpeg;base64,${fs.readFileSync(process.env.ESPECTRE_JPG).toString("base64")}";`);
   await pg.addInitScript(mock);
@@ -116,6 +117,26 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await espera(1600);
   await pg.screenshot({ path: path.join(SORTIDA, "activitat-cua.png") });
   await pg.evaluate(() => { window.__CORRENT = false; window.__CUA = false; tancaSpotify(); });
+  // Activitat amb els reports d'abans i el cercador
+  await pg.evaluate(() => { S.actSel = null; mostra("activitat"); });
+  await espera(900);
+  await pg.fill("#act-cerca", "tyets");
+  await espera(800);
+  await pg.click(".act-item >> nth=0");
+  await espera(600);
+  await pg.screenshot({ path: path.join(SORTIDA, "activitat-reports.png") });
+  // per confirmar (trobades amb un nom mes simple)
+  await pg.evaluate(() => obrePerConfirmar());
+  await espera(700);
+  await pg.screenshot({ path: path.join(SORTIDA, "per-confirmar.png") });
+  await pg.evaluate(() => tancaModal());
+  // Biblioteca ordenada per qualitat, amb una canco sonant
+  await pg.evaluate(() => { posaCarpetes("bib", ["noves", "remixos"]); S.moureOrdre = { col: "khz", dir: 1 }; mostra("moure"); });
+  await espera(1500);
+  await pg.evaluate(async () => { const b = $("#mv-cont [data-play]"); await reprodueix(JSON.parse(b.dataset.play), b); Object.defineProperty(audio(), "paused", { get: () => false }); marcaSonant(); });
+  await espera(700);
+  await pg.screenshot({ path: path.join(SORTIDA, "biblioteca-ordre.png") });
+  await pg.evaluate(() => { $("#rp-tanca").click(); S.moureOrdre = null; });
   // en obrir: hi ha una versio nova
   await pg.evaluate(() => { window.__ACTUALITZACIO = true; miraActualitzacions(); });
   await espera(700);

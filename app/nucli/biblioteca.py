@@ -20,7 +20,7 @@ from collections import Counter, defaultdict
 from . import config
 from .text import EXT_AUDIO, atoks, keys_from, art_tit_de_nom
 
-EXCLOU = {"_rebutjats", "_alternatives", "_tmp", "_tmp_remix", "_tmp_millors", "_tmp_caratules", "_tmp_sc"}
+EXCLOU = {"_rebutjats", "_alternatives", "_per_confirmar", "_tmp", "_tmp_remix", "_tmp_millors", "_tmp_caratules", "_tmp_sc"}
 
 _bloq = threading.Lock()
 _cau = None
