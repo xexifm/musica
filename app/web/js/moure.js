@@ -72,7 +72,7 @@ function pintaMoure() {
       <td class="ed-c">${inp(f, "titol", 130)}</td><td class="ed-c">${inp(f, "artista", 110)}</td>
       <td class="ed-c"><select class="ed ${E[f.path] && "energia" in E[f.path] ? "canviat" : ""}" data-p='${q(f.path)}' data-c="energia"><option value="">–</option>${ENERGIES.map((x) => `<option ${val(f, "energia") === x ? "selected" : ""}>${x}</option>`).join("")}</select></td>
       <td class="ed-c">${inp(f, "genere", 120, 'list="generes"')}</td><td class="ed-c">${inp(f, "any", 56, 'maxlength="4"')}</td>
-      <td>${khzBarra(f.khz, M.khz_minim)}</td>
+      <td>${khzBarra(f.khz, M.khz_minim, f.path)}</td>
       <td>${diverses ? `<span class="etiqueta ${esNova(f) ? "" : "ok"}">${h(f.lloc === "altra" ? f.arrel.split(/[\\/]/).filter(Boolean).pop() : S.ini.noms[f.lloc] || f.lloc)}</span> ` : ""}${f.falta.length ? f.falta.map((x) => `<span class="etiqueta ${x === "qualitat" ? "err" : "avis"}">${CAMP_NOM[x] || x}</span>`).join(" ") : esNova(f) ? `<span class="etiqueta ok">llesta</span>` : ""}${f.carpeta && f.carpeta !== "." && !(diverses && f.lloc === "remixos" && f.carpeta === S.ini.noms.remixos) ? ` <span class="etiqueta lila">${h(f.carpeta)}</span>` : ""}</td>
       <td class="acc">${botonsFitxer(f.path, { track: { artista: val(f, "artista"), titol: val(f, "titol") }, carpeta: false })}</td></tr>`).join("")}
     </tbody></table>${files.length ? "" : `<p class="suau" style="padding:10px">Res per aquí.</p>`}

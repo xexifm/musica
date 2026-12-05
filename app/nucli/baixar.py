@@ -59,8 +59,9 @@ class Baixada:
                 millor, punts = t, p
         return millor if punts >= 2 else None
 
-    def processa(self, fitxer, pendents):
-        """Un fitxer acabat de baixar: filtres, a quina canco correspon, etiquetes, a _NOU."""
+    def processa(self, fitxer, pendents, final=True):
+        """Un fitxer acabat de baixar: filtres, a quina canco correspon, etiquetes, a _NOU.
+           Torna False si encara no se sap de quina canco es (i no es final): es torna a mirar."""
         br = _bitrate(fitxer)
         if br and br < self.min_br - 5:
             return self.rebutja(fitxer, "%d kbps, per sota de %d" % (br, self.min_br))
@@ -68,6 +69,9 @@ class Baixada:
         t = self.mapa.get(os.path.basename(fitxer).lower())
         if t is None or t.get("_ok"):
             t = self.coincideix(fitxer, pendents) or t
+        if t is None and not final:
+            return False
+        tall = None
         if self.esp is not None:
             ok, tall = self.esp.es_bona(fitxer, self.min_khz)
             if not ok:
@@ -77,9 +81,9 @@ class Baixada:
                 return
         if t is None:
             return self.rebutja(fitxer, "no se a quina canco de la llista correspon")
-        self.a_nou(fitxer, t)
+        self.a_nou(fitxer, t, khz=tall)
 
-    def a_nou(self, fitxer, t, carpeta=None, prefix=""):
+    def a_nou(self, fitxer, t, carpeta=None, prefix="", khz=None):
         carpeta = carpeta or self.k["noves"]
         artist = ", ".join(t["artists"])
         if not t.get("year") or not t.get("cover"):
@@ -105,7 +109,7 @@ class Baixada:
             else:
                 return self.rebutja(fitxer, "duplicat: ja hi ha una copia igual o millor")
         try:
-            shutil.move(fitxer, desti)
+            mou_amb_paciencia(fitxer, desti)
         except Exception as e:
             self.rebutjats.append({"nom": os.path.basename(fitxer), "motiu": "no he pogut moure-la: %s" % e,
                                    "path": fitxer})
@@ -119,12 +123,16 @@ class Baixada:
         t["_ok"] = True
         t["_path"] = desti
         self.fets.append(t)
-        if self.esp is not None:
+        # els kHz: els que ja s'han mesurat en passar el control (abans es tornaven a mesurar
+        # i, si fallava, sortia "sense mirar" encara que la canco s'hagues mirat)
+        if khz is None and self.esp is not None:
             try:
-                t["_khz"] = self.esp.talla_khz(desti)
-                biblioteca.desa_khz(desti, t["_khz"])
+                khz = self.esp.talla_khz(desti)
             except Exception:
-                pass
+                khz = None
+        if khz is not None:
+            t["_khz"] = khz
+            biblioteca.desa_khz(desti, khz)
         return desti
 
 
@@ -137,6 +145,7 @@ def baixar(f, tracks, opcions=None):
     pendents = [dict(t) for t in tracks]
     for t in pendents:
         t.setdefault("clau", clau_canco(t["artists"], t["title"]))
+        t["_ca"], t["_ct"] = consulta_csv(t)
     if not pendents:
         f.say("   No hi ha res a baixar.")
         return {"fets": [], "fallats": [], "rebutjats": [], "gates": []}
@@ -174,12 +183,14 @@ def baixar(f, tracks, opcions=None):
                             continue
                     vistos.add(fitxer)
                     try:
-                        b.processa(fitxer, pendents)
+                        if b.processa(fitxer, pendents, final=final or _vell(fitxer)) is False:
+                            vistos.discard(fitxer)      # encara no se de quina canco es: despres
+                            continue
                     except Exception as e:
                         f.say("   !! %s: %s" % (os.path.basename(fitxer), e))
                     f.progres(len(b.fets) + len(b.rebutjats), len(pendents))
 
-            etiquetes_csv = {"%s - %s" % (", ".join(t["artists"]), t["title"]): t for t in pendents}
+            etiquetes_csv = {"%s - %s" % (t["_ca"], t["_ct"]): t for t in pendents}
 
             def en_linia(line):
                 f.say("   | " + line)
@@ -233,7 +244,7 @@ def baixar(f, tracks, opcions=None):
                         nou, tall = ss.baixa_millor_font(query, tmp, b.min_khz,
                                                          int(cfg["qualitat"]["reintents_maxims"]), b.esp)
                         if nou:
-                            b.a_nou(nou, t)
+                            b.a_nou(nou, t, khz=tall)
                         else:
                             f.say("        cap font arriba a %.0f kHz%s" % (
                                 b.min_khz, (" (la millor: %.1f kHz)" % tall) if tall else ""))
@@ -311,6 +322,43 @@ def titol_simple(titol):
     return re.sub(r'\s+', ' ', t).strip()
 
 
+def consulta_csv(t):
+    """Com es busca a la primera passada (artista, titol). Amb el nom exacte d'Spotify
+       ("Tom Hall, Youan - Trust In Me - Radio Edit") Soulseek sovint no torna RES: a
+       la cerca hi han de ser totes les paraules. Aqui: nomes el primer artista i el
+       titol sense coletes (Radio Edit, Remastered, "with ...", "con ..."). El remix es
+       mante ("Pasilda - Inpetto Remix" -> "Pasilda (Inpetto Remix)"). La durada d'Spotify
+       segueix anant al CSV, i el sockseek prefereix la versio que dura el mateix."""
+    tit = t["title"] or ""
+    tit = re.sub(r'\s*[\(\[](?:with|feat\.?|ft\.?|con)\s[^\)\]]*[\)\]]', '', tit, flags=re.I)
+    tit = re.sub(r'\s+-\s+(?:con|with|feat\.?|ft\.?)\s+.*$', '', tit, flags=re.I)
+    tit = _COLETES.sub("", tit)
+    tit = re.sub(r'\s+-\s+([^-]*\b(?:remix|mix|rework|bootleg|dub|edit|vip|version)\b[^-]*)$', r' (\1)', tit,
+                 flags=re.I)
+    tit = re.sub(r'\s+', ' ', tit).strip() or t["title"]
+    return primer_artista(t["artists"]) or ", ".join(t["artists"]), tit
+
+
+def mou_amb_paciencia(src, desti, intents=12):
+    """shutil.move, pero a Windows un fitxer que acaba de sonar o de mesurar-se pot
+       estar agafat uns moments: es torna a provar durant uns segons."""
+    for k in range(intents):
+        try:
+            return shutil.move(src, desti)
+        except PermissionError:
+            if k == intents - 1:
+                raise RuntimeError("el fitxer l'esta fent servir un altre programa (tanca'l i torna-ho a provar)")
+            time.sleep(0.5)
+
+
+def _vell(fitxer, segons=40):
+    """Un fitxer que fa estona que hi es: si el sockseek encara no ha dit de quina canco es, ja no ho dira."""
+    try:
+        return time.time() - os.path.getmtime(fitxer) > segons
+    except OSError:
+        return True
+
+
 def primer_artista(artistes, curt=False):
     """El primer artista (Spotify ja els dona separats: "Earth, Wind & Fire" es un de sol).
        curt=True: nomes fins a la primera coma o & (com feia el reintent de sempre)."""
@@ -367,7 +415,13 @@ def cerca_simple(f, b, ss, falten, per_triar):
             if not (claus & (keys_from(nom) | {sa(titol_simple(nom))}) or sa(titol_simple(t["title"])) in sa(nom)):
                 return False
             dur, dt = r.get("durada") or 0, t.get("dur") or 0
-            return not (dur and dt and abs(dur - dt) > 45)        # una altra versio molt diferent, no
+            if dur and dt and abs(dur - dt) > 45:                 # una altra versio molt diferent, no
+                return False
+            # l'artista ha de sortir al nom o a les carpetes ("Oques Grasses\\Fruit del Deliri\\03 - Gossejar");
+            # si no hi es (cerca nomes pel titol: "La jungla" de qualsevol), nomes si dura el mateix
+            if atoks(" ".join(t["artists"])) & atoks(r.get("fitxer") or r.get("nom") or ""):
+                return True
+            return bool(dur and dt and abs(dur - dt) <= 3)
         trobades = opcions.busca(f, ss, tandes(t), b, filtre=sembla)
         if not trobades:
             continue

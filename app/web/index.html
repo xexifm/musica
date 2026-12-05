@@ -72,16 +72,6 @@
       <div class="sep">Altres</div>
       <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
     </nav>
-    <div id="sp-panell" hidden>
-      <div class="fila sp-cap"><button class="ico petit sp-play" id="sp-play" title="Play / pausa (un tros de 30 s)" onclick="playPausaSpotify()"><svg><use href="#i-play"/></svg></button>
-        <div class="sp-tit"><small class="sp-marca"><svg class="sp-logo"><use href="#i-spotify"/></svg>Spotify</small><b id="sp-de"></b></div>
-        <button class="ico petit" title="Tancar" onclick="tancaSpotify()"><svg><use href="#i-x"/></svg></button></div>
-      <div class="sp-barra" id="sp-barra"><i></i></div>
-      <div class="suau petit" id="sp-avis" hidden></div>
-      <div id="sp-cos" hidden></div>
-      <div class="fila sp-peu"><a href="#" id="sp-sona" onclick="sonaSencera();return false" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium)">Sencera al meu Spotify</a><span class="espai"></span><a href="#" id="sp-obre" onclick="return false" title="Obrir-la a l'app d'Spotify">Obrir</a></div>
-      <div id="sp-amagat" aria-hidden="true"></div>
-    </div>
     <a class="activitat-nav" data-v="activitat" id="act">
       <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span></div>
       <div class="act-det" id="act-det">Res en marxa</div>
@@ -95,7 +85,7 @@
 </div>
 
 <div id="reproductor" hidden>
-  <div class="rp-esq"><div class="rp-cov" id="rp-cov"></div><div class="rp-tit"><b id="rp-titol"></b><small id="rp-artista"></small></div></div>
+  <div class="rp-esq"><div class="rp-cov" id="rp-cov"></div><div class="rp-tit"><span class="rp-sp" id="rp-sp" hidden><svg><use href="#i-spotify"/></svg>Tros de 30 s d'Spotify</span><b id="rp-titol"></b><small id="rp-artista"></small></div></div>
   <div class="rp-mig">
     <button class="ico" id="rp-ant" title="Anterior"><svg><use href="#i-anterior"/></svg></button>
     <button class="rp-play" id="rp-play" title="Reproduir / pausa (espai)"><svg><use href="#i-play"/></svg></button>
@@ -105,6 +95,10 @@
     <span class="rp-t" id="rp-dur">0:00</span>
   </div>
   <div class="rp-dre">
+    <span class="rp-sp-acc" id="rp-sp-acc" hidden>
+      <button class="btn petit sp-verd" id="rp-sencera" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium)"><svg><use href="#i-spotify"/></svg>Sencera al meu Spotify</button>
+      <button class="ico" id="rp-obre-sp" title="Obrir-la a l'app d'Spotify"><svg><use href="#i-link"/></svg></button>
+    </span>
     <span id="rp-khz"></span>
     <button class="ico" id="rp-espectre" title="Veure l'espectre"><svg><use href="#i-espectre"/></svg></button>
     <svg class="rp-vol-ico"><use href="#i-volum"/></svg><input type="range" id="rp-vol" min="0" max="100" value="85">

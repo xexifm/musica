@@ -228,6 +228,7 @@ async function reprodueix(path, boto = null) {
   } else if (!S.cua || !S.cua.includes(path)) S.cua = [path];
   const r = await api().audio(path);
   if (!r || !r.url) return toast("No trobo el fitxer.", "err");
+  modeSpotify(false);
   S.sonant = path;
   $("#reproductor").hidden = false;
   document.body.classList.add("amb-rp");
@@ -264,6 +265,27 @@ function marcaSonant() {
     b.classList.toggle("actual", !!es);
     if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta"))?.classList.add("sonant");
   });
+  $$("[data-spotify]").forEach((b) => {
+    const es = !!S.spClau && b.dataset.spotify === S.spClau;
+    const sona = es && String(S.sonant || "").startsWith("spotify:") && !audio().paused;
+    b.innerHTML = sona ? ONES + ico("pausa") : ico("spotify");
+    b.classList.toggle("sona", sona);
+    b.classList.toggle("actual", es);
+    if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta, .tg-op"))?.classList.add("sonant");
+  });
+}
+// Tanca el reproductor i deixa anar el fitxer (sense load() la connexio queda oberta
+// i a Windows el fitxer no es pot moure: "l'esta fent servir un altre programa").
+function aturaReproductor() {
+  const a = audio();
+  a.pause(); a.removeAttribute("src"); try { a.load(); } catch (e) { /* res */ }
+  S.sonant = null; modeSpotify(false);
+  $("#reproductor").hidden = true; document.body.classList.remove("amb-rp");
+  marcaSonant();
+}
+// Si sona algun d'aquests fitxers, para (abans de moure'ls o esborrar-los).
+function deixaAnar(paths) {
+  if (S.sonant && (paths || []).includes(S.sonant)) aturaReproductor();
 }
 function lligaReproductor() {
   const a = audio(), pos = $("#rp-pos"), vol = $("#rp-vol");
@@ -272,7 +294,6 @@ function lligaReproductor() {
   a.ontimeupdate = () => { if (!S.arrossega && a.duration) { pos.value = (1000 * a.currentTime) / a.duration; pinta(pos); } $("#rp-ara").textContent = mmss(a.currentTime); };
   a.onloadedmetadata = () => ($("#rp-dur").textContent = mmss(a.duration));
   a.onplay = a.onpause = () => { $("#rp-play").innerHTML = ico(a.paused ? "play" : "pausa"); marcaSonant(); };
-  a.addEventListener("play", () => { if (S.spCtrl) try { S.spCtrl.pause(); } catch (e) { /* res */ } });
   a.onended = () => { marcaSonant(); saltaCua(1); };
   $("#rp-ant").onclick = () => (audio().currentTime > 3 ? (audio().currentTime = 0) : saltaCua(-1));
   $("#rp-seg").onclick = () => saltaCua(1);
@@ -281,7 +302,9 @@ function lligaReproductor() {
   vol.oninput = () => { a.volume = vol.value / 100; pinta(vol); };
   $("#rp-play").onclick = () => (a.paused ? a.play() : a.pause());
   $("#rp-espectre").onclick = () => S.sonant && mostraEspectre(S.sonant);
-  $("#rp-tanca").onclick = () => { a.pause(); a.removeAttribute("src"); S.sonant = null; $("#reproductor").hidden = true; document.body.classList.remove("amb-rp"); marcaSonant(); };
+  $("#rp-tanca").onclick = () => aturaReproductor();
+  $("#rp-sencera").onclick = () => sonaSencera();
+  $("#rp-obre-sp").onclick = () => S.spId && api().obre_spotify(S.spId);
   document.addEventListener("keydown", (e) => {
     if (e.code === "Space" && S.sonant && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) { e.preventDefault(); a.paused ? a.play() : a.pause(); }
   });
@@ -313,7 +336,19 @@ async function mostraEspectre(path) {
       <div></div>
       <div class="esp-x">${tticks.map((t, i) => `<span style="left:${i * 20}%">${mmss(t)}</span>`).join("")}</div>
     </div>
-    <p class="suau petit mt">${dolenta ? `<b style="color:var(--err)">Sospitosa:</b> per sobre de ${r.khz.toFixed(1)} kHz no hi ha res. Un mp3 de 320 de debò arriba a ~20 kHz; aquesta segurament ve d'un mp3 pitjor recodificat.` : "La línia verda és on s'acaba el so; la blava discontínua, el mínim que demanes. Si el so arriba fins a dalt de tot, és bona."} Passa el ratolí per sobre per llegir la freqüència i el moment.</p>`;
+    <div class="esp-llegenda">
+      <div class="esp-veredicte ${r.khz == null ? "" : dolenta ? "err" : "ok"}">${r.khz == null
+        ? `<b>No s'ha pogut mesurar</b><span>Mira-ho a ull: el so hauria d'arribar a prop de dalt de tot.</span>`
+        : dolenta
+          ? `<b>${ico("x")}Sospitosa</b><span>El so s'acaba a <b>${r.khz.toFixed(1)} kHz</b>, per sota del mínim (${r.minim} kHz). Segurament és un mp3 pitjor «inflat» a 320.</span>`
+          : `<b>${ico("check")}Bona</b><span>El so arriba fins a <b>${r.khz.toFixed(1)} kHz</b>, per sobre del mínim (${r.minim} kHz).</span>`}</div>
+      <div class="esp-claus">
+        <span><i class="ll tall ${dolenta ? "dolenta" : ""}"></i>Fins on arriba el so</span>
+        <span><i class="ll minim"></i>Mínim que demanes (${r.minim} kHz)</span>
+        <span><i class="gradient"></i>Silenci → so fort</span>
+        <span class="apagat">${ico("cerca")}Passa el ratolí per sobre: freqüència i moment</span>
+      </div>
+    </div>`;
   $("[data-play-ext]", m).onclick = () => reprodueix(path);
   const zona = $("#esp-zona", m), creu = $("#esp-creu", m), info = $("#esp-info", m);
   zona.onmousemove = (ev) => {
@@ -366,7 +401,7 @@ function lligaMarca(id, totes, set, repinta) {
   if (m) m.onclick = () => { totes().forEach((x) => set.add(x)); repinta(); };
   if (d) d.onclick = () => { set.clear(); repinta(); };
 }
-const NOMS_CARPETA = () => ({ coleccio: S.ini.noms.coleccio, noves: S.ini.noms.noves, remixos: S.ini.noms.remixos });
+const NOMS_CARPETA = () => ({ noves: S.ini.noms.noves, remixos: S.ini.noms.remixos, coleccio: S.ini.noms.coleccio });
 
 /* SELECTOR DE CARPETES (el mateix a Qualitat, Dades d'Spotify, Duplicats i Biblioteca):
    les carpetes del programa com a fitxes que es marquen i desmarquen (se'n poden
@@ -393,7 +428,7 @@ function triaCarpetes(clau, defecte, comptes = null) {
     return `<button class="xcarp ${on ? "on" : ""}" data-v="${h(v)}" title="${h(titol)}"><span class="xc-marca">${on ? ico("check") : ""}</span>${ico("carpeta")}<span class="xc-nom">${h(nom)}</span>${c}${altra ? `<i class="xc-treu" data-treu="${h(v)}" title="Treure-la de la llista">${ico("x")}</i>` : ""}</button>`;
   };
   return `<div class="carpetes" data-tc="${h(clau)}">
-    ${[["coleccio", n.coleccio], ["noves", n.noves], ["remixos", n.remixos]].map(([v, nom]) => fitxa(v, nom, S.ini.carpetes[v] || nom, false)).join("")}
+    ${[["noves", n.noves], ["remixos", n.remixos], ["coleccio", n.coleccio]].map(([v, nom]) => fitxa(v, nom, S.ini.carpetes[v] || nom, false)).join("")}
     ${E.altres.map((p) => fitxa(p, p.split(/[\\/]/).filter(Boolean).pop() || p, p, true)).join("")}
     <button class="xcarp afegir" data-afegir title="Afegir una altra carpeta de l'ordinador">${ico("carpeta")}<span class="xc-nom">Una altra...</span></button></div>`;
 }
@@ -417,9 +452,21 @@ function lligaTriaCarpetes(clau, enCanvi = null) {
     repinta();
   };
 }
+// Els "mesurant..." de khzBarra: d'un en un, i es desa (la proxima vegada ja hi es)
+async function mesuraPendents() {
+  const el = $("[data-khz-mira]:not([data-mirant])");
+  if (!el) return;
+  el.dataset.mirant = "1";
+  const path = JSON.parse(el.dataset.khzMira);
+  let k = null;
+  try { k = await api().khz(path); } catch (e) { /* res */ }
+  const nou = k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">sense mirar</span>` : khzBarra(k, S.ini.config.qualitat.khz_minim);
+  $$(`[data-khz-mira]`).forEach((x) => { if (x.dataset.khzMira === el.dataset.khzMira) x.outerHTML = nou; });
+}
+setInterval(mesuraPendents, 700);
 function posaCarpetes(clau, sel) { estatCarpetes(clau, sel); S.carp[clau].sel = [...sel]; desaCarpetes(clau); }
-function khzBarra(k, minim) {
-  if (k == null) return `<span class="apagat petit">sense mirar</span>`;
+function khzBarra(k, minim, path = "") {
+  if (k == null) return path ? `<span class="apagat petit" data-khz-mira='${q(path)}'>mesurant...</span>` : `<span class="apagat petit">sense mirar</span>`;
   const pct = Math.max(4, Math.min(100, ((k - 11) / (21 - 11)) * 100));
   return `<div class="khz"><div class="pista"><i style="width:${pct}%"></i></div><b style="color:${k < minim ? "var(--err)" : "var(--ok)"}">${k.toFixed(1)}</b></div>`;
 }
@@ -444,82 +491,51 @@ document.addEventListener("click", async (e) => {
 }, true);
 
 /* ------------------------------------------------------------------ Spotify dins la finestra
-   El reproductor d'Spotify (un tros de 30 s sense iniciar sessio) al costat de l'arxiu,
-   per comprovar que es la mateixa canco; i un boto per fer-la sonar sencera al teu
-   Spotify obert (PC o mobil, cal Premium). */
-/* Es fa servir l'API de l'iframe d'Spotify perque comenci a sonar sol (el tros de 30 s)
-   i la targeta pugui ser una barreta: titol, play/pausa, progres. El reproductor
-   d'Spotify queda amagat. Si l'API no carrega, surt el reproductor normal. */
-let _apiSp = null;
-function apiSpotify() {
-  if (_apiSp) return _apiSp;
-  _apiSp = new Promise((res) => {
-    window.onSpotifyIframeApiReady = (IFrameAPI) => res(IFrameAPI);
-    const sc = document.createElement("script");
-    sc.src = "https://open.spotify.com/embed/iframe-api/v1"; sc.async = true;
-    sc.onerror = () => res(null);
-    document.head.appendChild(sc);
-    setTimeout(() => res(null), 8000);
-  });
-  return _apiSp;
-}
-function pintaSp(estat) {
-  S.spEstat = estat;
-  const pausa = !estat || estat.isPaused;
-  $("#sp-play").innerHTML = ico(pausa ? "play" : "pausa");
-  $("#sp-panell").classList.toggle("sonant", !pausa);
-  const pct = estat && estat.duration ? Math.min(100, (100 * estat.position) / estat.duration) : 0;
-  $("#sp-barra i").style.width = pct + "%";
-}
+   El boto d'Spotify fa sonar el TROS DE 30 S de la canco al reproductor de baix (el
+   mateix de sempre: comenca sol, play/pausa, barra, volum), per comparar-la amb el
+   fitxer. El programa el llegeix de la pagina publica del reproductor d'Spotify
+   (api.spotify_tros). Al reproductor hi ha "Sencera al meu Spotify" (Premium) i "Obrir".
+   Abans era una targeta amb l'iframe d'Spotify: no sonava sola i sovint no sonava. */
 async function obreSpotify(t) {
-  const p = $("#sp-panell");
-  p.hidden = false;
-  document.body.classList.add("amb-sp");
-  $("#sp-de").textContent = [t.t, t.a].filter(Boolean).join(" · ") || (t.p || "").split(/[\\/]/).pop();
-  $("#sp-cos").hidden = true; $("#sp-avis").hidden = false;
-  $("#sp-avis").textContent = "Buscant-la a Spotify...";
-  pintaSp(null);
-  let id = t.id;
-  if (!id) {
-    const r = await api().spotify_id(t.a || "", t.t || "", t.p || "");
-    id = r && r.id;
-    if (!id) {
-      $("#sp-avis").textContent = (r && r.error) || "No l'he trobada a Spotify.";
-      $("#sp-obre").onclick = () => api().obre_spotify("", t.a || "", t.t || "");
-      return;
-    }
+  const clau = JSON.stringify(t);
+  if (S.spClau === clau && S.sonant) { const a = audio(); a.paused ? a.play() : a.pause(); return; }
+  S.spClau = clau;
+  marcaSonant();
+  const r = await api().spotify_tros(t.id || "", t.a || "", t.t || "", t.p || "");
+  if (S.spClau !== clau) return;                       // mentrestant n'han demanat una altra
+  if (!r || !r.id) { S.spClau = null; marcaSonant(); return toast(h((r && r.error) || "No l'he trobada a Spotify."), "avis"); }
+  S.spId = r.id;
+  const titol = r.titol || t.t || "", artista = (r.artistes || []).join(", ") || t.a || "";
+  if (!r.url) {
+    S.spClau = null; marcaSonant();
+    toast(`${ico("spotify")} Spotify no dona el tros de 30 s d'aquesta. Clica aquí per obrir-la a l'app d'Spotify.`, "avis", () => api().obre_spotify(r.id));
+    return;
   }
-  S.spId = id;
-  $("#sp-obre").onclick = () => api().obre_spotify(id);
-  if (!audio().paused) audio().pause();               // nomes una cosa sonant alhora
-  const IFrameAPI = await apiSpotify();
-  if (S.spId !== id) return;
-  const uri = "spotify:track:" + id;
-  if (IFrameAPI) {
-    $("#sp-avis").hidden = true;
-    if (S.spCtrl) { S.spCtrl.loadUri(uri); setTimeout(() => S.spCtrl && S.spCtrl.play(), 700); return; }
-    const lloc = document.createElement("div");
-    $("#sp-amagat").innerHTML = ""; $("#sp-amagat").appendChild(lloc);
-    IFrameAPI.createController(lloc, { uri, width: 300, height: 80 }, (ctrl) => {
-      S.spCtrl = ctrl;
-      ctrl.addListener("ready", () => ctrl.play());
-      ctrl.addListener("playback_update", (e) => pintaSp(e.data));
-    });
-  } else {                                            // sense l'API: el reproductor d'Spotify, petit
-    $("#sp-avis").hidden = true; $("#sp-cos").hidden = false;
-    $("#sp-cos").innerHTML = `<iframe src="https://open.spotify.com/embed/track/${encodeURIComponent(id)}?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
-  }
+  S.cua = [];
+  S.sonant = "spotify:" + r.id;
+  modeSpotify(true);
+  $("#reproductor").hidden = false;
+  document.body.classList.add("amb-rp");
+  $("#rp-titol").textContent = titol;
+  $("#rp-artista").textContent = artista;
+  $("#rp-cov").style.backgroundImage = r.caratula ? `url("${r.caratula}")` : "";
+  $("#rp-khz").innerHTML = "";
+  audio().src = r.url;
+  audio().play().catch(() => toast("No ha pogut començar a sonar. Dona-li al play de baix.", "avis"));
+  marcaSonant();
+  pintaCua();
 }
-function playPausaSpotify() { if (S.spCtrl) S.spCtrl.togglePlay(); }
-function tancaSpotify() {
-  if (S.spCtrl) { try { S.spCtrl.pause(); } catch (e) { /* res */ } }
-  $("#sp-panell").hidden = true; $("#sp-cos").innerHTML = ""; S.spId = null;
-  document.body.classList.remove("amb-sp");
+function modeSpotify(si) {
+  if (!si) S.spClau = null;
+  $("#reproductor").classList.toggle("spotify", si);
+  $("#rp-sp").hidden = !si;
+  $("#rp-sp-acc").hidden = !si;
+  $("#rp-espectre").hidden = si;
 }
 async function sonaSencera() {
   if (!S.spId) return;
   const r = await api().spotify_sona(S.spId);
-  if (r.ok) { if (!audio().paused) audio().pause(); if (S.spCtrl) try { S.spCtrl.pause(); } catch (e) { /* res */ } return toast(`${ico("spotify")} Sonant al teu Spotify.`, "ok"); }
+  if (r.ok) { if (!audio().paused) audio().pause(); return toast(`${ico("spotify")} Sonant al teu Spotify.`, "ok"); }
   const m = r.motiu || "";
   if (m === "permis") {
     if (await confirma("Cal un permís nou d'Spotify", "Per fer sonar cançons al teu Spotify, el programa necessita un permís que abans no demanava. S'obrirà el navegador un moment perquè l'acceptis.", "Donar el permís")) {

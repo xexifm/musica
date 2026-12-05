@@ -64,17 +64,24 @@ class _H(BaseHTTPRequestHandler):
         self.end_headers()
         if not cos:
             return
+        # Un tros cada cop, i el fitxer es tanca abans d'enviar-lo: si el reproductor
+        # queda en pausa (la connexio s'espera), el fitxer NO queda obert i es pot
+        # moure o esborrar (triar una opcio mentre sona: "l'esta fent servir un altre programa").
+        pos, queda = ini, fi - ini + 1
         try:
-            with open(p, "rb") as fh:
-                fh.seek(ini)
-                queda = fi - ini + 1
-                while queda > 0:
-                    b = fh.read(min(1 << 16, queda))
-                    if not b:
-                        break
-                    self.wfile.write(b)
-                    queda -= len(b)
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            while queda > 0:
+                try:
+                    with open(p, "rb") as fh:
+                        fh.seek(pos)
+                        b = fh.read(min(1 << 16, queda))
+                except OSError:
+                    break                       # l'han mogut o esborrat
+                if not b:
+                    break
+                self.wfile.write(b)
+                pos += len(b)
+                queda -= len(b)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
             pass
 
 

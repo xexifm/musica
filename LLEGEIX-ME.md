@@ -102,7 +102,9 @@ una altra, va a la **cua** i comença sola quan acaba l'anterior. A la pantalla
 Activitat, a l'esquerra, hi ha **Ara**, **En cua** i **Anteriors** (es pleguen i
 despleguen); a cada feina pots **pausar** (el que ja s'ha fet es queda i el que
 falta espera a la cua, en pausa), **reprendre** (si és a la cua, passa davant)
-o **eliminar**. A la dreta, en gran, la que tries. El reproductor d'Spotify surt com una targeta just a sobre. A baix de la finestra apareix el **reproductor** quan
+o **eliminar**. A la dreta, en gran, la que tries: el registre i el resultat, en
+seccions que es pleguen (Baixades, Per triar, Descartades pel control de
+qualitat, Per baixar). A baix de la finestra apareix el **reproductor** quan
 escoltes una cançó (espai = play/pausa).
 
 Si tanques la finestra amb una feina en marxa, et pregunta abans. Si una
@@ -121,9 +123,9 @@ següent de la llista) · **Spotify** (el logo verd) · 〰 veure l'**espectre**
 ↻ **tornar-la a buscar** (si és dolenta) · 🏷 obrir-la amb Mp3tag, **només
 aquella** (si el tens) · 📁 mostrar-la a la carpeta.
 
-**Spotify dins del programa**: el botó d'Spotify obre un requadre amb el
-reproductor d'Spotify al costat del teu fitxer, per comprovar que és la mateixa
-cançó (sense iniciar sessió en sona un tros de 30 s). *Sencera al meu Spotify*
+**Spotify dins del programa**: el botó d'Spotify fa sonar el **tros de 30 s**
+d'Spotify al reproductor de baix, per comprovar que és la mateixa cançó que el
+teu fitxer. *Sencera al meu Spotify*
 la fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium); el primer
 cop et demana un permís nou d'Spotify.
 
@@ -150,7 +152,7 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   directament a Soulseek, triant tu el fitxer. Et diu si **ja la tens** (i la
   pots escoltar) i, amb el carretó, **on la pots aconseguir**: Beatport,
   Traxsource, Bandcamp, Juno, Apple Music, SoundCloud i les de subscripció
-  (DJcity, ZIPDJ, VOLUMO). Quines surten es tria a Configuració › Cerca.
+  (DJcity, ZIPDJ, VOLUMO). Quines surten es tria a Configuració › Botigues.
 - **Remixos**: tries cançons de la col·lecció i de cadascuna et baixa fins a
   **3 remixos diferents** per triar (vegeu *Per triar*). El que tries va a
   `1 Noves\Remixos` amb «REMIX» davant de l'artista; els altres s'esborren.
@@ -158,8 +160,14 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate i tall de
 freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
-Les que no surten amb el nom exacte d'Spotify es tornen a buscar amb noms més
-simples (sense «Radio Edit», sense el segon artista, sense accents...).
+Es busquen amb el primer artista i el títol net (sense «Radio Edit»,
+«Remastered», «with ...»), que és com surten a Soulseek. Les que no surten es
+tornen a buscar amb noms encara més simples; només s'ofereixen fitxers on surt
+l'artista (al nom o a les carpetes) o que duren el mateix.
+
+**Descartades pel control de qualitat**: fitxers que s'havien baixat però no
+eren bons (tallats, de menys kbps, duplicats o que no se sap de quina cançó
+són). S'esborren i, si era per qualitat, es busca una altra font.
 
 **Per triar** (la manera de fer quan el programa no pot estar segur): baixa fins
 a **3 opcions diferents** de cada cançó (o de cada remix) i te les ensenya juntes
@@ -191,9 +199,11 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
 
 ### Reports i Configuració
 Cada feina deixa un report: són a **Activitat**, amb un cercador (també busca
-dins dels reports). A Configuració: carpetes, Soulseek, Spotify (amb
-els passos per crear l'app), qualitat, etiquetes, què ha de tenir una cançó per
-moure-la, rekordbox, baixada programada, ignorades i el **Diagnòstic**.
+dins dels reports). A Configuració, un menú a l'esquerra i una secció a la
+vegada: carpetes, Soulseek i Spotify (amb els passos per crear l'app), baixades
+i qualitat, biblioteca i etiquetes, rekordbox, baixada programada, mode festa,
+botigues, ignorades i programa (actualitzacions i **Diagnòstic**). Cada opció
+diu què fa; el que no cal tocar és a *Opcions avançades*.
 
 ---
 

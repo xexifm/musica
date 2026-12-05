@@ -355,6 +355,34 @@ class Api:
         except Exception as e:
             return {"id": None, "error": "No he pogut buscar-la a Spotify: %s" % e}
 
+    def khz(self, path):
+        """Mesura (i desa) on es talla el so d'un fitxer. None si no es pot."""
+        if not path or not os.path.isfile(path):
+            return None
+        e = biblioteca.info(path) or {}
+        if e.get("khz") is not None:
+            return e["khz"]
+        try:
+            k = espectre.talla_khz(path)
+        except Exception:
+            k = None
+        if k is not None:
+            biblioteca.desa_khz(path, k)
+        return k
+
+    def spotify_tros(self, track_id="", artista="", titol="", path=""):
+        """El tros de 30 s d'Spotify per sonar-lo al reproductor de la finestra."""
+        if not track_id:
+            r = self.spotify_id(artista, titol, path)
+            track_id = r.get("id")
+            if not track_id:
+                return {"id": None, "error": r.get("error") or "No l'he trobada a Spotify."}
+        try:
+            t = spotify.tros_embed(track_id)
+        except Exception as e:
+            return {"id": track_id, "url": None, "error": "No he pogut llegir-la d'Spotify: %s" % e}
+        return dict(t, id=track_id)
+
     def spotify_sona(self, track_id="", artista="", titol="", path=""):
         """La fa sonar sencera al teu Spotify obert (PC o mobil). Si no pot, diu per que."""
         if not track_id:

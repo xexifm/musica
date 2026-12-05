@@ -116,9 +116,9 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    a buscar, Mp3tag, Carpeta. Accio principal: `.btn.prim.gran` a la
    `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
    tancar/descartar.
-21. **Spotify**: el boto obre `#sp-panell` amb l'embed d'Spotify (30 s sense
-   login; WebView2 no te el DRM per a la canco sencera) i "Sencera al meu
-   Spotify" fa `PUT /me/player/play` (cal Premium i els scopes
+21. **Spotify**: el boto fa sonar el tros de 30 s al reproductor de la finestra
+   (vegeu la regla 33; WebView2 no te el DRM per a la canco sencera) i "Sencera
+   al meu Spotify" fa `PUT /me/player/play` (cal Premium i els scopes
    `SCOPES_SONAR`; si falten, es torna a connectar).
 22. **Etiquetes descartades**: cada canvi proposat porta `descart` (canco + camp
    + valor); el que l'usuari desmarca en aplicar o descarta amb la X es desa a
@@ -144,8 +144,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    va amb `GIT_TERMINAL_PROMPT=0` i `GCM_INTERACTIVE=never` (si el repositori es
    privat i no s'ha entrat a GitHub, falla en lloc de quedar penjat; el primer
    login es fa amb Actualitzar.bat, que te consola).
-27. El reproductor d'Spotify es una targeta al lateral, damunt d'Activitat
-   (`#sp-panell`, embed compacte de 80 px); el menu no te barra de desplacament.
+27. El menu no te barra de desplacament. (La targeta d'Spotify del lateral es va
+   treure a la ronda 10: vegeu la regla 33.)
 
 28. **Inici** (ronda 6) es un quadre de comandament: xifres (`.kpi2`) i grafics
    on cada barra crida `api.cancons_grup(on, camp, valor)`; els grups els fa
@@ -171,9 +171,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). El nom de cada fitxer baixat es lliga a la seva
    canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
 31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:
-   `api.cerca_reports`). Spotify a la finestra fa servir l'API de l'iframe
-   (`apiSpotify`): sona sol (WebView2 amb `--autoplay-policy=no-user-gesture-required`,
-   `main.obre_finestra`) i la targeta es una barreta; sense l'API, l'embed normal.
+   `api.cerca_reports`). (L'iframe d'Spotify es va treure a la ronda 10: regla 33.)
    La canco que sona: boto `.actual/.sona` amb ones i `tr:has(...)` ressaltada.
    Biblioteca s'ordena clicant les capcaleres (`S.moureOrdre`).
 32. **Pausar / reprendre** (ronda 9): PAUSAR la que corre = aturar-la (es
@@ -185,6 +183,36 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    Activitat: grups Ara / En cua / Anteriors plegables (`S.plegats`). Les
    opcions d'una pantalla es llegeixen ABANS de `mostra("activitat")` (si no,
    l'element ja no hi es i la feina no es crea: bug de Remixos).
+
+33. **Spotify = tros de 30 s al NOSTRE reproductor** (ronda 10: la targeta amb
+   l'iframe no sonava sola i sovint no sonava). `spotify.tros_embed(id)` llegeix
+   `audioPreview.url` de `open.spotify.com/embed/track/ID` (l'API ja no dona
+   `preview_url` a les apps noves); `api.spotify_tros` -> `obreSpotify` el posa a
+   l'`<audio>` de baix en mode Spotify (`modeSpotify`, botons Sencera / Obrir).
+34. **Cerca a Soulseek** (report de l'usuari: 61 de 81 "No search results"): la
+   primera passada NO busca amb el nom exacte d'Spotify sino amb
+   `baixar.consulta_csv` (primer artista + titol sense Radio Edit/Remastered/
+   with/con; el remix es mante) i la durada al CSV. La cerca simple nomes accepta
+   un fitxer si l'artista surt a la ruta (carpetes incloses) o dura el mateix
+   (+-3 s): abans "Manel - La jungla" donava 3 cancons d'altres. Un fitxer que el
+   sockseek encara no ha dit de quina canco es s'espera (`processa(final=False)`).
+35. **Fitxers en us** (Windows): el reproductor llegeix a trossos i tanca el fitxer
+   entre tros i tros (`reproductor._H.do_GET`); a la finestra `aturaReproductor`
+   (fa `load()`) i `deixaAnar(paths)` abans de moure; `baixar.mou_amb_paciencia`
+   reintenta uns segons.
+36. **kHz**: els que es mesuren en passar el control van fins al resultat
+   (`a_nou(..., khz=)`); `khzBarra(k, minim, path)` amb path i sense valor posa
+   "mesurant..." i `mesuraPendents` (base.js) els mesura d'un en un (`api.khz`).
+37. **Resultat d'una feina a Activitat**: `seccio()` (totes iguals i plegables, es
+   recorda) en aquest ordre: Baixades, Per triar, Descartades pel control de
+   qualitat (abans "Rebutjades i esborrades"), Per baixar / No trobades,
+   SoundCloud. Les triades (`S.tgTriades`) passen a Baixades amb l'etiqueta
+   "triada".
+38. **Configuracio**: menu de seccions a l'esquerra, UNA seccio a la vegada
+   (`cfg:sec` a localStorage; `ALIES` per a les adreces velles com "soulseek"),
+   cada opcio amb `fila(nom, frase, control)` i el que no cal tocar a "Opcions
+   avancades".
+39. **Ordre**: 1 Noves sempre abans que 2 Musica (selector de carpetes, Inici...).
 
 ## Coses externes que canvien
 

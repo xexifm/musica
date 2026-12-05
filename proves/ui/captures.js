@@ -89,7 +89,7 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => { window.__CORRENT = false; obreSpotify({ a: "Fisher", t: "Losing It", p: "x" }); });
   await espera(900);
   await pg.screenshot({ path: path.join(SORTIDA, "spotify.png") });
-  await pg.evaluate(() => { tancaSpotify(); $("#rp-tanca").click(); });
+  await pg.evaluate(() => aturaReproductor());
   // Biblioteca: la col.leccio
   await pg.evaluate(() => { posaCarpetes("bib", ["coleccio", "noves"]); mostra("moure"); });
   await espera(900);
@@ -113,11 +113,11 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     feina("baixar", { tracks, _titol: "Baixant 7 cançons" });
     feina("remixos", { cancons: [], _titol: "Remixos de 5 cançons" });
     window.__PAUSADA = true; sincronitzaCua();
-    mostra("activitat"); obreSpotify({ a: "Fisher", t: "Losing It" });
+    mostra("activitat");
   });
   await espera(1600);
   await pg.screenshot({ path: path.join(SORTIDA, "activitat-cua.png") });
-  await pg.evaluate(() => { window.__CORRENT = false; window.__CUA = false; tancaSpotify(); });
+  await pg.evaluate(() => { window.__CORRENT = false; window.__CUA = false; });
   // Activitat amb els reports d'abans i el cercador
   await pg.evaluate(() => { S.actSel = null; mostra("activitat"); });
   await espera(900);

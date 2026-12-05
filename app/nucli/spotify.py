@@ -519,6 +519,41 @@ def playlist_embed(pid):
     return []
 
 
+def tros_embed(track_id):
+    """El tros de 30 s d'una canco (i el titol, artistes i caratula), llegit de la pagina
+       publica del reproductor d'Spotify (open.spotify.com/embed/track/ID). L'API ja no el
+       dona a les apps noves (preview_url = null des del 2024). Torna {} si no n'hi ha."""
+    html = _http("https://open.spotify.com/embed/track/" + track_id).decode("utf-8", "replace")
+    out = {}
+    m = re.search(r'<script[^>]+id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if m:
+        try:
+            pila = [json.loads(m.group(1))]
+        except Exception:
+            pila = []
+        while pila:
+            n = pila.pop()
+            if isinstance(n, dict):
+                ap = n.get("audioPreview")
+                if isinstance(ap, dict) and ap.get("url") and not out.get("url"):
+                    out["url"] = ap["url"]
+                    out["titol"] = n.get("name") or n.get("title") or ""
+                    arts = n.get("artists") or []
+                    out["artistes"] = [a.get("name", "") for a in arts if isinstance(a, dict)]
+                    imgs = ((n.get("visualIdentity") or {}).get("image") or n.get("images")
+                            or (n.get("coverArt") or {}).get("sources") or [])
+                    if imgs and isinstance(imgs[0], dict):
+                        out["caratula"] = imgs[0].get("url", "")
+                pila.extend(n.values())
+            elif isinstance(n, list):
+                pila.extend(n)
+    if not out.get("url"):
+        m = re.search(r'"audioPreview"\s*:\s*\{\s*"url"\s*:\s*"([^"]+)"', html)
+        if m:
+            out["url"] = m.group(1).replace("\\u002F", "/")
+    return out
+
+
 def id_de_llista(text):
     """L'ID d'una llista a partir d'un enllac o del mateix ID."""
     text = (text or "").strip()

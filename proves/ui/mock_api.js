@@ -124,7 +124,8 @@
       peticions: [["Mau P", "Drugs From Amsterdam", "baixant", 2], ["Rosalía", "Despechá", "pendent", 6], ["Dua Lipa", "Houdini", "llesta", 1], ["Fisher", "Losing It", "ja_la_tens", 5], ["Txarango", "Tanca els ulls", "no_trobada", 3], ["Bad Bunny", "Tití Me Preguntó", "llesta", 7]]
         .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
     feina_actual: () => null, obre_spotify: () => true,
-    spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), spotify_sona: () => ({ ok: true, motiu: "" }),
+    spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), khz: () => 20.3,
+    spotify_tros: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq", url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artistes: ["Fisher"], caratula: "" }), spotify_sona: () => ({ ok: true, motiu: "" }),
     cancons_grup: (on, camp, valor) => ["Dom Dolla|Saving Up", "Chris Lake|Turn Off The Lights", "Fisher|Losing It", "John Summit|Where You Are", "Mau P|Drugs From Amsterdam"].map((x, i) => { const [a, t] = x.split("|"); return { path: P + "2 Música\\" + x + ".mp3", nom: x, artista: a, titol: t, energia: "+" + (i % 5), genere: camp === "genere" ? valor : "Tech House", any: String(2018 + i), khz: 19.6 + i * 0.2, br: 320 }; }),
     descarta_alternatives: () => 1, descarta_etiquetes: () => 1,
     pla_carpetes: () => ({ base: P.slice(0, -1), programa_dins: false, programa: "", estructura: ["1 Noves", "1 Noves\\Remixos", "2 Música"], rekordbox: true,

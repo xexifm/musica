@@ -262,3 +262,32 @@ def test_remixos_3_opcions_per_triar(entorn):
     desti = t["fets"][0]["path"]
     assert os.path.dirname(desti) == k["remixos"] and os.path.basename(desti).startswith("REMIX ")
     assert accions.per_triar() == [] and os.listdir(k["confirmar"]) == []
+
+
+def test_primera_cerca_sense_coletes_ni_tots_els_artistes():
+    """Report de l'usuari (81 cancons, 61 'No search results'): amb tots els artistes i
+       'Radio Edit' Soulseek no torna res. La primera passada busca mes net."""
+    from nucli.baixar import consulta_csv
+    c = lambda a, t: consulta_csv({"artists": a, "title": t})
+    assert c(["Tom Hall", "Youan"], "Trust In Me - Radio Edit") == ("Tom Hall", "Trust In Me")
+    assert c(["Kase.O", "SFDK"], "Ringui Dingui - con SFDK") == ("Kase.O", "Ringui Dingui")
+    assert c(["Earth, Wind & Fire", "The Emotions"], "Boogie Wonderland (with The Emotions)") == ("Earth, Wind & Fire", "Boogie Wonderland")
+    assert c(["Pedro Marin"], "Aire - Remastered") == ("Pedro Marin", "Aire")
+    # el remix es mante (es una altra versio)
+    assert c(["Helena Legend", "Inpetto"], "Pasilda - Inpetto Remix") == ("Helena Legend", "Pasilda (Inpetto Remix)")
+    assert c(["Junior Jack", "Jolyon Petch"], "Stupidisco (Jolyon Petch Remix)")[1] == "Stupidisco (Jolyon Petch Remix)"
+
+
+def test_reproductor_no_deixa_el_fitxer_obert(tmp_path):
+    """Triar una opcio mentre sona: el servidor no ha de tenir el fitxer obert."""
+    import urllib.request
+    from nucli import reproductor
+    f = tmp_path / "a.mp3"
+    f.write_bytes(b"x" * 300000)
+    url = reproductor.url_de(str(f))
+    r = urllib.request.urlopen(url)
+    r.read(1000)                                   # el navegador llegeix un tros i es queda en pausa
+    nou = tmp_path / "b.mp3"
+    os.replace(str(f), str(nou))                   # (a Windows fallaria si estigues obert)
+    r.close()
+    assert nou.exists()

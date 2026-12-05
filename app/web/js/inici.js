@@ -65,7 +65,7 @@ async function carregaTauler(forca) {
 /* Quadre de comandament: xifres petites (clicables) i grafics on cada barra porta al seu llistat */
 const NOM_CAMP = { energia: "Energia", genere: "Gènere", decada: "Dècada", khz: "Qualitat", bitrate: "Bitrate" };
 function pintaTauler(comp) {
-  const t = S.tauler, n = S.ini.noms, on = S.tOn || "coleccio";
+  const t = S.tauler, n = S.ini.noms, on = S.tOn || "noves";
   const f = Object.fromEntries(t.flux.map((x) => [x.clau, x]));
   const falten = comp ? comp.llistes.reduce((a, l) => a + (l.falten || 0), 0) : null;
   const dubt = t.col.dubtoses + t.nou.dubtoses, sense = t.col.sense_khz + t.nou.sense_khz;
@@ -100,7 +100,7 @@ function pintaTauler(comp) {
       ${S.nTriar ? kpi({ etiq: "Per triar", xifra: num(S.nTriar), sub: "cançons i remixos amb opcions", cls: "toca", extra: `data-tg-obre` }) : ""}
       ${kpi({ etiq: "rekordbox.xml", xifra: rb ? num(rb.n) : "–", sub: rb ? `actualitzat ${haFet(rb.quan)}` : "encara no s'ha escrit", extra: `data-cfg="rekordbox"` })}
     </div>
-    <div class="fila mb mt"><h2 style="margin:0">Com és</h2><div class="segment">${[["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`], ["noves", `${h(n.noves)} (${num(t.nou.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>
+    <div class="fila mb mt"><h2 style="margin:0">Com és</h2><div class="segment">${[["noves", `${h(n.noves)} (${num(t.nou.total)})`], ["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>
       <span class="espai"></span><span class="apagat petit">Clica una barra per veure'n les cançons</span></div>
     <div class="grafics">
       ${graf("energia", "Energia", de.energies)}
@@ -142,7 +142,7 @@ function pintaGrup() {
     ${ll.length ? `<table class="taula"><thead><tr><th>Cançó</th><th>Energia</th><th>Gènere</th><th class="num">Any</th><th>Qualitat</th><th></th></tr></thead><tbody>${vis.map((x) => `<tr>
       <td><div class="canco"><div class="txt"><div class="t">${h(x.titol || x.nom)}</div><div class="a">${h(x.artista)}</div></div></div></td>
       <td>${x.energia ? `<span class="etiqueta lila">${h(x.energia)}</span>` : ""}</td><td class="suau">${h(x.genere)}</td><td class="num apagat">${h(x.any)}</td>
-      <td>${khzBarra(x.khz, S.ini.config.qualitat.khz_minim)}</td>
+      <td>${khzBarra(x.khz, S.ini.config.qualitat.khz_minim, x.path)}</td>
       <td class="acc">${botonsFitxer(x.path, { track: { artista: x.artista, titol: x.titol } })}</td></tr>`).join("")}</tbody></table>
       ${ll.length > vis.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(vis.length)} de ${num(ll.length)}.</span><button class="btn petit" id="tg-mes">Mostra'n més</button></div>` : ""}` : `<p class="suau">Cap cançó.</p>`}</div>`;
   $("#tg-tanca").onclick = () => { S.tGrup = null; S.tLlista = null; c.innerHTML = ""; $$(".bc.on").forEach((x) => x.classList.remove("on")); };

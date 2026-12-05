@@ -147,30 +147,65 @@ function pintaConsola(log, e) {
   if (avall) c.scrollTop = c.scrollHeight;
   if (e && $("#a-estat")) $("#a-estat").textContent = e.estat === "corrent" ? `${e.total ? `${num(e.fet)} de ${num(e.total)} · ` : ""}${mmss(e.segons)}` : ({ fet: "Acabat", error: "Error: " + e.error, aturada: "Aturat" }[e.estat]) + " · " + mmss(e.segons);
 }
+/* Una seccio del resultat: totes iguals i totes es pleguen (es recorda quines). */
+function seccio(clau, titol, n, cos, { extra = "", plegada = false, gira = false } = {}) {
+  const k = "sec:" + clau;
+  const plegat = S.plegats.has(k) || (plegada && !S.desplegats.has(k));
+  return `<div class="targeta mt seccio ${plegat ? "plegat" : ""}"><div class="fila sec-cap" data-sec="${k}" data-sec-def="${plegada ? 1 : 0}">
+      <span class="act-fletxa">${plegat ? "▸" : "▾"}</span>${gira ? `<div class="vinil petit gira"><span></span></div>` : ""}<h2>${titol}${n != null ? ` <span class="sec-n">${num(n)}</span>` : ""}</h2><span class="espai"></span>${extra}</div>
+    ${plegat ? "" : `<div class="sec-cos">${cos}</div>`}</div>`;
+}
+S.desplegats = new Set();
+function lligaSeccions(arrel) {
+  $$("[data-sec]", arrel).forEach((x) => (x.onclick = (ev) => {
+    if (ev.target.closest("button")) return;
+    const k = x.dataset.sec;
+    if (x.dataset.secDef === "1") { S.desplegats.has(k) ? S.desplegats.delete(k) : S.desplegats.add(k); }
+    else plega(k);
+    pintaDetallFeina();
+  }));
+}
 function pintaResultat(e) {
   const r = e.resultat, d = $("#a-resultat");
   if (!r || !d) return;
   const minim = S.ini.config.qualitat.khz_minim;
   if (e.tipus === "baixar" || e.tipus === "remixos") {
-    const fets = r.fets || [];
-    const fallats = r.fallats || r.sense || [];
     const enMarxa = e.estat === "corrent";
+    // les que ja has triat de "Per triar" passen a les baixades
+    const triades = (r.per_triar || []).map((g) => S.tgTriades.get(g.grup)).filter(Boolean);
+    const fets = [...(r.fets || []), ...triades];
+    const fallats = r.fallats || r.sense || [];
+    const perTriar = (r.per_triar || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
     // el que encara falta: les que es van demanar menys les que ja han sortit
     const fetes = new Set([...fets, ...fallats].map((t) => t.clau).filter(Boolean));
     const falta = e.tipus === "baixar" && e.params && e.params.tracks ? e.params.tracks.filter((t) => !fetes.has(t.clau)) : [];
-    const dreta = enMarxa
-      ? `<div class="targeta mt"><div class="fila mb"><div class="vinil petit gira"><span></span></div><h2 style="margin:0">${r.pendents != null ? `Per baixar (${r.pendents})` : "Buscant..."}</h2><span class="suau petit">Les vaig buscant. Les que surten passen a dalt i ja les pots escoltar.</span></div>
-          ${falta.length ? `<div class="per-baixar">${falta.slice(0, 300).map((t) => `<span class="pb">${t.cover_petita ? `<img src="${h(t.cover_petita)}" alt="">` : ""}<span><b>${h(t.title)}</b><small>${h((t.artists || []).join(", "))}</small></span></span>`).join("")}</div>` : ""}</div>`
-      : null;
-    d.innerHTML = `<div>
-      <div class="targeta"><h2>Baixades${enMarxa ? " fins ara" : ""} (${fets.length})</h2>${fets.length ? `<p class="apagat petit">Totes han passat el control de qualitat (bitrate i tall de freqüències). Les tallades s'han rebutjat i s'ha buscat una altra font.</p><table class="taula"><tbody>${fets.map((t) => `<tr><td>${t.title ? canco(t) : h(t.nom)}</td><td>${t.khz !== undefined ? khzBarra(t.khz, minim) : ""}</td><td class="acc">${t.path ? botonsFitxer(t.path, { track: t.title ? t : null }) : t.title ? botoSpotify(t) : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap.</p>`}</div>
-      ${dreta || `<div class="targeta mt"><h2>${e.estat === "aturada" ? "No baixades" : "No trobades"} (${fallats.length})</h2>${fallats.length ? `<table class="taula"><tbody>${fallats.map((t, i) => `<tr><td>${t.title ? canco(t) : h(t.artista + " - " + t.titol)}</td><td class="acc">${t.title ? botoSpotify(t) : ""}${t.title ? `<button class="ico" title="Buscar-la tu mateix a Soulseek" data-ama="${i}">${ico("cerca")}</button>` : ""}</td></tr>`).join("")}</tbody></table>
-        <p class="apagat petit">Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">Totes trobades!</p>`}</div>`}</div>
-      ${(r.per_triar || []).length ? `<div class="targeta mt" id="a-tg"></div>` : ""}
-      ${(r.gates || []).length ? `<div class="targeta mt"><h2>Descàrrega gratuïta a SoundCloud (a mà)</h2><p class="suau petit">L'artista la regala però demana seguir-lo abans. Fes-ho des del navegador:</p><table class="taula"><tbody>${r.gates.map((g) => `<tr><td><b>${h(g.title)}</b><div class="suau petit">${h(g.artists.join(", "))}${g.per ? " · per a " + h(g.per) : ""}</div></td><td class="acc"><button class="btn petit" data-url="${h(g.gate)}">${ico("link")}Obrir</button></td></tr>`).join("")}</tbody></table></div>` : ""}
-      ${(r.rebutjats || []).length ? `<details class="targeta mt desplegable"><summary>Rebutjades i esborrades (${r.rebutjats.length})</summary><table class="taula mt"><tbody>${r.rebutjats.map((x) => `<tr><td>${h(x.nom)}<div class="suau petit">${h(x.motiu)}</div></td></tr>`).join("")}</tbody></table></details>` : ""}
-      ${fets.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('moure')">${ico("moure")}Següent pas: completar i moure</button></div>` : ""}`;
-    if ($("#a-tg", d)) pintaPerTriar($("#a-tg", d), r.per_triar);
+    const rebutjats = r.rebutjats || [];
+    d.innerHTML =
+      seccio("baixades", `Baixades${enMarxa ? " fins ara" : ""}`, fets.length,
+        fets.length ? `<p class="apagat petit">Han passat el control de qualitat (bitrate i tall de freqüències) i són a ${h(e.tipus === "remixos" ? S.ini.noms.noves + " › " + S.ini.noms.remixos : S.ini.noms.noves)}, etiquetades.</p>
+          <table class="taula"><tbody>${fets.map((t) => `<tr><td>${t.title ? canco(t, t.grup ? ` <span class="etiqueta lila">triada</span>` : "") : h(t.nom)}</td><td>${khzBarra(t.khz, minim, t.path)}</td><td class="acc">${t.path ? botonsFitxer(t.path, { track: t.title ? t : null }) : t.title ? botoSpotify(t) : ""}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="suau">${enMarxa ? "Encara cap. Van sortint a mesura que es baixen." : "Cap."}</p>`) +
+      ((r.per_triar || []).length ? seccio("pertriar", "Per triar", perTriar.length, `<div id="a-tg"></div>`,
+        { extra: perTriar.some((g) => g.tipus === "baixar" && g.opcions[0].semblanca === "alta") ? `<button class="btn petit" id="a-tg-clares">${ico("check")}Triar les clares</button>` : "" }) : "") +
+      (rebutjats.length ? seccio("rebutjades", "Descartades pel control de qualitat", rebutjats.length,
+        `<p class="apagat petit">Fitxers que s'havien baixat però <b>no eren bons</b>: tallats per sota de ${minim} kHz (mp3 de menys qualitat «inflats» a 320), de menys kbps, duplicats d'una que ja tenies, o que no he sabut de quina cançó eren. <b>S'han esborrat</b>; quan era per qualitat, he buscat la cançó a una altra font.</p>
+          <table class="taula"><tbody>${rebutjats.map((x) => `<tr><td>${h(x.nom)}</td><td class="suau petit">${h(x.motiu)}</td></tr>`).join("")}</tbody></table>`, { plegada: true }) : "") +
+      (enMarxa
+        ? seccio("perbaixar", "Per baixar", r.pendents != null ? r.pendents : falta.length,
+          `<p class="apagat petit">Les vaig buscant. Les que surten passen a «Baixades» i ja les pots escoltar.</p>
+            ${falta.length ? `<div class="per-baixar">${falta.slice(0, 300).map((t) => `<span class="pb">${t.cover_petita ? `<img src="${h(t.cover_petita)}" alt="">` : ""}<span><b>${h(t.title)}</b><small>${h((t.artists || []).join(", "))}</small></span></span>`).join("")}</div>` : ""}`, { gira: true })
+        : seccio("notrobades", e.estat === "aturada" ? "No baixades" : "No trobades", fallats.length,
+          fallats.length ? `<table class="taula"><tbody>${fallats.map((t, i) => `<tr><td>${t.title ? canco(t) : h(t.artista + " - " + t.titol)}</td><td class="acc">${t.title ? botoSpotify(t) : ""}${t.title ? `<button class="ico" title="Buscar-la tu mateix a Soulseek" data-ama="${i}">${ico("cerca")}</button>` : ""}</td></tr>`).join("")}</tbody></table>
+            <p class="apagat petit">Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">Totes trobades!</p>`)) +
+      ((r.gates || []).length ? seccio("gates", "Descàrrega gratuïta a SoundCloud (a mà)", r.gates.length,
+        `<p class="suau petit">L'artista la regala però demana seguir-lo abans. Fes-ho des del navegador:</p><table class="taula"><tbody>${r.gates.map((g) => `<tr><td><b>${h(g.title)}</b><div class="suau petit">${h(g.artists.join(", "))}${g.per ? " · per a " + h(g.per) : ""}</div></td><td class="acc"><button class="btn petit" data-url="${h(g.gate)}">${ico("link")}Obrir</button></td></tr>`).join("")}</tbody></table>`) : "") +
+      (fets.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('moure')">${ico("moure")}Següent pas: completar i moure</button></div>` : "");
+    lligaSeccions(d);
+    if ($("#a-tg", d)) {
+      const repinta = () => pintaResultat(e);
+      pintaPerTriar($("#a-tg", d), r.per_triar, { senseCap: true, enTriar: repinta });
+      if ($("#a-tg-clares", d)) $("#a-tg-clares", d).onclick = (ev) => { ev.stopPropagation(); triaLesClares(r.per_triar, repinta); };
+    }
     $$("[data-ama]", d).forEach((b) => (b.onclick = () => {
       const t = fallats[+b.dataset.ama];
       S.etiquetarCom = t; S.soulseekQ = `${(t.artists[0] || "").split(/[,&]/)[0].trim()} ${t.title.replace(/[\(\[].*$/, "").trim()}`; S.soulseek = null;
@@ -187,14 +222,16 @@ function pintaResultat(e) {
    el programa baixa fins a 3 opcions diferents i aqui en tries una: aquella va al
    seu lloc i les altres s'esborren. Tambe pots dir "cap d'aquestes". */
 S.tgFets = new Set();
+S.tgTriades = new Map();      // grup -> la canco ja posada al seu lloc (surt a "Baixades")
 const SEMBLA = { alta: ["ok", "sembla la mateixa"], mitjana: ["avis", "potser"], baixa: ["err", "dubtosa"] };
-function pintaPerTriar(c, grups) {
+function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
   const G = (grups || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
-  if (!G.length) { c.innerHTML = `<h2>Per triar</h2><p class="suau">Ja les has triades totes.</p>`; return; }
+  if (!G.length) { c.innerHTML = `${senseCap ? "" : "<h2>Per triar</h2>"}<p class="suau">Ja les has triades totes.</p>`; return; }
   const minim = S.ini.config.qualitat.khz_minim;
   const clares = G.filter((g) => g.tipus === "baixar" && g.opcions[0].semblanca === "alta");
-  c.innerHTML = `<div class="fila mb"><h2 style="margin:0">Per triar (${G.length})</h2><span class="espai"></span>
-      ${clares.length ? `<button class="btn" data-tg-clares title="De les cançons on la primera opció sembla la mateixa, tria aquesta">${ico("check")}Triar les clares (${clares.length})</button>` : ""}</div>
+  const despres = () => (enTriar ? enTriar() : pintaPerTriar(c, grups));
+  c.innerHTML = `${senseCap ? "" : `<div class="fila mb"><h2 style="margin:0">Per triar (${G.length})</h2><span class="espai"></span>
+      ${clares.length ? `<button class="btn" data-tg-clares title="De les cançons on la primera opció sembla la mateixa, tria aquesta">${ico("check")}Triar les clares (${clares.length})</button>` : ""}</div>`}
     <p class="suau petit">De cadascuna t'he baixat fins a ${G[0].opcions.length > 1 ? "3" : "unes quantes"} opcions diferents. Escolta-les (també a Spotify) i tria la bona: aquella va al seu lloc i les altres s'esborren.</p>
     ${G.map((g, gi) => {
       const o = g.objectiu || {};
@@ -206,35 +243,42 @@ function pintaPerTriar(c, grups) {
         ${g.opcions.map((x, oi) => `<div class="fila tg-op"><span class="tg-lletra">${"ABC"[oi] || oi + 1}</span>
           <div class="tg-nom"><b>${h(x.nom_original)}</b><small>cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${g.tipus !== "remix" && o.dur ? ` (Spotify ${mmss(o.dur)})` : ""}${x.usuari ? " · " + h(x.usuari) : ""}</small></div>
           ${x.semblanca ? `<span class="etiqueta ${(SEMBLA[x.semblanca] || SEMBLA.baixa)[0]}">${(SEMBLA[x.semblanca] || SEMBLA.baixa)[1]}</span>` : ""}
-          ${khzBarra(x.khz, minim)}
+          ${khzBarra(x.khz, minim, x.path)}
           <span class="acc">${botonsFitxer(x.path, { track: g.tipus === "remix" ? null : o, spotify: g.tipus !== "remix", rebusca: false, mp3tag: false, carpeta: false })}</span>
           <button class="btn prim petit" data-tg-si="${gi}:${oi}" title="Aquesta: ${g.tipus === "remix" ? "a Remixos amb el prefix" : "etiquetar-la i a 1 Noves"}; les altres s'esborren">${ico("check")}Aquesta</button></div>`).join("")}</div>`;
     }).join("")}`;
-  const tria = async (g, x) => {
-    if (S.sonant && g.opcions.some((y) => y.path === S.sonant)) $("#rp-tanca").click();
-    const e = await feina("tria_opcio", { path: x.path, _titol: "Posant al seu lloc l'opció triada" });
-    if (!teResultat(e)) return false;
-    S.tgFets.add(g.grup);
-    return true;
-  };
   $$("[data-tg-si]", c).forEach((b) => (b.onclick = async () => {
     const [gi, oi] = b.dataset.tgSi.split(":").map(Number);
-    if (await tria(G[gi], G[gi].opcions[oi])) { toast(G[gi].tipus === "remix" ? `A ${h(S.ini.noms.remixos)}. Les altres, esborrades.` : `A ${h(S.ini.noms.noves)}, etiquetada amb les dades d'Spotify.`, "ok"); S.tauler = null; pintaPerTriar(c, grups); }
+    b.disabled = true;
+    if (await triaOpcio(G[gi], G[gi].opcions[oi])) { toast(G[gi].tipus === "remix" ? `A ${h(S.ini.noms.remixos)}. Les altres, esborrades.` : `A ${h(S.ini.noms.noves)}, etiquetada amb les dades d'Spotify.`, "ok"); S.tauler = null; despres(); }
+    else b.disabled = false;
   }));
   $$("[data-tg-cap]", c).forEach((b) => (b.onclick = async () => {
     const g = G[+b.dataset.tgCap];
-    if (S.sonant && g.opcions.some((y) => y.path === S.sonant)) $("#rp-tanca").click();
+    deixaAnar(g.opcions.map((x) => x.path));
     await api().descarta_opcions(g.opcions.map((x) => x.path));
     S.tgFets.add(g.grup);
-    pintaPerTriar(c, grups);
+    despres();
   }));
-  if ($("[data-tg-clares]", c)) $("[data-tg-clares]", c).onclick = async () => {
-    let n = 0;
-    for (const g of clares) if (await tria(g, g.opcions[0])) n++;
-    toast(`${n} triades i a ${h(S.ini.noms.noves)}.`, "ok");
-    S.tauler = null;
-    pintaPerTriar(c, grups);
-  };
+  if ($("[data-tg-clares]", c)) $("[data-tg-clares]", c).onclick = () => triaLesClares(grups, despres);
+}
+// Aquesta es la bona: al seu lloc (si sona, primer es para: si no, Windows no la deixa moure)
+async function triaOpcio(g, x) {
+  deixaAnar(g.opcions.map((y) => y.path));
+  const e = await feina("tria_opcio", { path: x.path, _titol: "Posant al seu lloc l'opció triada" });
+  if (!teResultat(e)) return false;
+  S.tgFets.add(g.grup);
+  const fet = (e.resultat.fets || [])[0];
+  if (fet) S.tgTriades.set(g.grup, fet);
+  return true;
+}
+async function triaLesClares(grups, despres) {
+  const clares = (grups || []).filter((g) => !S.tgFets.has(g.grup) && g.tipus === "baixar" && g.opcions && g.opcions.length && g.opcions[0].semblanca === "alta");
+  let n = 0;
+  for (const g of clares) if (await triaOpcio(g, g.opcions[0])) n++;
+  toast(`${n} triades i a ${h(S.ini.noms.noves)}.`, "ok");
+  S.tauler = null;
+  despres();
 }
 async function obrePerTriar() {
   const G = await api().per_triar();

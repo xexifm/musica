@@ -208,7 +208,9 @@ class Sockseek:
             w = csv.writer(fh)
             w.writerow(["Artist", "Title", "Album", "Length"])
             for t in tracks:
-                w.writerow([", ".join(t["artists"]), t["title"], "", t.get("dur") or ""])
+                # '_ca'/'_ct': com s'ha de buscar (baixar.consulta_csv); si no, el nom d'Spotify tal qual
+                w.writerow([t.get("_ca") or ", ".join(t["artists"]), t.get("_ct") or t["title"], "",
+                            t.get("dur") or ""])
         try:
             return self.corre([tmpcsv, "-o", outdir] + self.args_qualitat(), en_linia=en_linia)
         finally:

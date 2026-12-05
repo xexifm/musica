@@ -175,7 +175,7 @@ def tria(f, path):
         desti = b.a_nou(path, t, b.k["remixos"], cfg["etiquetes"]["prefix_remix"])
     else:
         t = dict(g["objectiu"])
-        b.a_nou(path, t)
+        b.a_nou(path, t, khz=next((o.get("khz") for o in g["opcions"] if o["path"] == path), None))
         desti = t.get("_path")
     altres = [o["path"] for o in g["opcions"] if o["path"] != path]
     descarta(altres)
@@ -185,5 +185,9 @@ def tria(f, path):
         motiu = "; ".join(r["motiu"] for r in b.rebutjats) or "no se per que"
         raise RuntimeError("No l'he pogut posar al seu lloc: %s" % motiu)
     f.say("   %s" % os.path.basename(desti))
-    return {"fets": [{"path": desti, "nom": os.path.basename(desti)}], "descartades": len(altres)}
+    o = next((o for o in g["opcions"] if o["path"] == path), {})
+    fet = {"path": desti, "nom": os.path.basename(desti), "khz": o.get("khz"), "grup": g["grup"]}
+    if g["tipus"] != "remix":
+        fet.update({k: v for k, v in g["objectiu"].items() if k in ("title", "artists", "cover", "cover_petita", "clau", "dur", "id")})
+    return {"fets": [fet], "descartades": len(altres)}
 

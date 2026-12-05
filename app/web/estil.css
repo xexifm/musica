@@ -408,29 +408,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 /* les icones de cada fila: juntes (vegeu botonsFitxer a base.js) */
 .acc .ico + .ico { margin-left: 1px; }
 
-/* Spotify dins la finestra (per comparar amb l'arxiu) */
-/* al lateral, com una targeta damunt d'Activitat */
-#sp-panell { margin: 8px 0 0; padding: 7px 8px 6px; border-radius: 12px; border: 1px solid rgba(30, 215, 96, .25);
-  background: rgba(30, 215, 96, .04); display: grid; gap: 5px; flex: none; position: relative; }
-#sp-panell.sonant { border-color: rgba(30, 215, 96, .55); }
-.sp-play { color: #1ed760; } .sp-play:hover { color: #3be477; }
-.sp-marca { display: flex; align-items: center; gap: 5px; color: #1ed760 !important; font-size: 10.5px !important; letter-spacing: .5px; text-transform: uppercase; }
-.sp-marca .sp-logo { width: 11px; height: 11px; }
-.sp-tit b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-barra { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
-.sp-barra i { display: block; height: 100%; width: 0; background: #1ed760; transition: width .4s linear; }
-.sp-peu a { font-size: 11.5px; color: var(--suau); text-decoration: none; }
-.sp-peu a:hover { color: #1ed760; }
-#sp-amagat { position: fixed; left: -10000px; top: 0; width: 300px; height: 80px; overflow: hidden; }
-.sp-cap { gap: 10px; } .sp-logo { width: 22px; height: 22px; color: #1ed760; flex: none; }
-.sp-tit { display: grid; min-width: 0; } .sp-tit small { color: var(--suau); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#sp-cos iframe { width: 100%; height: 80px; border: 0; border-radius: 10px; display: block; background: #282828; }
-.sp-espera { height: 80px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--suau); font-size: 12.5px; }
-#sp-cos .suau { margin: 0; }
-.sp-cap { gap: 6px; } .sp-logo { width: 18px; height: 18px; }
-.sp-tit b { font-size: 13px; } .sp-tit small { font-size: 11.5px; }
 
-.sp-peu { gap: 8px; } .sp-nota { margin: 0; }
 
 /* tornar-la a buscar: la teva i les alternatives */
 .modal-caixa.alternatives { width: min(980px, 94vw); max-height: 88vh; overflow: auto; }
@@ -522,10 +500,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .act-fila .barra { flex: 1; }
 .act-fila:has(> .barra[hidden]) #act-atura { margin-left: auto; }
 /* amb la targeta d'Spotify oberta, el menu s'estreny perque tot hi capiga sense desplacar-se */
-body.amb-sp #nav a { padding-top: 4px; padding-bottom: 4px; }
-body.amb-sp #nav .sep { padding: 6px 12px 2px; }
-body.amb-sp .marca { padding-bottom: 4px; }
-body.amb-sp .marca .vinil { width: 34px; height: 34px; }
 
 /* selector de carpetes (igual a totes les pantalles) */
 .carpetes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 0; }
@@ -620,3 +594,86 @@ th.ordena.on { color: var(--cia); }
 .act-buit { margin: 2px 8px 6px 22px; }
 .act-botons { display: inline-flex; gap: 2px; flex: none; }
 .act-punt.pausa { background: var(--cia); }
+
+/* reproductor en mode Spotify (el tros de 30 s) */
+#reproductor.spotify { border-top-color: rgba(30, 215, 96, .45); }
+#reproductor.spotify .rp-play { background: #1ed760; box-shadow: 0 4px 16px rgba(30, 215, 96, .3); }
+.rp-sp { display: flex; align-items: center; gap: 5px; color: #1ed760; font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; font-weight: 700; }
+.rp-sp svg { width: 12px; height: 12px; }
+.rp-sp-acc { display: flex; align-items: center; gap: 6px; }
+.btn.sp-verd { color: #1ed760; border-color: rgba(30, 215, 96, .4); }
+.btn.sp-verd svg { width: 15px; height: 15px; }
+.btn.sp-verd:hover { background: rgba(30, 215, 96, .12); }
+.ico.spotify.actual { background: rgba(30, 215, 96, .14); }
+
+/* resultat d'una feina: seccions iguals i plegables */
+.seccio .sec-cap { gap: 10px; cursor: pointer; user-select: none; }
+.seccio .sec-cap h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.seccio .sec-n { font-size: 13px; font-weight: 600; color: var(--suau); background: rgba(255, 255, 255, .07); padding: 1px 9px; border-radius: 99px; }
+.seccio .sec-cos { margin-top: 10px; }
+.seccio.plegat { padding-top: 12px; padding-bottom: 12px; }
+.seccio .sec-cap:hover .act-fletxa { color: var(--text); }
+#a-resultat > .seccio:first-child { margin-top: 0; }
+
+/* espectre: llegenda */
+.esp-llegenda { display: flex; align-items: center; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
+.esp-veredicte { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; border: 1px solid var(--vora2); background: rgba(255, 255, 255, .04); }
+.esp-veredicte > b { display: flex; align-items: center; gap: 6px; font-size: 15px; white-space: nowrap; }
+.esp-veredicte > b svg { width: 16px; height: 16px; }
+.esp-veredicte span { color: var(--suau); font-size: 13px; }
+.esp-veredicte.ok { border-color: rgba(52, 211, 153, .4); background: rgba(52, 211, 153, .07); } .esp-veredicte.ok > b { color: var(--ok); }
+.esp-veredicte.err { border-color: rgba(255, 92, 122, .45); background: rgba(255, 92, 122, .08); } .esp-veredicte.err > b { color: var(--err); }
+.esp-claus { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--suau); margin-left: auto; }
+.esp-claus span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.esp-claus svg { width: 13px; height: 13px; }
+.esp-claus .ll { width: 26px; height: 0; border-top: 2px solid var(--ok); }
+.esp-claus .ll.dolenta { border-top-color: var(--err); }
+.esp-claus .ll.minim { border-top: 2px dashed var(--cia); }
+.esp-claus .gradient { width: 54px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, #000, #3b0f70, #8c2981, #de4968, #fe9f6d, #fcfdbf); }
+
+/* Configuracio: menu de seccions a l'esquerra, una seccio a la vegada; cada opcio amb
+   el nom i una frase a l'esquerra i el control a la dreta */
+.cf-marc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 22px; align-items: start; }
+.cf-menu { position: sticky; top: 0; display: grid; gap: 2px; padding: 8px; background: rgba(26, 21, 38, .6); border: 1px solid var(--vora); border-radius: var(--radi); }
+.cf-menu a { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px; color: var(--suau); cursor: pointer; user-select: none; font-size: 14px; }
+.cf-menu a svg { width: 17px; height: 17px; flex: none; }
+.cf-menu a span { flex: 1; }
+.cf-menu a:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
+.cf-menu a.on { background: rgba(155, 123, 255, .18); color: var(--text); }
+.cf-menu a.on svg { color: var(--lila); }
+.cf-falta { width: 8px; height: 8px; border-radius: 50%; background: var(--avis); flex: none; }
+.cf-cos { min-width: 0; max-width: 980px; }
+.cf-sec-cap { margin-bottom: 14px; }
+.cf-sec-cap h2 { margin: 0 0 4px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+.cf-sec-cap p { margin: 0; color: var(--suau); }
+.cf-grup { margin-bottom: 18px; }
+.cf-grup h3 { margin: 0 0 8px 4px; font-size: 13px; letter-spacing: .4px; text-transform: uppercase; color: var(--suau); display: flex; align-items: center; gap: 10px; }
+.cf-grup h3 .etiqueta { text-transform: none; letter-spacing: 0; }
+.cf-files { padding: 4px 18px; }
+.cf-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: center; padding: 13px 0; border-top: 1px solid var(--vora); }
+.cf-files > .cf-fila:first-child { border-top: 0; }
+.cf-txt { display: grid; gap: 3px; min-width: 0; }
+.cf-txt b { font-weight: 600; }
+.cf-txt small { color: var(--apagat); font-size: 12.5px; line-height: 1.4; }
+.cf-ctl { display: flex; justify-content: flex-end; min-width: 0; }
+.cf-ctl > input[type=text], .cf-ctl > input[type=password], .cf-ctl > .ruta { width: 100%; }
+.cf-ctl .pastilles { justify-content: flex-end; }
+.cf-num { display: inline-flex; align-items: center; gap: 8px; }
+.cf-num input { width: 92px; text-align: right; }
+.cf-num em { font-style: normal; color: var(--suau); font-size: 13px; min-width: 40px; }
+.cf-xecs { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.cf-xecs label { display: flex; align-items: center; gap: 10px; flex-direction: row-reverse; }
+.cf-nota { padding: 12px 0; border-top: 1px solid var(--vora); margin: 0; color: var(--apagat); font-size: 12.5px; }
+.cf-nota:empty { display: none; }
+.cf-avancat { margin: -4px 0 18px; }
+.cf-avancat > summary { cursor: pointer; color: var(--cia); padding: 4px; font-size: 13px; }
+.cf-avancat > .targeta { margin-top: 8px; }
+.cf-arbre { margin: -6px 0 18px; display: grid; gap: 2px; }
+.cf-node { display: grid; grid-template-columns: 20px auto 1fr; gap: 10px; align-items: center; padding: 6px 0 6px 24px; }
+.cf-node.arrel { padding-left: 0; }
+.cf-node.fill { padding-left: 48px; }
+.cf-node svg { width: 17px; height: 17px; color: var(--lila); }
+.cf-node b { white-space: nowrap; }
+.cf-node span { color: var(--apagat); font-size: 12.5px; }
+.cf-sec.ressalta .cf-sec-cap h2 { color: var(--lila); }
+@media (max-width: 1100px) { .cf-marc { grid-template-columns: 1fr; } .cf-menu { position: static; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
