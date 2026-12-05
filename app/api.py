@@ -20,7 +20,7 @@ FEINES = {
     "llistes": ("Llegint les teves llistes", accions.llistes_disponibles, False),
     "compara": ("Mirant que et falta", accions.compara, False),
     "baixar": ("Baixant", accions.baixar, True),
-    "confirma": ("Acceptant les cancons trobades", accions.confirma, False),
+    "tria_opcio": ("Posant al seu lloc l'opcio triada", accions.tria_opcio, False),
     "candidates_remix": ("Preparant la col.leccio", accions.candidates_remix, False),
     "remixos": ("Buscant remixos", accions.remixos, True),
     "qualitat": ("Comprovant la qualitat", accions.qualitat, True),
@@ -304,12 +304,12 @@ class Api:
         """Inici: el llistat d'una barra dels grafics (un genere, una energia...)."""
         return biblioteca.cancons_grup(on, camp, valor)[:2000]
 
-    def per_confirmar(self):
-        """Les trobades amb una cerca mes simple que esperen que diguis si son la canco."""
-        return accions.per_confirmar()
+    def per_triar(self):
+        """Les opcions (fins a 3 per canco o remix) que esperen que en triis una."""
+        return accions.per_triar()
 
-    def descarta_confirmar(self, paths):
-        return accions.descarta_confirmar(paths or [])
+    def descarta_opcions(self, paths):
+        return accions.descarta_opcions(paths or [])
 
     def descarta_alternatives(self, paths):
         return accions.descarta(paths or [])

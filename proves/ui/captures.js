@@ -125,10 +125,10 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.click(".act-item >> nth=0");
   await espera(600);
   await pg.screenshot({ path: path.join(SORTIDA, "activitat-reports.png") });
-  // per confirmar (trobades amb un nom mes simple)
-  await pg.evaluate(() => obrePerConfirmar());
+  // per triar: 3 opcions de cada (una canco que no sortia i un remix)
+  await pg.evaluate(() => obrePerTriar());
   await espera(700);
-  await pg.screenshot({ path: path.join(SORTIDA, "per-confirmar.png") });
+  await pg.screenshot({ path: path.join(SORTIDA, "per-triar.png") });
   await pg.evaluate(() => tancaModal());
   // Biblioteca ordenada per qualitat, amb una canco sonant
   await pg.evaluate(() => { posaCarpetes("bib", ["noves", "remixos"]); S.moureOrdre = { col: "khz", dir: 1 }; mostra("moure"); });

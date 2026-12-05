@@ -225,11 +225,11 @@ class Sockseek:
         _codi, sortida = self.corre(args, silenci=True, timeout=180)
         return parseja_resultats(sortida)
 
-    def baixa_link(self, link, outdir):
+    def baixa_link(self, link, outdir, timeout=None):
         """Baixa un fitxer concret (un resultat triat a ma). Torna el path o None."""
         tmp = tempfile.mkdtemp(prefix="ss_", dir=outdir)
         try:
-            self.corre([link, "-o", tmp])
+            self.corre([link, "-o", tmp], timeout=timeout)
             trobats = [f for f in _tots_audio(tmp)]
             if not trobats:
                 return None

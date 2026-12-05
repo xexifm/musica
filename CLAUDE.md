@@ -160,12 +160,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `comu.fitxers_de` (sense repetir Remixos dins de 1 Noves). Biblioteca hi suma
    les carpetes externes (`per_moure(altres=...)`, lloc "altra").
 
-30. **Cerca simple -> Per confirmar** (ronda 7): les que el sockseek no troba amb el
-   nom exacte d'Spotify es tornen a buscar per tandes (`baixar.tandes`: artista +
-   titol net, sense accents, artista curt, nomes titol) i el que surt va a
-   `<base>\_per_confirmar` (amagada) + `per_confirmar.json`; l'usuari l'escolta i
-   l'accepta (`confirma`: etiquetes d'Spotify i a 1 Noves) o la descarta. Es pot
-   treure amb `fonts.cerca_simple`. El nom de cada fitxer baixat es lliga a la seva
+30. **OPCIONS PER TRIAR** (estandard, rondes 7-8; `nucli/opcions.py`): quan una
+   cerca no es segura es busca a Soulseek SENSE baixar (per tandes), es trien fins
+   a 3 fitxers DIFERENTS (`nom_net`), es baixen (amb el control de bitrate/kHz) a
+   `<base>\_per_confirmar` (amagada) i es desen a `per_triar.json` per grups.
+   L'usuari en tria una (`tria`: al seu lloc amb les etiquetes; les altres
+   s'esborren) o "Cap". S'aplica a: les que el sockseek no troba amb el nom exacte
+   d'Spotify (`baixar.cerca_simple`, `baixar.tandes`; es pot treure amb
+   `fonts.cerca_simple`) i a REMIXOS (ja no es baixa el primer remix: 3 per triar).
+   A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). El nom de cada fitxer baixat es lliga a la seva
    canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
 31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:
    `api.cerca_reports`). Spotify a la finestra fa servir l'API de l'iframe

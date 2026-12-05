@@ -25,9 +25,20 @@ if os.environ.get("FALS_FALLA"):
     sys.exit(3)
 
 if "--print" in a:
+    # uns quants resultats: tres de diferents i un de repetit (amb numero de pista)
     print("log que no es json")
-    print(json.dumps([{"User": {"Username": "pep", "UploadSpeed": 1.5, "HasFreeUploadSlot": True},
-                       "File": {"Filename": "Music\\Pep\\%s.mp3" % entrada, "Size": 9000000, "Bitrate": 320, "Length": 200}}]))
+    noms = [entrada, entrada + " (Extended Mix)", entrada + " (Pep Remix)", "01 - " + entrada]
+    print(json.dumps([{"User": {"Username": u, "UploadSpeed": 1.5, "HasFreeUploadSlot": True},
+                       "File": {"Filename": "Music\\%s\\%s.mp3" % (u, n), "Size": 9000000, "Bitrate": 320, "Length": 0}}
+                      for u, n in zip(["pep", "anna", "joan", "marta"], noms)]))
+    sys.exit(0)
+
+if entrada.startswith("slsk://"):           # un resultat concret: el fitxer amb el seu nom
+    from urllib.parse import unquote
+    os.makedirs(out, exist_ok=True)
+    nom = unquote(entrada.rstrip("/").split("/")[-1])
+    shutil.copy(bo, os.path.join(out, nom))
+    print("Succeeded")
     sys.exit(0)
 
 os.makedirs(out, exist_ok=True)

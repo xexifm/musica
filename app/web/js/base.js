@@ -68,7 +68,7 @@ function pregunta(titol, text, botons) {
 const confirma = (titol, text, ok = "D'acord") => pregunta(titol, text, [{ text: "Cancel·lar", valor: false, cls: "fantasma" }, { text: ok, valor: true, cls: "prim" }]);
 
 /* ------------------------------------------------------------------ feines */
-const LLEUGERES = ["etiquetar_aplica", "substitueix", "confirma", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
+const LLEUGERES = ["etiquetar_aplica", "substitueix", "tria_opcio", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
 
 // Una feina que ha acabat, o que s'ha aturat o ha fallat pero porta el que havia fet fins aleshores
 const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].includes(e.estat));

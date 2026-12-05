@@ -7,11 +7,12 @@ import re
 import shutil
 
 from . import biblioteca, config
+from . import opcions as op
 from .feines import escriu_report
 from .soulseek import Sockseek
-from .text import art_tit_de_nom, clau_canco, es_remix, sa, titol_net
-from .baixar import Baixada, _soundcloud
-from .comu import _bitrate, _carpetes, _durada, _tags_fitxer
+from .text import art_tit_de_nom, clau_canco, es_remix, sa
+from .baixar import Baixada, _soundcloud, tandes, titol_simple
+from .comu import _carpetes
 
 
 # ---------------------------------------------------------------------------
@@ -42,47 +43,51 @@ def candidates_remix(f):
     return {"cancons": out}
 
 
+# un fitxer que es un remix (no l'original ni una "Extended Mix" / "Radio Edit")
+_REMIX = re.compile(r'\b(remix|rmx|bootleg|rework|re-?edit|flip|vip|mashup|dub mix)\b', re.I)
+
+
 def remixos(f, cancons, opcions=None):
-    opcions = opcions or {}
+    """De cada canco, fins a 3 remixos DIFERENTS per triar (opcions.py): no es busca amb
+       el nom exacte sino per tandes, i el que tries va a 1 Noves/Remixos amb el prefix."""
+    opcs = opcions or {}
     cfg = config.carrega()
     b = Baixada(f, cfg)
     k = b.k
     pref = cfg["etiquetes"]["prefix_remix"]
-    usar_sc = opcions.get("soundcloud", cfg["fonts"].get("soundcloud", True))
+    usar_sc = opcs.get("soundcloud", cfg["fonts"].get("soundcloud", True))
     tmp = os.path.join(k["noves"], "_tmp_remix")
     os.makedirs(tmp, exist_ok=True)
-    fets, sense = [], []
-    f.parcial = lambda: {"fets": fets, "sense": list(sense) if f.aturant else [], "gates": b.gates,
-                         "rebutjats": b.rebutjats}
+    fets, sense, per_triar = [], [], []
+    f.parcial = lambda: {"fets": fets, "per_triar": per_triar, "sense": list(sense) if f.aturant else [],
+                         "gates": b.gates, "rebutjats": b.rebutjats}
     try:
         with Sockseek(f, cfg) as ss:
-            f.say("== Buscant remixos de %d cancons ==" % len(cancons))
+            f.say("== Buscant remixos de %d cancons (fins a %d opcions de cadascuna) ==" % (len(cancons), op.N))
             for i, c in enumerate(cancons, 1):
                 f.comprova()
                 art, tit = c["artista"], c["titol"]
-                primer = re.split(r'[,&]', art)[0].strip()
-                query = "%s %s remix" % (primer, titol_net(tit))
-                f.progres(i - 1, len(cancons), query)
-                f.say("   [%d/%d] %s" % (i, len(cancons), query))
-                # amb el que diu el sockseek al registre: una cerca pot trigar minuts
-                path, _out = ss.baixa_cerca(query, tmp, silenci=False)
-                ok = False
-                if path:
-                    if _bitrate(path) < b.min_br - 5:
-                        b.rebutja(path, "el remix trobat no arriba a %d kbps" % b.min_br)
-                    elif b.esp is not None and not b.esp.es_bona(path, b.min_khz)[0]:
-                        b.rebutja(path, "remix tallat per sota de %.0f kHz" % b.min_khz)
-                    else:
-                        ra, rt = _tags_fitxer(path)
-                        if not rt:
-                            ra, rt = art_tit_de_nom(path)
-                        ra = ra or primer
-                        tr = {"artists": [ra], "title": rt, "year": "", "cover": "", "dur": _durada(path)}
-                        desti = b.a_nou(path, tr, k["remixos"], pref)
-                        if desti:
-                            fets.append({"de": "%s - %s" % (art, tit), "nom": os.path.basename(desti), "path": desti})
-                            ok = True
-                if not ok:
+                t = {"artists": [art], "title": tit}
+                net = titol_simple(tit)
+                consultes = [q + " remix" for q in tandes(t) if q.lower() != net.lower()]
+                if len(net.split()) >= 2 or len(net) >= 6:
+                    consultes.append(net + " remix")
+                f.progres(i - 1, len(cancons), "%s - %s" % (art, tit))
+                f.say("   [%d/%d] %s - %s" % (i, len(cancons), art, tit))
+
+                def es_un_remix(r, net=net):
+                    nom = os.path.splitext(r.get("nom") or "")[0]
+                    return bool(_REMIX.search(nom)) and sa(net) in sa(nom.replace("_", " "))
+                trobades = op.busca(f, ss, consultes, b, filtre=es_un_remix)
+                if trobades:
+                    g = {"grup": "r:" + c["path"], "tipus": "remix",
+                         "objectiu": {"de": "%s - %s" % (art, tit), "artista": art, "titol": tit, "path": c["path"]},
+                         "opcions": trobades}
+                    op.registra(g["grup"], "remix", g["objectiu"], trobades)
+                    per_triar.append(g)
+                    f.say("        %d opcions: %s" % (len(trobades), ", ".join(o["nom_original"] for o in trobades)))
+                else:
+                    f.say("        cap remix")
                     sense.append(c)
         if usar_sc and sense:
             f.say("")
@@ -98,14 +103,15 @@ def remixos(f, cancons, opcions=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     f.say("")
-    f.say("   Remixos baixats: %d   sense remix: %d" % (len(fets), len(sense)))
-    escriu_report(f, "Remixos", [("Cancons", len(cancons)), ("Remixos baixats", len(fets)),
-                                 ("Sense remix", len(sense))],
-                  [("REMIXOS BAIXATS  -> son a " + k["remixos"],
-                    "El 'millor' es el millor resultat de Soulseek (usuaris rapids i amb poca cua),\n"
-                    "no un ranquing de popularitat: compta que n'hauras de descartar uns quants.",
-                    ["   %s\n        -> %s" % (x["de"], x["nom"]) for x in fets]),
+    f.say("   Amb remixos per triar: %d   de SoundCloud: %d   sense remix: %d" % (len(per_triar), len(fets), len(sense)))
+    escriu_report(f, "Remixos", [("Cancons", len(cancons)), ("Amb remixos per triar", len(per_triar)),
+                                 ("De SoundCloud", len(fets)), ("Sense remix", len(sense))],
+                  [("REMIXOS PER TRIAR  (a Activitat: escolta'ls i tria el que t'agradi; els altres s'esborren)", "",
+                    ["   %s\n%s" % (g["objectiu"]["de"], "\n".join("        - %s" % o["nom_original"] for o in g["opcions"]))
+                     for g in per_triar]),
+                   ("REMIXOS DE SOUNDCLOUD  -> son a " + k["remixos"], "",
+                    ["   %s\n        -> %s" % (x["de"], x["nom"]) for x in fets] or None),
                    ("SENSE REMIX", "", ["   %s - %s" % (c["artista"], c["titol"]) for c in sense]),
                    ("DESCARREGA GRATUITA A SOUNDCLOUD (a ma)", "",
                     ["   %s\n        %s" % (g["per"], g["gate"]) for g in b.gates] or None)])
-    return {"fets": fets, "sense": sense, "gates": b.gates, "rebutjats": b.rebutjats}
+    return {"fets": fets, "per_triar": per_triar, "sense": sense, "gates": b.gates, "rebutjats": b.rebutjats}

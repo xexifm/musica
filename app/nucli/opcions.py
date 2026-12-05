@@ -1,0 +1,189 @@
+# -*- coding: utf-8 -*-
+"""
+OPCIONS PER TRIAR (la manera estandard quan una cerca no es segura).
+
+Quan no es pot saber del cert quin fitxer es el bo (una canco que no surt amb
+el nom exacte d'Spotify, un remix...), es busca a Soulseek SENSE baixar, es
+trien fins a 3 fitxers DIFERENTS (per nom) i es baixen a una carpeta amagada.
+L'usuari les escolta i en tria una: aquella va al seu lloc (amb les etiquetes
+que toquen) i les altres s'esborren. Tambe pot dir "cap d'aquestes".
+
+Cada grup d'opcions te:
+    grup      id ("b:<clau de la canco>" per a les baixades, "r:<path>" per als remixos)
+    tipus     "baixar" (la canco d'Spotify) o "remix"
+    objectiu  el que es buscava (la canco d'Spotify, o la canco de la qual es vol el remix)
+    opcions   [{path, nom_original, cerca, usuari, khz, durada, semblanca?}]
+Es desa a <dades>/per_triar.json; els fitxers, a <base>/_per_confirmar (amagada).
+"""
+import os
+import re
+import time
+
+from . import biblioteca, config, sistema
+from .comu import _bitrate, _carpetes, _durada, _tags_fitxer
+from .text import art_tit_de_nom, sa
+
+N = 3     # quantes opcions per triar
+
+
+def nom_net(nom):
+    """Per no oferir dues vegades el mateix fitxer (amb un altre numero de pista...)."""
+    t = sa(os.path.splitext(os.path.basename(nom or ""))[0])
+    t = re.sub(r'^[\d\s._\-]+', '', t)                    # "01 - ", "2329. ", "03.-"
+    t = re.sub(r'[^a-z0-9]+', ' ', t)
+    return t.strip()
+
+
+def dir_opcions(cfg=None):
+    d = _carpetes(cfg or config.carrega()).get("confirmar")
+    if d:
+        os.makedirs(d, exist_ok=True)
+        sistema.amaga(d)
+    return d
+
+
+def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None):
+    """Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
+       'filtre(resultat)' i els baixa a la carpeta d'opcions, amb el control de
+       qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions."""
+    desti = dir_opcions(b.cfg)
+    if not desti:
+        return []
+    vistos, cands = set(), []
+    for q in consultes:
+        f.comprova()
+        f.progres(text="Buscant: " + q)
+        try:
+            res = ss.cerca(q)
+        except Exception as e:
+            f.say("   !! cerca '%s': %s" % (q, e))
+            res = []
+        res.sort(key=ordre or (lambda r: (not r.get("lliure"), -(r.get("velocitat") or 0))))
+        for r in res:
+            k = nom_net(r.get("nom"))
+            if not k or k in vistos or (filtre and not filtre(r)):
+                continue
+            vistos.add(k)
+            cands.append(dict(r, cerca=q))
+        if len(cands) >= n * 2:
+            break
+    out = []
+    for r in cands:
+        if len(out) >= n:
+            break
+        f.comprova()
+        f.progres(text="Baixant opcio: " + r["nom"])
+        p = ss.baixa_link(r["link"], desti, timeout=300)
+        if not p:
+            continue
+        br = _bitrate(p)
+        tall = None
+        if br and br < b.min_br - 5:
+            _fora(p)
+            continue
+        if b.esp is not None:
+            ok, tall = b.esp.es_bona(p, b.min_khz)
+            if not ok:
+                f.say("        (%s: tallada a %.1f kHz, no l'ofereixo)" % (r["nom"], tall or 0))
+                _fora(p)
+                continue
+        out.append({"path": p, "nom_original": r["nom"], "cerca": r["cerca"], "usuari": r.get("usuari", ""),
+                    "khz": tall, "durada": _durada(p), "br": br})
+    return out
+
+
+def _fora(p):
+    try:
+        os.remove(p)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------
+#  Les que esperen que triis
+# ---------------------------------------------------------------------------
+def _ruta():
+    return config.ruta_dades("per_triar.json")
+
+
+def _llegeix():
+    d = config.llegeix_json(_ruta(), None)
+    if d is None:                       # les "per confirmar" de la versio d'abans (una opcio cadascuna)
+        vell = config.llegeix_json(config.ruta_dades("per_confirmar.json"), []) or []
+        d = [{"grup": "b:" + (x.get("track") or {}).get("clau", x.get("path", "")), "tipus": "baixar",
+              "objectiu": x.get("track") or {}, "opcio": {k: v for k, v in x.items() if k != "track"},
+              "quan": x.get("quan", time.time())} for x in vell]
+        config.escriu_json(_ruta(), d)
+    return d
+
+
+def registra(grup, tipus, objectiu, opcions):
+    d = [x for x in _llegeix() if x.get("opcio", {}).get("path") not in {o["path"] for o in opcions}]
+    for o in opcions:
+        d.append({"grup": grup, "tipus": tipus, "objectiu": objectiu, "opcio": o, "quan": time.time()})
+    config.escriu_json(_ruta(), d)
+
+
+def per_triar():
+    """Els grups d'opcions que esperen que en triis una."""
+    grups = {}
+    for x in _llegeix():
+        o = x.get("opcio") or {}
+        if not os.path.isfile(o.get("path", "")):
+            continue
+        g = grups.setdefault(x["grup"], {"grup": x["grup"], "tipus": x["tipus"], "objectiu": x["objectiu"],
+                                         "quan": x.get("quan", 0), "opcions": []})
+        g["opcions"].append(o)
+    return sorted(grups.values(), key=lambda g: -g["quan"])
+
+
+def _treu(paths):
+    paths = set(paths)
+    config.escriu_json(_ruta(), [x for x in _llegeix() if (x.get("opcio") or {}).get("path") not in paths])
+
+
+def descarta(paths):
+    """Aquestes opcions no: s'esborren (nomes de la carpeta d'opcions)."""
+    dir_c = os.path.normcase(config.carpetes().get("confirmar") or "\0")
+    n = 0
+    for p in paths or []:
+        if os.path.normcase(os.path.abspath(p)).startswith(dir_c) and os.path.isfile(p):
+            _fora(p)
+            n += 1
+    _treu(paths or [])
+    return n
+
+
+def tria(f, path):
+    """Aquesta es la bona: al seu lloc amb les etiquetes que toquen; les altres del grup, fora."""
+    from .baixar import Baixada
+    cfg = config.carrega()
+    grups = {o["path"]: g for g in per_triar() for o in g["opcions"]}
+    g = grups.get(path)
+    if g is None:
+        raise RuntimeError("Aquesta opcio ja no hi es (potser ja l'havies triada o descartada).")
+    b = Baixada(f, cfg)
+    f.parcial = {"fets": []}
+    if g["tipus"] == "remix":
+        ra, rt = _tags_fitxer(path)
+        if not rt:
+            ra, rt = art_tit_de_nom(path)
+        o = g["objectiu"]
+        ra = ra or re.split(r'[,&]', o.get("artista", ""))[0].strip()
+        t = {"artists": [ra], "title": rt or os.path.splitext(os.path.basename(path))[0],
+             "year": "", "cover": "", "dur": _durada(path)}
+        desti = b.a_nou(path, t, b.k["remixos"], cfg["etiquetes"]["prefix_remix"])
+    else:
+        t = dict(g["objectiu"])
+        b.a_nou(path, t)
+        desti = t.get("_path")
+    altres = [o["path"] for o in g["opcions"] if o["path"] != path]
+    descarta(altres)
+    _treu([path])
+    biblioteca.desa_cau()
+    if not desti:
+        motiu = "; ".join(r["motiu"] for r in b.rebutjats) or "no se per que"
+        raise RuntimeError("No l'he pogut posar al seu lloc: %s" % motiu)
+    f.say("   %s" % os.path.basename(desti))
+    return {"fets": [{"path": desti, "nom": os.path.basename(desti)}], "descartades": len(altres)}
+

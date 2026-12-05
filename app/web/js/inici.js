@@ -58,7 +58,7 @@ async function carregaTauler(forca) {
     actualitzaXips();
   }
   if (S.vista !== "inici") return;
-  S.nConfirmar = ((await api().per_confirmar()) || []).length;
+  S.nTriar = ((await api().per_triar()) || []).length;
   pintaTauler(await api().ultima_comparacio());
 }
 
@@ -97,7 +97,7 @@ function pintaTauler(comp) {
       ${kpi({ etiq: h(n.coleccio), xifra: num(base.total), sub: [base.sense_energia && `${num(base.sense_energia)} sense energia`, base.sense_genere && `${num(base.sense_genere)} sense gènere`].filter(Boolean).join(" · ") || "totes amb energia i gènere", carpeta: "coleccio", extra: `data-bib="coleccio"` })}
       ${kpi({ etiq: h(n.noves), xifra: num(f.noves ? f.noves.n : 0), sub: t.ultima_baixada ? `l'última baixada ${haFet(t.ultima_baixada)}` : "buida", carpeta: "noves", extra: `data-bib="noves"` })}
       ${kpi({ etiq: h(n.remixos), xifra: num(f.remixos ? f.remixos.n : 0), sub: "dins de " + h(n.noves), carpeta: "remixos", anar: "remixos" })}
-      ${S.nConfirmar ? kpi({ etiq: "Per confirmar", xifra: num(S.nConfirmar), sub: "trobades amb un nom més simple", cls: "toca", extra: `data-pc-obre` }) : ""}
+      ${S.nTriar ? kpi({ etiq: "Per triar", xifra: num(S.nTriar), sub: "cançons i remixos amb opcions", cls: "toca", extra: `data-tg-obre` }) : ""}
       ${kpi({ etiq: "rekordbox.xml", xifra: rb ? num(rb.n) : "–", sub: rb ? `actualitzat ${haFet(rb.quan)}` : "encara no s'ha escrit", extra: `data-cfg="rekordbox"` })}
     </div>
     <div class="fila mb mt"><h2 style="margin:0">Com és</h2><div class="segment">${[["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`], ["noves", `${h(n.noves)} (${num(t.nou.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>
@@ -117,7 +117,7 @@ function pintaTauler(comp) {
     S.moureFiltre = v === "completar" ? "completar" : v === "llestes" ? "llestes" : "totes";
     S.moureText = ""; mostra("moure");
   }));
-  $$("[data-pc-obre]", $("#tauler")).forEach((b) => (b.onclick = obrePerConfirmar));
+  $$("[data-tg-obre]", $("#tauler")).forEach((b) => (b.onclick = obrePerTriar));
   $$("[data-ton]", $("#tauler")).forEach((b) => (b.onclick = () => { S.tOn = b.dataset.ton; S.tGrup = null; pintaTauler(comp); }));
   $$("[data-grup]", $("#tauler")).forEach((a) => (a.onclick = () => { const g = JSON.parse(a.dataset.grup); obreGrup({ on, ...g }, comp); }));
   if (S.tGrup && S.tGrup.on === on && S.tLlista) pintaGrup();

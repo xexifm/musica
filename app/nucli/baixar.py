@@ -9,10 +9,10 @@ import shutil
 import threading
 import time
 
-from . import biblioteca, config, dades, etiquetes, sistema
+from . import biblioteca, config, dades, etiquetes, opcions
 from .feines import escriu_report
 from .soulseek import Sockseek, fitxers_mp3
-from .text import art_tit_de_nom, atoks, clau_canco, keys_from, netexja, sa, titol_net, unic
+from .text import art_tit_de_nom, atoks, clau_canco, keys_from, netexja, sa, titol_net
 from .comu import (_bitrate, _carpetes, _durada, _espectre, _ffmpeg, _spotify_si_pot,
                    _tags_fitxer, mou, qualitat_tupla, track_publica)
 from .llistes import compara
@@ -145,9 +145,9 @@ def baixar(f, tracks, opcions=None):
     f.parcial = lambda: {
         "fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],
         "fallats": [track_publica(t) for t in pendents if not t.get("_ok")] if f.aturant else [],
-        "rebutjats": b.rebutjats, "gates": b.gates, "per_confirmar": per_confirmar,
+        "rebutjats": b.rebutjats, "gates": b.gates, "per_triar": per_triar,
         "pendents": sum(1 for t in pendents if not t.get("_ok"))}
-    per_confirmar = []
+    per_triar = []
     tmp = os.path.join(k["noves"], "_tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp, exist_ok=True)
@@ -243,7 +243,7 @@ def baixar(f, tracks, opcions=None):
                 ja = {t["clau"] for t in b.reintentar}
                 falten = [t for t in pendents if not t.get("_ok") and t["clau"] not in ja]
                 if falten:
-                    cerca_simple(f, b, ss, falten, per_confirmar)
+                    cerca_simple(f, b, ss, falten, per_triar)
 
         # --- SoundCloud per a les que no han sortit ---
         if usar_sc:
@@ -259,8 +259,8 @@ def baixar(f, tracks, opcions=None):
     fallats = [t for t in pendents if not t.get("_ok") and not t.get("_confirmar")]
     f.say("")
     f.say("   Baixades i etiquetades: %d" % len(b.fets))
-    if per_confirmar:
-        f.say("   Per confirmar:          %d  (trobades amb un nom mes simple)" % len(per_confirmar))
+    if per_triar:
+        f.say("   Per triar:              %d  (trobades amb un nom mes simple)" % len(per_triar))
     f.say("   No trobades:            %d" % len(fallats))
     f.say("   Rebutjades:             %d" % len(b.rebutjats))
     escriu_report(
@@ -275,16 +275,17 @@ def baixar(f, tracks, opcions=None):
          ("DESCARREGA GRATUITA A SOUNDCLOUD (a ma)",
           "Aquestes es poden baixar gratis pero l'artista demana seguir-lo abans:",
           ["   %s - %s\n        %s" % (", ".join(g["artists"]), g["title"], g["gate"]) for g in b.gates] or None),
-         ("PER CONFIRMAR  (trobades amb un nom mes simple: escolta-les i accepta-les a Activitat)", "",
-          ["   %s - %s\n        trobat: %s  (cerca: %s)" % (", ".join(c["track"]["artists"]), c["track"]["title"],
-                                                         c["nom_original"], c["cerca"]) for c in per_confirmar] or None),
+         ("PER TRIAR  (trobades amb un nom mes simple: tria la bona a Activitat)", "",
+          ["   %s - %s\n%s" % (", ".join(g["objectiu"]["artists"]), g["objectiu"]["title"],
+                            "\n".join("        - %s  (cerca: %s)" % (o["nom_original"], o["cerca"]) for o in g["opcions"]))
+           for g in per_triar] or None),
          ("REBUTJADES  (esborrades)", "",
           ["   %s\n        motiu: %s" % (r["nom"], r["motiu"]) for r in b.rebutjats]),
          ("BAIXADES CORRECTAMENT", "Recorda posar-hi l'energia (+0..+4) a l'Album i el genere.",
           ["   %s - %s" % (", ".join(t["artists"]), t["title"]) for t in b.fets])])
     return {"fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],
             "fallats": [track_publica(t) for t in fallats],
-            "rebutjats": b.rebutjats, "gates": b.gates, "per_confirmar": per_confirmar}
+            "rebutjats": b.rebutjats, "gates": b.gates, "per_triar": per_triar}
 
 
 # ---------------------------------------------------------------------------
@@ -350,94 +351,37 @@ def _semblanca(fitxer, t):
     return "mitjana" if punts >= 2 or durada_ok else "baixa"
 
 
-def cerca_simple(f, b, ss, falten, per_confirmar):
-    dir_c = b.k.get("confirmar")
-    if not dir_c:
-        return
-    os.makedirs(dir_c, exist_ok=True)
-    sistema.amaga(dir_c)
-    intents = min(2, int(b.cfg["qualitat"]["reintents_maxims"]))
+def cerca_simple(f, b, ss, falten, per_triar):
+    """Les que no han sortit amb el nom exacte: per tandes amb noms mes simples, fins a
+       3 opcions diferents de cadascuna perque l'usuari tri la bona (opcions.py)."""
     f.say("")
     f.say("== Buscant amb noms mes simples les %d que no han sortit ==" % len(falten))
-    f.say("   El que surti pot no ser la canco exacta: va a 'Per confirmar' perque ho escoltis.")
+    f.say("   El que surti pot no ser la canco exacta: et dono fins a %d opcions per triar." % opcions.N)
     for i, t in enumerate(falten, 1):
         f.comprova()
         f.progres(i - 1, len(falten), "Cerca simple: %s - %s" % (primer_artista(t["artists"]), t["title"]))
-        for q in tandes(t):
-            f.comprova()
-            nou, tall = ss.baixa_millor_font(q, dir_c, b.min_khz, intents, b.esp)
-            if not nou:
-                continue
-            nom_original = os.path.basename(nou)
-            desti = unic(os.path.join(dir_c, netexja("%s - %s" % (", ".join(t["artists"]), t["title"])) + ".mp3"))
-            shutil.move(nou, desti)
-            c = {"path": desti, "nom_original": nom_original, "cerca": q, "track": track_publica(t),
-                 "khz": tall, "durada": _durada(desti), "semblanca": _semblanca(desti, t), "quan": time.time()}
-            per_confirmar.append(c)
-            afegeix_per_confirmar(c)
-            t["_confirmar"] = True
-            f.say("   ??  %s - %s  ->  %s   (cerca: %s)" % (", ".join(t["artists"]), t["title"], nom_original, q))
-            break
-    f.progres(len(falten), len(falten), "")
+        claus = keys_from(t["title"]) | {sa(titol_simple(t["title"]))}
 
-
-def _ruta_confirmar():
-    return config.ruta_dades("per_confirmar.json")
-
-
-def afegeix_per_confirmar(c):
-    d = [x for x in (config.llegeix_json(_ruta_confirmar(), []) or []) if x.get("path") != c["path"]]
-    d.append(c)
-    config.escriu_json(_ruta_confirmar(), d)
-
-
-def per_confirmar():
-    """Les cancons trobades amb una cerca mes simple que encara esperen resposta."""
-    d = [x for x in (config.llegeix_json(_ruta_confirmar(), []) or []) if os.path.isfile(x.get("path", ""))]
-    return d
-
-
-def _treu_confirmar(paths):
-    paths = set(paths)
-    d = [x for x in (config.llegeix_json(_ruta_confirmar(), []) or []) if x.get("path") not in paths]
-    config.escriu_json(_ruta_confirmar(), d)
-
-
-def descarta_confirmar(paths):
-    """No era la canco: fora (s'esborra)."""
-    n = 0
-    dir_c = os.path.normcase(config.carpetes().get("confirmar") or "\0")
-    for p in paths or []:
-        if os.path.normcase(os.path.abspath(p)).startswith(dir_c) and os.path.isfile(p):
-            try:
-                os.remove(p)
-                n += 1
-            except Exception:
-                pass
-    _treu_confirmar(paths or [])
-    return n
-
-
-def confirma(f, paths):
-    """Si que era la canco: s'etiqueta amb les dades d'Spotify i va a 1 Noves."""
-    cfg = config.carrega()
-    b = Baixada(f, cfg)
-    totes = {x["path"]: x for x in per_confirmar()}
-    fets = []
-    f.parcial = {"fets": fets}
-    for i, p in enumerate(paths or [], 1):
-        f.comprova()
-        c = totes.get(p)
-        if not c:
+        def sembla(r, t=t, claus=claus):
+            nom = os.path.splitext(r.get("nom") or "")[0]
+            if not (claus & (keys_from(nom) | {sa(titol_simple(nom))}) or sa(titol_simple(t["title"])) in sa(nom)):
+                return False
+            dur, dt = r.get("durada") or 0, t.get("dur") or 0
+            return not (dur and dt and abs(dur - dt) > 45)        # una altra versio molt diferent, no
+        trobades = opcions.busca(f, ss, tandes(t), b, filtre=sembla)
+        if not trobades:
             continue
-        f.progres(i - 1, len(paths), os.path.basename(p))
-        t = dict(c["track"])
-        b.a_nou(p, t)
-        if t.get("_ok"):
-            fets.append({"path": t.get("_path"), "title": t["title"], "artists": t["artists"]})
-        _treu_confirmar([p])
-    biblioteca.desa_cau()
-    return {"fets": fets, "rebutjats": b.rebutjats}
+        for o in trobades:
+            o["semblanca"] = _semblanca(o["path"], t)
+        ordre = {"alta": 0, "mitjana": 1, "baixa": 2}
+        trobades.sort(key=lambda o: ordre.get(o["semblanca"], 3))
+        g = {"grup": "b:" + t["clau"], "tipus": "baixar", "objectiu": track_publica(t), "opcions": trobades}
+        opcions.registra(g["grup"], "baixar", g["objectiu"], trobades)
+        per_triar.append(g)
+        t["_confirmar"] = True
+        f.say("   ??  %s - %s: %d opcions (%s)" % (", ".join(t["artists"]), t["title"], len(trobades),
+                                                 ", ".join(o["nom_original"] for o in trobades)))
+    f.progres(len(falten), len(falten), "")
 
 
 def _soundcloud(f, b, tracks, tmp, remix=False, carpeta=None, prefix=""):

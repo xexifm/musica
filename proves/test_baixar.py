@@ -41,14 +41,18 @@ def test_baixar_filtra_reintenta_i_etiqueta(entorn):
     r = accions.baixar(f, tracks, {"soundcloud": False})
     noms = sorted(os.path.basename(t["path"]) for t in r["fets"])
     assert noms == ["Algu - Una nomestrany.mp3", "Fisher - Losing It.mp3", "Pep - Cancó fake.mp3"], "\n".join(f.log)
-    # la que no surt amb el nom exacte: es busca amb un nom mes simple i queda PER CONFIRMAR
-    assert r["fallats"] == [] and [c["track"]["title"] for c in r["per_confirmar"]] == ["Una notrobada"]
-    c = r["per_confirmar"][0]
-    assert c["cerca"] == "Ningu Una notrobada" and os.path.dirname(c["path"]) == config.carpetes()["confirmar"]
-    assert [x["path"] for x in accions.per_confirmar()] == [c["path"]]
-    acc = accions.confirma(Feina("c", "prova"), [c["path"]])
-    assert acc["fets"][0]["path"] == os.path.join(config.carpetes()["noves"], "Ningu - Una notrobada.mp3")
-    assert accions.per_confirmar() == []
+    # la que no surt amb el nom exacte: es busca amb un nom mes simple i queden 3 OPCIONS per triar
+    assert r["fallats"] == [] and [g["objectiu"]["title"] for g in r["per_triar"]] == ["Una notrobada"]
+    g = r["per_triar"][0]
+    noms = sorted(o["nom_original"] for o in g["opcions"])
+    assert noms == ["Ningu Una notrobada (Extended Mix).mp3", "Ningu Una notrobada (Pep Remix).mp3", "Ningu Una notrobada.mp3"]
+    assert all(os.path.dirname(o["path"]) == config.carpetes()["confirmar"] for o in g["opcions"])
+    assert [len(x["opcions"]) for x in accions.per_triar()] == [3]
+    bona = [o for o in g["opcions"] if o["nom_original"] == "Ningu Una notrobada.mp3"][0]
+    t = accions.tria_opcio(Feina("t", "prova"), bona["path"])
+    assert t["fets"][0]["path"] == os.path.join(config.carpetes()["noves"], "Ningu - Una notrobada.mp3")
+    assert t["descartades"] == 2 and accions.per_triar() == []
+    assert os.listdir(config.carpetes()["confirmar"]) == []           # les altres dues, esborrades
     assert any("tallada" in x["motiu"] for x in r["rebutjats"])
     k = config.carpetes()
     a = MFile(os.path.join(k["noves"], "Fisher - Losing It.mp3"), easy=True)
@@ -235,3 +239,26 @@ def test_etiquetes_descartades_no_es_tornen_a_proposar(entorn):
     f = Feina("e", "prova")
     assert accions.etiquetar_proposa(f, "noves", ["any"])["propostes"] == []
     assert any("descartat" in x for x in f.log)
+
+
+def test_remixos_3_opcions_per_triar(entorn):
+    """Remixos: no es busca amb el nom exacte; de cada canco surten fins a 3 remixos
+       diferents per triar, el triat va a Remixos amb el prefix i els altres s'esborren."""
+    import shutil
+    from nucli import etiquetes
+    k = config.carpetes()
+    os.makedirs(k["coleccio"])
+    p = os.path.join(k["coleccio"], "Fisher - Losing It.mp3")
+    shutil.copy(os.environ["FALS_BO"], p)
+    etiquetes.escriu_nova(p, "Fisher", "Losing It", "2018", None)
+    c = accions.candidates_remix(Feina("c", "c"))["cancons"]
+    f = Feina("remixos", "p")
+    r = accions.remixos(f, c, {"soundcloud": False})
+    assert r["fets"] == [] and len(r["per_triar"]) == 1, "\n".join(f.log)
+    g = r["per_triar"][0]
+    assert g["tipus"] == "remix" and g["objectiu"]["de"] == "Fisher - Losing It" and len(g["opcions"]) == 3
+    assert all("remix" in o["nom_original"].lower() for o in g["opcions"])
+    t = accions.tria_opcio(Feina("t", "p"), g["opcions"][0]["path"])
+    desti = t["fets"][0]["path"]
+    assert os.path.dirname(desti) == k["remixos"] and os.path.basename(desti).startswith("REMIX ")
+    assert accions.per_triar() == [] and os.listdir(k["confirmar"]) == []

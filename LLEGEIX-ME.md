@@ -150,17 +150,21 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   pots escoltar) i, amb el carretó, **on la pots aconseguir**: Beatport,
   Traxsource, Bandcamp, Juno, Apple Music, SoundCloud i les de subscripció
   (DJcity, ZIPDJ, VOLUMO). Quines surten es tria a Configuració › Cerca.
-- **Remixos**: tries cançons de la col·lecció i en busca un remix. Van a
-  `1 Noves\Remixos` amb «REMIX» davant de l'artista.
+- **Remixos**: tries cançons de la col·lecció i de cadascuna et baixa fins a
+  **3 remixos diferents** per triar (vegeu *Per triar*). El que tries va a
+  `1 Noves\Remixos` amb «REMIX» davant de l'artista; els altres s'esborren.
 - **Mode festa**: vegeu el punt 5.
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate i tall de
 freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
 Les que no surten amb el nom exacte d'Spotify es tornen a buscar amb noms més
-simples (sense «Radio Edit», sense el segon artista, sense accents...). El que
-surt així pot ser una altra versió, per això no va a `1 Noves`: queda **per
-confirmar** (Activitat, o la xifra a Inici). L'escoltes, la compares amb Spotify i
-dius *És aquesta* (s'etiqueta i va a `1 Noves`) o la descartes.
+simples (sense «Radio Edit», sense el segon artista, sense accents...).
+
+**Per triar** (la manera de fer quan el programa no pot estar segur): baixa fins
+a **3 opcions diferents** de cada cançó (o de cada remix) i te les ensenya juntes
+a Activitat (i a Inici, la xifra *Per triar*). Les escoltes, les compares amb
+Spotify i en tries una amb *Aquesta*: va al seu lloc amb les etiquetes que toquen
+i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
 
 ### 2 · Comprovar
 - **Qualitat**: mesura fins on arriba el so de cada cançó i et marca les

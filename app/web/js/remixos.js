@@ -4,7 +4,7 @@
 
 /* ================================================================== REMIXOS */
 VISTES.remixos = async () => {
-  vista().innerHTML = capEina("Remixos", `Tria cançons de la col·lecció i en buscaré un remix a Soulseek (i, si no n'hi ha, una descàrrega oberta a SoundCloud). Van a <b>${h(S.ini.noms.noves)} › ${h(S.ini.noms.remixos)}</b> amb «${h(S.ini.config.etiquetes.prefix_remix)}» davant de l'artista.`, "etiquetes",
+  vista().innerHTML = capEina("Remixos", `Tria cançons de la col·lecció i de cadascuna et baixo fins a <b>3 remixos diferents</b> (de Soulseek; si no n'hi ha, una descàrrega oberta de SoundCloud). Els escoltes i tries el que t'agradi: va a <b>${h(S.ini.noms.noves)} › ${h(S.ini.noms.remixos)}</b> amb «${h(S.ini.config.etiquetes.prefix_remix)}» davant de l'artista, i els altres s'esborren.`, "etiquetes",
     `<button class="btn" data-carpeta="remixos">${ico("carpeta")}Obrir Remixos</button>`) + `<div id="r-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
   if (!S.remix) {
     const e = await feina("candidates_remix");
@@ -34,7 +34,7 @@ function pintaRemixos() {
       ${filtrades.length > 500 ? `<p class="apagat petit">Mostrant 500 de ${num(filtrades.length)}. Filtra per veure'n d'altres.</p>` : ""}</div>
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="r-n">${S.remixTriades.size}</b> triades</span>
       <label class="fila petit suau"><input type="checkbox" id="r-sc" ${S.ini.config.fonts.soundcloud ? "checked" : ""}>També SoundCloud</label><span class="espai"></span>
-      <button class="btn prim gran" id="r-busca">${ico("remix")}Buscar remixos</button></div>`;
+      <button class="btn prim gran" id="r-busca">${ico("remix")}Buscar remixos per triar</button></div>`;
   $("#r-text").oninput = (e) => { F.text = e.target.value; clearTimeout(S._rt); S._rt = setTimeout(() => { pintaRemixos(); $("#r-text").focus(); $("#r-text").setSelectionRange(F.text.length, F.text.length); }, 250); };
   $("#r-gen").onchange = (e) => { F.genere = e.target.value; pintaRemixos(); };
   $("#r-en").onchange = (e) => { F.energia = e.target.value; pintaRemixos(); };
@@ -46,6 +46,6 @@ function pintaRemixos() {
     if (!cancons.length) return toast("Tria alguna cançó.", "avis");
     mostra("activitat");
     const e = await feina("remixos", { cancons, opcions: { soundcloud: $("#r-sc").checked }, _titol: `Remixos de ${cancons.length} cançons` });
-    if (teResultat(e)) { S.remix = null; S.remixTriades.clear(); avisFet(`${e.resultat.fets.length} remixos nous.`); }
+    if (teResultat(e)) { S.remix = null; S.remixTriades.clear(); avisFet(`${e.resultat.per_triar.length} cançons amb remixos per triar (a Activitat).`); }
   };
 }
