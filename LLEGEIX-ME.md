@@ -97,11 +97,12 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
 
 A l'esquerra hi ha el menú, ordenat pel camí de les cançons. A baix de tot hi
 ha **Activitat**: el que està fent el programa ara mateix, amb el progrés i el
-botó **Aturar** (es conserva el que ja s'ha fet). Només hi pot anar una feina
-de Soulseek alhora: si en comences una altra, va a la **cua** i comença sola
-quan acaba l'anterior; les de la cua es poden cancel·lar des d'aquí mateix o
-des de la pantalla Activitat (a l'esquerra totes les feines; a la dreta, en
-gran, la que tries). El reproductor d'Spotify surt com una targeta just a sobre. A baix de la finestra apareix el **reproductor** quan
+botó **Pausar**. Només hi pot anar una feina de Soulseek alhora: si en comences
+una altra, va a la **cua** i comença sola quan acaba l'anterior. A la pantalla
+Activitat, a l'esquerra, hi ha **Ara**, **En cua** i **Anteriors** (es pleguen i
+despleguen); a cada feina pots **pausar** (el que ja s'ha fet es queda i el que
+falta espera a la cua, en pausa), **reprendre** (si és a la cua, passa davant)
+o **eliminar**. A la dreta, en gran, la que tries. El reproductor d'Spotify surt com una targeta just a sobre. A baix de la finestra apareix el **reproductor** quan
 escoltes una cançó (espai = play/pausa).
 
 Si tanques la finestra amb una feina en marxa, et pregunta abans. Si una

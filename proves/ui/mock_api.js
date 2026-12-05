@@ -99,14 +99,17 @@
     estat_inicial: () => ini, novetats: () => ({ missatges: [] }),
     ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
     comenca: (tipus, params) => { const id = tipus + ++n; const cua = !!(window.__CUA && tipus === "remixos"); feines[id] = { tipus, params, t: 0, cua }; return { id, en_cua: cua, davant: "Baixant 7 cançons" }; },
-    buida_cua: () => 1, novetats_versio: () => ["Moure: la finestra vella de la memoria cau movia la col.leccio", "Cua de feines i Activitat nova"],
+    buida_cua: () => 1, pausa: () => true, reprendre: () => true, elimina: () => true,
+    cua: () => [...Object.entries(feines).filter(([, f]) => f.cua).map(([id, f]) => ({ id, tipus: f.tipus, titol: f.params._titol, estat: "en_cua", params: {} })),
+      ...(window.__PAUSADA ? [{ id: "baixar-p", tipus: "baixar", titol: "Baixant 81 cançons (continua)", estat: "pausada", params: { tracks: [] } }] : [])], novetats_versio: () => ["Moure: la finestra vella de la memoria cau movia la col.leccio", "Cua de feines i Activitat nova"],
     comprova_actualitzacio: () => (window.__ACTUALITZACIO ? { pendents: 2, versio: {} } : { pendents: 0 }),
-    feina: (id) => { const f = feines[id]; f.t++;
+    feina: (id) => { const f = feines[id] || (feines[id] = { tipus: "baixar", params: {}, t: 0 }); f.t++;
       if (f.tipus === "etiquetar" && (f.t === 1 || window.__LENT)) {   // les propostes arriben a trossos
         const r = resultats.etiquetar;
         return { id, tipus: f.tipus, titol: "Preparant canvis d'etiquetes", estat: "corrent", fet: 1, total: 5, text: "", log: [], log_n: 0, segons: 3, exclusiva: false,
           parcial: { propostes: f.t === 1 ? r.propostes.slice(0, 1) : [], feina_id: "x", arrel: r.arrel }, parcial_n: { propostes: 1 } };
       }
+      if (id === "baixar-p") return { id, tipus: "baixar", titol: "Baixant 81 cançons (continua)", estat: "pausada", fet: 0, total: 0, text: "", log: [], log_n: 0, segons: 0, exclusiva: true };
       if (f.cua) return { id, tipus: f.tipus, titol: f.params._titol, estat: "en_cua", fet: 0, total: 0, text: "", log: f.t === 1 ? ["A la cua: començarà quan acabi Baixant 7 cançons."] : [], log_n: 1, segons: 0, exclusiva: true };
       const corrent = window.__CORRENT && f.tipus === "baixar";
       if (corrent && f.params.tracks && f.params.tracks.length) {

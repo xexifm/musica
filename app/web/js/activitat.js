@@ -3,8 +3,32 @@
    sempre al mateix lloc; a la dreta, en gran, la que tries. */
 "use strict";
 
-const ESTAT_TXT = { corrent: "En marxa", en_cua: "A la cua", fet: "Fet", error: "Error", aturada: "Aturat" };
-const ESTAT_CLS = { corrent: "lila", en_cua: "avis", fet: "ok", error: "err", aturada: "avis" };
+const ESTAT_TXT = { corrent: "En marxa", en_cua: "A la cua", pausada: "En pausa", fet: "Fet", error: "Error", aturada: "Aturat" };
+const ESTAT_CLS = { corrent: "lila", en_cua: "avis", pausada: "pausa", fet: "ok", error: "err", aturada: "avis" };
+// els botons d'una feina, segons com esta (a la fitxa de la llista i al detall)
+function botonsFeina(R, gran = false) {
+  const b = (acc, icona, text, titol, cls = "") => gran
+    ? `<button class="btn ${cls}" data-acc="${acc}" data-id="${h(R.id)}" title="${h(titol)}">${ico(icona)}${text}</button>`
+    : `<button class="ico petit" data-acc="${acc}" data-id="${h(R.id)}" title="${h(titol)}">${ico(icona)}</button>`;
+  if (R.estat === "corrent") return b("pausa", "pausa", "Pausar", "Pausar: s'atura, el que ja s'ha fet es queda i el que falta queda a la cua") + b("elimina", "x", "Eliminar", "Eliminar: s'atura i no es continua", gran ? "perill" : "");
+  if (R.estat === "en_cua") return b("reprendre", "play", "Passar davant", "Passar davant de tot (si no hi ha res en marxa, comença ara)") + b("pausa", "pausa", "Pausar", "Deixar-la en pausa: no començarà sola") + b("elimina", "x", "Treure", "Treure-la de la cua");
+  if (R.estat === "pausada") return b("reprendre", "play", "Reprendre", "Reprendre: passa davant de tot (si no hi ha res en marxa, comença ara)", gran ? "prim" : "") + b("elimina", "x", "Eliminar", "Eliminar-la (no es continuarà)");
+  return "";
+}
+function lligaBotonsFeina(arrel) {
+  $$("[data-acc]", arrel).forEach((b) => (b.onclick = (ev) => {
+    ev.stopPropagation(); ev.preventDefault();
+    const R = S.feines[b.dataset.id];
+    if (R) ACCIO_FEINA[b.dataset.acc](R);
+  }));
+}
+// grups plegables (es recorda quins)
+S.plegats = (() => { try { return new Set(JSON.parse(localStorage.getItem("activitat:plegats") || "[]")); } catch (e) { return new Set(); } })();
+function plega(clau) {
+  S.plegats.has(clau) ? S.plegats.delete(clau) : S.plegats.add(clau);
+  try { localStorage.setItem("activitat:plegats", JSON.stringify([...S.plegats])); } catch (e) { /* res */ }
+  pintaLlistaFeines();
+}
 
 /* ================================================================== ACTIVITAT
    Feines d'aquesta sessio (ara, a la cua, fetes) i els REPORTS de totes les
@@ -40,27 +64,38 @@ function pintaLlistaFeines() {
   const txt = (S.actCerca || "").trim().toLowerCase();
   const passa = (t) => !txt || t.toLowerCase().includes(txt);
   const tots = S.ordreFeines.map((id) => S.feines[id]).filter((R) => R && passa(R.titol));
-  const ara = tots.filter((R) => R.estat === "corrent"), cua = tots.filter((R) => R.estat === "en_cua").reverse(), abans = tots.filter((R) => !["corrent", "en_cua"].includes(R.estat));
+  const ordre = S.ordreCua || [];
+  const posCua = (R) => (ordre.indexOf(R.id) + 1 || 999);
+  const ara = tots.filter((R) => R.estat === "corrent");
+  const cua = tots.filter((R) => ["en_cua", "pausada"].includes(R.estat)).sort((a, b) => posCua(a) - posCua(b));
+  const abans = tots.filter((R) => !["corrent", "en_cua", "pausada"].includes(R.estat));
   const deSessio = new Set(Object.values(S.feines).map((R) => R.e && R.e.report).filter(Boolean));
   const reps = (S.reports || []).filter((r) => !deSessio.has(r.path) && (passa(r.nom) || (S.actTrobats && S.actTrobats.has(r.path))));
   const fila = (R) => {
     const e = R.e || {};
     const pct = R.estat === "corrent" && e.total ? ` · ${Math.round((100 * e.fet) / e.total)}%` : "";
+    const txt = e.pausada_com ? "En pausa (continua a la cua)" : ESTAT_TXT[R.estat] || R.estat;
     return `<a class="act-item ${S.actSel === R.id ? "on" : ""}" data-sel="${h(R.id)}"><span class="act-punt ${ESTAT_CLS[R.estat] || ""}"></span>
-      <span class="act-txt"><b>${h(R.titol)}</b><small>${ESTAT_TXT[R.estat] || R.estat}${pct}${e.segons && R.estat !== "en_cua" ? " · " + mmss(e.segons) : ""}</small></span>
-      ${R.estat === "en_cua" ? `<button class="ico petit" title="Treure-la de la cua" data-cancel="${h(R.id)}">${ico("x")}</button>` : ""}</a>`;
+      <span class="act-txt"><b>${h(R.titol)}</b><small>${txt}${pct}${e.segons && !["en_cua", "pausada"].includes(R.estat) ? " · " + mmss(e.segons) : ""}</small></span>
+      <span class="act-botons">${botonsFeina(R)}</span></a>`;
   };
   const filaRep = (r) => {
     const n = nomReport(r), err = /\(error\)/i.test(n.titol), at = /\(aturat\)/i.test(n.titol);
     return `<a class="act-item ${S.actSel === "r:" + r.path ? "on" : ""}" data-sel="${h("r:" + r.path)}"><span class="act-punt ${err ? "err" : at ? "avis" : "ok"} buit"></span>
       <span class="act-txt"><b>${h(n.titol)}</b><small>${h(n.quan)}</small></span></a>`;
   };
-  const grup = (t, llista, f, extra = "") => llista.length ? `<div class="act-grup"><div class="fila"><span class="act-sep">${t}</span><span class="espai"></span>${extra}</div>${llista.map(f).join("")}</div>` : "";
-  const html = grup("Ara", ara, fila) + grup(`A la cua (${cua.length})`, cua, fila, cua.length > 1 ? `<button class="btn petit" data-buida>Buidar</button>` : "") +
-    grup("En aquesta sessió", abans, fila) + grup(`Reports anteriors (${reps.length})`, reps.slice(0, 300), filaRep);
-  c.innerHTML = html || `<p class="suau petit" style="margin:6px">${txt ? "Res no coincideix amb la cerca." : "Encara no hi ha cap feina ni cap report."}</p>`;
+  const grup = (clau, t, n, cos, extra = "", buit = "") => {
+    const plegat = S.plegats.has(clau);
+    return `<div class="act-grup ${plegat ? "plegat" : ""}"><div class="fila act-cap-grup" data-plega="${clau}"><span class="act-fletxa">${plegat ? "▸" : "▾"}</span><span class="act-sep">${t}${n != null ? ` (${n})` : ""}</span><span class="espai"></span>${extra}</div>
+      ${plegat ? "" : cos || `<p class="apagat petit act-buit">${buit}</p>`}</div>`;
+  };
+  const html = grup("ara", "Ara", null, ara.map(fila).join(""), "", "Res en marxa.") +
+    grup("cua", "En cua", cua.length, cua.map(fila).join(""), cua.length > 1 ? `<button class="btn petit" data-buida>Buidar</button>` : "", "No hi ha res esperant.") +
+    grup("anteriors", "Anteriors", abans.length + reps.length, abans.map(fila).join("") + reps.slice(0, 300).map(filaRep).join(""), "", txt ? "Res no coincideix amb la cerca." : "Encara no hi ha res.");
+  c.innerHTML = html;
+  $$("[data-plega]", c).forEach((x) => (x.onclick = (ev) => { if (ev.target.closest("button")) return; plega(x.dataset.plega); }));
+  lligaBotonsFeina(c);
   $$("[data-sel]", c).forEach((a) => (a.onclick = () => { S.actSel = a.dataset.sel; pintaLlistaFeines(); pintaDetallFeina(); }));
-  $$("[data-cancel]", c).forEach((b) => (b.onclick = (ev) => { ev.stopPropagation(); api().atura(b.dataset.cancel); }));
   $$("[data-buida]", c).forEach((b) => (b.onclick = () => api().buida_cua()));
 }
 async function pintaReport(path) {
@@ -87,18 +122,16 @@ function pintaDetallFeina() {
   const acabada = !["corrent", "en_cua"].includes(R.estat);
   d.innerHTML = `<div class="targeta"><div class="fila mb"><div class="vinil petit ${R.estat === "corrent" ? "gira" : ""}"><span></span></div><div><b>${h(R.titol)}</b><div class="suau petit" id="a-estat">${ESTAT_TXT[R.estat] || ""}</div></div><span class="espai"></span>
       ${e.report ? `<button class="btn" data-obre-report='${q(e.report)}'>${ico("reports")}Report</button>` : ""}
-      ${R.estat === "corrent" ? `<button class="btn perill" data-atura="${h(R.id)}">${ico("atura")}Aturar</button>` : ""}
-      ${R.estat === "en_cua" ? `<button class="btn" data-atura="${h(R.id)}">${ico("x")}Treure de la cua</button>` : ""}</div>
-    ${R.estat === "en_cua" ? `<div class="info-caixa">Espera torn: començarà sola quan acabi el que hi ha en marxa (només en pot anar una alhora, per Soulseek).</div>` : ""}
+      ${botonsFeina(R, true)}</div>
+    ${R.estat === "en_cua" ? `<div class="info-caixa">Espera torn: començarà sola quan acabi el que hi ha en marxa (només en pot anar una alhora, per Soulseek). Amb <b>Passar davant</b> serà la següent.</div>` : ""}
+    ${R.estat === "pausada" ? `<div class="info-caixa">En pausa: no començarà sola. Amb <b>Reprendre</b> passa davant de tot (i si no hi ha res en marxa, comença ara). Només farà el que faltava.</div>` : ""}
+    ${e.pausada_com ? `<div class="info-caixa mb">L'has posada en pausa: el que ja s'havia fet es queda, i el que faltava és a la cua, en pausa.</div>` : ""}
     ${R.estat === "error" ? `<div class="avis-caixa mb">${h(e.error)}</div>` : ""}
-    ${R.estat !== "en_cua" ? `<details class="desplegable" ${acabada ? "" : "open"}><summary>Registre${acabada ? " (el que ha anat passant)" : ""}</summary><div class="consola mt" id="consola"></div></details>` : ""}</div>
+    ${!["en_cua", "pausada"].includes(R.estat) ? `<details class="desplegable" ${acabada ? "" : "open"}><summary>Registre${acabada ? " (el que ha anat passant)" : ""}</summary><div class="consola mt" id="consola"></div></details>` : ""}</div>
     <div id="a-resultat" class="mt"></div>`;
-  $$("[data-atura]", d).forEach((b) => (b.onclick = async () => {
-    if (R.estat === "corrent" && !(await confirma("Aturar", `Aturo «${h(R.titol)}»? El que ja s'ha fet es conserva.`, "Aturar"))) return;
-    api().atura(b.dataset.atura);
-  }));
+  lligaBotonsFeina(d);
   $$("[data-obre-report]", d).forEach((b) => (b.onclick = () => api().obre(JSON.parse(b.dataset.obreReport))));
-  if (R.estat === "en_cua") return;
+  if (["en_cua", "pausada"].includes(R.estat)) return;
   pintaConsola(acabada && e.logComplet ? e.logComplet : R.log, R.e);
   if (acabada) pintaResultat({ ...e, params: R.params });
   else if (Object.keys(R.parcial).length) pintaResultat({ tipus: R.tipus, estat: "corrent", resultat: R.parcial, params: R.params });

@@ -176,6 +176,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `main.obre_finestra`) i la targeta es una barreta; sense l'API, l'embed normal.
    La canco que sona: boto `.actual/.sona` amb ones i `tr:has(...)` ressaltada.
    Biblioteca s'ordena clicant les capcaleres (`S.moureOrdre`).
+32. **Pausar / reprendre** (ronda 9): PAUSAR la que corre = aturar-la (es
+   conserva el fet) + `Gestor._deixa_en_pausa` crea una feina "(continua)" en
+   estat `pausada` al cap de la cua amb NOMES el que faltava
+   (`api._per_reprendre`). Reprendre (play) una de la cua la passa davant; si no
+   corre res, comenca. `_seguent` salta les pausades. A la finestra:
+   `segueixFeina`, `sincronitzaCua` (adopta les continuacions), `botonsFeina`;
+   Activitat: grups Ara / En cua / Anteriors plegables (`S.plegats`). Les
+   opcions d'una pantalla es llegeixen ABANS de `mostra("activitat")` (si no,
+   l'element ja no hi es i la feina no es crea: bug de Remixos).
 
 ## Coses externes que canvien
 

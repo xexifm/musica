@@ -112,6 +112,7 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     const tracks = [...window.__COMP.llistes.flatMap((l) => l.falten)];
     feina("baixar", { tracks, _titol: "Baixant 7 cançons" });
     feina("remixos", { cancons: [], _titol: "Remixos de 5 cançons" });
+    window.__PAUSADA = true; sincronitzaCua();
     mostra("activitat"); obreSpotify({ a: "Fisher", t: "Losing It" });
   });
   await espera(1600);

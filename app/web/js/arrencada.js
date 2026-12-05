@@ -14,6 +14,7 @@ async function bucleNovetats() {
     try {
       const n = await api().novetats();
       for (const m of n.missatges) if (m.tipus === "auto") { toast("Ha arribat l'hora de la baixada programada."); autoDesDeFinestra(); }
+      sincronitzaCua();
       const f = await api().feina_actual();
       const festa = !!(f && f.tipus === "festa" && f.estat === "corrent");
       $("#xip-festa").hidden = !festa;

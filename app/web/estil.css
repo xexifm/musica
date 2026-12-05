@@ -612,3 +612,11 @@ th.ordena.on { color: var(--cia); }
 .tg-nom b, .tg-nom small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tg-nom small { color: var(--apagat); font-size: 12px; }
 .tg-op .khz { grid-template-columns: 80px 44px; flex: none; }
+
+/* Activitat: grups plegables i botons de cada feina */
+.act-cap-grup { cursor: pointer; user-select: none; border-radius: 8px; }
+.act-cap-grup:hover .act-sep { color: var(--suau); }
+.act-fletxa { width: 14px; color: var(--apagat); font-size: 11px; }
+.act-buit { margin: 2px 8px 6px 22px; }
+.act-botons { display: inline-flex; gap: 2px; flex: none; }
+.act-punt.pausa { background: var(--cia); }

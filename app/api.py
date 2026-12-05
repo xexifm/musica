@@ -155,6 +155,27 @@ class Api:
         return {"id": f.id, "en_cua": f.estat == "en_cua",
                 "davant": GESTOR.actual.titol if f.estat == "en_cua" and GESTOR.actual else ""}
 
+    def cua(self):
+        """Les feines que esperen torn o estan en pausa, en ordre (amb els parametres
+           que la finestra pot ensenyar, perque les pugui seguir encara que no les
+           hagi comencat ella: les continuacions de les pausades)."""
+        return GESTOR.en_cua()
+
+    def pausa(self, fid):
+        f = GESTOR.troba(fid)
+        return bool(f and GESTOR.pausa(f))
+
+    def reprendre(self, fid):
+        f = GESTOR.troba(fid)
+        return bool(f and GESTOR.reprendre(f))
+
+    def elimina(self, fid):
+        """La de la cua (o en pausa) se'n va; la que corre s'atura (sense continuacio)."""
+        f = GESTOR.troba(fid)
+        if f:
+            f.aturar()
+        return True
+
     def buida_cua(self):
         """Cancel.la totes les feines que esperen torn."""
         n = len(GESTOR.cua)
@@ -512,6 +533,38 @@ def _connecta_spotify(f):
     j = sp.jo()
     f.say("   Connectat com a %s" % (j.get("display_name") or j.get("id")))
     return {"nom": j.get("display_name") or j.get("id"), "compte": j.get("product", "")}
+
+
+def _per_reprendre(f, args, kw):
+    """Quan es pausa una feina: el que li faltava per fer (None si no faltava res).
+       Baixar, Remixos i Tornar-la a buscar continuen nomes amb el que no s'havia fet;
+       la resta torna a comencar (Qualitat ja no torna a mirar les que ja ha mirat)."""
+    r = f.instantania() or {}
+    kw = dict(kw)
+    if f.tipus == "baixar" and "tracks" in kw:
+        fetes = {t.get("clau") for t in r.get("fets", [])} | {(g.get("objectiu") or {}).get("clau") for g in r.get("per_triar", [])}
+        falten = [t for t in kw["tracks"] if t.get("clau") not in fetes]
+        if not falten:
+            return None
+        kw["tracks"] = falten
+    elif f.tipus == "remixos" and "cancons" in kw:
+        fetes = {(g.get("objectiu") or {}).get("path") for g in r.get("per_triar", [])} | {c.get("path") for c in r.get("sense", [])}
+        fetes |= {x.get("de") for x in r.get("fets", [])}
+        falten = [c for c in kw["cancons"] if c.get("path") not in fetes and "%s - %s" % (c.get("artista"), c.get("titol")) not in fetes]
+        if not falten:
+            return None
+        kw["cancons"] = falten
+    elif f.tipus == "millors" and "paths" in kw:
+        falten = [p for p in kw["paths"] if p not in set(r.get("mirades", []))]
+        if not falten:
+            return None
+        kw["paths"] = falten
+    elif f.tipus in ("etiquetar_aplica", "tria_opcio", "substitueix", "moure", "duplicats_aplica", "neteja_noms"):
+        return None          # son rapides i les ha demanat l'usuari un cop: no es continuen soles
+    return args, kw
+
+
+GESTOR.per_reprendre = _per_reprendre
 
 
 def mode_automatic(gestor=GESTOR):

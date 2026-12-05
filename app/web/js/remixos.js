@@ -44,8 +44,9 @@ function pintaRemixos() {
   $("#r-busca").onclick = async () => {
     const cancons = S.remix.filter((c) => S.remixTriades.has(c.path));
     if (!cancons.length) return toast("Tria alguna cançó.", "avis");
+    const opcions = { soundcloud: $("#r-sc").checked };      // ABANS de canviar de pantalla (si no, la casella ja no hi es)
     mostra("activitat");
-    const e = await feina("remixos", { cancons, opcions: { soundcloud: $("#r-sc").checked }, _titol: `Remixos de ${cancons.length} cançons` });
+    const e = await feina("remixos", { cancons, opcions, _titol: `Remixos de ${cancons.length} cançons` });
     if (teResultat(e)) { S.remix = null; S.remixTriades.clear(); avisFet(`${e.resultat.per_triar.length} cançons amb remixos per triar (a Activitat).`); }
   };
 }

@@ -168,8 +168,9 @@ function pintaComparacio() {
   $("#c-baixa").onclick = async () => {
     const tracks = [...S.triades].map((k) => perClau[k]).filter(Boolean);
     if (!tracks.length) return toast("No has triat cap cançó.", "avis");
+    const opcions = { soundcloud: $("#c-sc") ? $("#c-sc").checked : true };   // abans de canviar de pantalla
     mostra("activitat");
-    const e = await feina("baixar", { tracks, opcions: { soundcloud: $("#c-sc") ? $("#c-sc").checked : true }, _titol: `Baixant ${tracks.length} cançons` });
+    const e = await feina("baixar", { tracks, opcions, _titol: `Baixant ${tracks.length} cançons` });
     if (teResultat(e)) { S.comparacio = null; S.tauler = null; avisFet(`${e.resultat.fets.length} cançons noves a ${h(S.ini.noms.noves)}.`); }
   };
 }

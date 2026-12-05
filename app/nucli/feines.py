@@ -13,6 +13,7 @@ soles quan acaba l'anterior; les de la cua es poden cancel.lar.
 Cada feina acaba escrivint un report a %LOCALAPPDATA%\\Musica\\reports.
 """
 import os
+import re
 import subprocess
 import threading
 import time
@@ -45,7 +46,7 @@ class Feina:
         self.id = "%s-%d" % (tipus, int(time.time() * 1000))
         self.tipus = tipus
         self.titol = titol
-        self.estat = "corrent"          # en_cua | corrent | fet | error | aturada
+        self.estat = "corrent"          # en_cua | pausada | corrent | fet | error | aturada
         self.log = []
         self.fet = 0
         self.total = 0
@@ -84,7 +85,7 @@ class Feina:
 
     # --- aturar -------------------------------------------------------------
     def aturar(self):
-        if self.estat == "en_cua" and (getattr(self, "gestor", None) or GESTOR).cancella(self):
+        if self.estat in ("en_cua", "pausada") and (getattr(self, "gestor", None) or GESTOR).cancella(self):
             return
         self._aturar.set()
         for p in list(self._processos):
@@ -160,6 +161,7 @@ class Feina:
             "segons": int((self.fi or time.time()) - self.inici),
             "report": self.report, "exclusiva": self.exclusiva,
             "cancellada": getattr(self, "cancellada", False),
+            "pausada_com": getattr(self, "continua_a", None),     # si s'ha pausat: la feina que la continua
         }
 
 
@@ -167,9 +169,13 @@ class Gestor:
     def __init__(self):
         self.actual = None
         self.anteriors = {}
-        self.cua = []                  # [(feina, funcio, args, kw)] que esperen torn
+        self.cua = []                  # [(feina, funcio, args, kw)] que esperen torn (o en pausa)
         self._bloq = threading.RLock()
         self.en_acabar = []            # funcions(feina) a cridar quan acaba una feina
+        # PAUSA = aturar la feina (es conserva el que ja s'ha fet) i deixar a la cua, en
+        # pausa, una de nova que fa NOMES el que faltava. 'per_reprendre(feina, args, kw)'
+        # torna (args, kw) del que falta, o None si no hi ha res a continuar.
+        self.per_reprendre = lambda f, args, kw: (args, kw)
 
     def ocupat(self):
         return self.actual is not None and self.actual.estat == "corrent"
@@ -188,7 +194,8 @@ class Gestor:
             vives = {x[0].id for x in self.cua} | ({self.actual.id} if self.actual else set())
             for k in [k for k in list(self.anteriors)[:-16] if k not in vives]:
                 self.anteriors.pop(k, None)
-            if exclusiva and (self.ocupat() or self.cua):
+            f.funcio, f.args, f.kw = funcio, args, kw
+            if exclusiva and (self.ocupat() or any(x[0].estat == "en_cua" for x in self.cua)):
                 f.estat = "en_cua"
                 f.say("A la cua: comencara quan acabi %s." % (self.actual.titol if self.actual else "l'anterior"))
                 self.cua.append((f, funcio, args, kw))
@@ -215,12 +222,50 @@ class Gestor:
         for x in list(self.cua):
             self.cancella(x[0])
 
-    def _seguent(self):
-        """Quan acaba l'exclusiva en marxa, comenca la primera de la cua."""
+    def en_cua(self):
+        """La cua, en ordre (les en pausa tambe), per a la finestra."""
         with self._bloq:
-            if self.ocupat() or not self.cua:
+            return [dict(x[0].estat_dict(10 ** 9), params=_params_visibles(x[3])) for x in self.cua]
+
+    def pausa(self, f):
+        """La que corre: s'atura i en queda una de nova, en pausa, amb el que faltava.
+           Una de la cua: queda en pausa (no comencara sola)."""
+        with self._bloq:
+            if any(x[0] is f for x in self.cua):
+                if f.estat == "en_cua":
+                    f.estat = "pausada"
+                    f.say("En pausa.")
+                return True
+        if f.estat == "corrent":
+            f.pausar = True
+            f.aturar()
+            return True
+        return False
+
+    def reprendre(self, f):
+        """Una de la cua (o en pausa) passa davant de tot; si no hi ha res en marxa, comenca ja."""
+        with self._bloq:
+            x = next((x for x in self.cua if x[0] is f), None)
+            if x is None:
+                return False
+            self.cua.remove(x)
+            self.cua.insert(0, x)
+            if f.estat == "pausada":
+                f.estat = "en_cua"
+                f.say("Represa.")
+        self._seguent()
+        return True
+
+    def _seguent(self):
+        """Quan acaba l'exclusiva en marxa, comenca la primera de la cua (les en pausa, no)."""
+        with self._bloq:
+            if self.ocupat():
                 return
-            f, funcio, args, kw = self.cua.pop(0)
+            x = next((x for x in self.cua if x[0].estat == "en_cua"), None)
+            if x is None:
+                return
+            self.cua.remove(x)
+            f, funcio, args, kw = x
             f.estat = "corrent"
             f.inici = time.time()
             f.say("Comenca.")
@@ -237,6 +282,8 @@ class Gestor:
             except Aturada:
                 f.resultat = f.instantania()
                 f.say("")
+                if getattr(f, "pausar", False):
+                    self._deixa_en_pausa(f)
                 f.say("   Aturat a peticio teva." + (" Es conserva el que ja s'havia fet." if f.resultat else ""))
                 if not f.report:
                     try:
@@ -267,6 +314,28 @@ class Gestor:
                     self._seguent()
 
         threading.Thread(target=corre, daemon=True, name="feina-" + tipus).start()
+
+    def _deixa_en_pausa(self, f):
+        """Despres de pausar: una feina nova, en pausa a la cua, amb el que faltava."""
+        try:
+            resta = self.per_reprendre(f, f.args, f.kw)
+        except Exception as e:
+            f.say("   (no he pogut preparar la continuacio: %s)" % e)
+            resta = None
+        if not resta:
+            f.say("   En pausa: no quedava res per fer.")
+            return
+        args, kw = resta
+        with self._bloq:
+            nf = Feina(f.tipus, re.sub(r'\s*\(continua\)$', '', f.titol) + " (continua)")
+            nf.exclusiva, nf.gestor, nf.estat = True, self, "pausada"
+            nf.funcio, nf.args, nf.kw = f.funcio, args, kw
+            nf.continua_de = f.id
+            nf.say("En pausa: continua \"%s\" (el que ja s'havia fet no es repeteix)." % f.titol)
+            self.anteriors[nf.id] = nf
+            self.cua.insert(0, (nf, f.funcio, args, kw))
+        f.continua_a = nf.id
+        f.say("   En pausa: el que falta queda a la cua (\"%s\")." % nf.titol)
 
     def corre_aqui(self, tipus, titol, funcio, *args, **kw):
         """Igual que comenca(), pero al fil actual (mode automatic, sense finestra)."""
@@ -300,6 +369,19 @@ class Gestor:
         fi = time.time() + espera
         while f.estat == "corrent" and time.time() < fi:
             time.sleep(0.2)
+
+
+def _params_visibles(kw):
+    """Els parametres d'una feina de la cua que la finestra pot ensenyar (sense res pesat)."""
+    out = {}
+    for k, v in (kw or {}).items():
+        if isinstance(v, (str, int, float, bool)) or v is None:
+            out[k] = v
+        elif isinstance(v, list) and len(v) <= 2000:
+            out[k] = v
+        elif isinstance(v, dict):
+            out[k] = v
+    return out
 
 
 GESTOR = Gestor()

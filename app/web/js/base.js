@@ -76,19 +76,25 @@ const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].incl
 /* Engega una feina i en segueix l'estat. 'enParcial(acumulat, e)' es crida cada
    cop que arriba alguna cosa nova del resultat parcial (el que la feina porta
    trobat fins ara), perque la vista ho pugui anar ensenyant. */
-async function feina(tipus, params = {}, { silenci = false, enParcial = null } = {}) {
+async function feina(tipus, params = {}, opts = {}) {
   const r = await api().comenca(tipus, params);
   if (!r || r.error) { toast(h(r ? r.error : "No s'ha pogut començar"), "err"); return null; }
+  return segueixFeina(r, tipus, params, opts);
+}
+/* Segueix una feina que ja existeix: les que comenca la finestra (feina()) i les que
+   crea el programa sol (en pausar-ne una, la continuacio que queda a la cua). */
+async function segueixFeina(r, tipus, params = {}, { silenci = false, enParcial = null, estat = null } = {}) {
   const id = r.id;
   let desde = 0, ja = {};
   const log = [], acum = {};
   const principal = !LLEUGERES.includes(tipus);
   // R: el que en sap la finestra (Activitat la ensenya; R.e es l'ultim estat que ha arribat)
-  const R = { id, tipus, titol: params._titol || tipus, params, log, parcial: acum, estat: r.en_cua ? "en_cua" : "corrent", e: null };
+  const R = { id, tipus, titol: params._titol || r.titol || tipus, params, log, parcial: acum, estat: estat || (r.en_cua ? "en_cua" : "corrent"), e: null };
   const repinta = (tot) => { if (S.vista !== "activitat") return; if (tot) VISTES.activitat(); else pintaLlistaFeines(); };
   if (principal) {
     S.feines[id] = R; S.ordreFeines.unshift(id);
-    if (r.en_cua) toast(`${ico("activitat")} <b>A la cua:</b> ${h(R.titol)}<br><small>Començarà quan acabi «${h(r.davant)}».</small>`);
+    if (R.estat === "pausada") { /* una continuacio: ja s'ha avisat en pausar */ }
+    else if (r.en_cua) toast(`${ico("activitat")} <b>A la cua:</b> ${h(R.titol)}<br><small>Començarà quan acabi «${h(r.davant)}».</small>`);
     else { comencaActivitat(R); S.actSel = id; }
     pintaWidget(); repinta(true);
   }
@@ -100,7 +106,10 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
     log.push(...e.log);
     desde = e.log_n;
     const veig = () => S.vista === "activitat" && S.actSel === id;
-    if (principal && R.estat === "en_cua" && e.estat === "corrent") {        // li ha arribat el torn
+    if (principal && ["en_cua", "pausada"].includes(e.estat) && R.estat !== e.estat) {   // en pausa <-> a la cua
+      R.estat = e.estat; pintaWidget(); repinta(false);
+    }
+    if (principal && ["en_cua", "pausada"].includes(R.estat) && e.estat === "corrent") {        // li ha arribat el torn
       R.estat = "corrent"; comencaActivitat(R);
       if (!S.actSel || !S.feines[S.actSel] || S.feines[S.actSel].estat !== "corrent") S.actSel = id;
       pintaWidget(); repinta(true);
@@ -118,7 +127,7 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
     }
     if (principal && e.estat === "corrent") { pintaActivitat(e); if (S.vista === "activitat") pintaLlistaFeines(); }
     if (veig() && e.estat === "corrent") pintaConsola(log, e);
-    if (e.estat !== "corrent" && e.estat !== "en_cua") {
+    if (!["corrent", "en_cua", "pausada"].includes(e.estat)) {
       e.logComplet = log;
       R.estat = e.estat;
       if (principal) {
@@ -127,7 +136,8 @@ async function feina(tipus, params = {}, { silenci = false, enParcial = null } =
         repinta(veig());
       }
       const veure = principal ? () => { S.actSel = id; mostra("activitat"); } : null;
-      if (e.cancellada) toast("Treta de la cua: " + h(R.titol), "avis");
+      if (e.pausada_com) { toast(`${ico("pausa")} <b>En pausa:</b> ${h(R.titol)}<br><small>El que ja s'ha fet es queda; el que falta és a la cua, en pausa.</small>`, "avis"); sincronitzaCua(); }
+      else if (e.cancellada) toast("Treta de la cua: " + h(R.titol), "avis");
       else if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
       else if (e.estat === "aturada" && !silenci) toast(e.resultat ? "Aturat. Es conserva el que s'havia fet fins ara." : "Aturat.", "avis", e.resultat && veure);
       else if (e.estat === "fet" && principal && S.vista !== "activitat") toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
@@ -160,17 +170,45 @@ function acabaActivitat(e) {
 }
 function pintaWidget() {
   const R = S.feinaAct, corre = !!(R && R.estat === "corrent");
-  const cua = S.ordreFeines.map((id) => S.feines[id]).filter((x) => x && x.estat === "en_cua");
+  const cua = S.ordreFeines.map((id) => S.feines[id]).filter((x) => x && ["en_cua", "pausada"].includes(x.estat));
+  const pausades = cua.filter((x) => x.estat === "pausada").length;
   $("#act-atura").hidden = !corre;
   $("#act-cua").hidden = !cua.length;
-  $("#act-cua-n").textContent = cua.length === 1 ? `1 a la cua: ${cua[0].titol}` : `${cua.length} a la cua`;
+  $("#act-cua-n").textContent = (cua.length === 1 ? `1 a la cua: ${cua[0].titol}` : `${cua.length} a la cua`) + (pausades && cua.length > 1 ? ` (${pausades} en pausa)` : cua.length === 1 && pausades ? " (en pausa)" : "");
+}
+/* Les accions sobre una feina (iguals a la finestreta del menu i a Activitat) */
+const ACCIO_FEINA = {
+  pausa: async (R) => { await api().pausa(R.id); },
+  reprendre: async (R) => {
+    await api().reprendre(R.id);
+    const ara = S.feinaAct && S.feinaAct.estat === "corrent" && S.feinaAct.id !== R.id ? S.feinaAct : null;
+    toast(ara ? `<b>${h(R.titol)}</b> passa davant: començarà quan acabi «${h(ara.titol)}».<br><small>Si la vols ara, posa en pausa la que corre.</small>` : `Comença: ${h(R.titol)}`, "ok");
+    setTimeout(sincronitzaCua, 600);
+  },
+  elimina: async (R) => {
+    if (R.estat === "corrent" && !(await confirma("Eliminar la feina", `S'atura «${h(R.titol)}» i no es continua. El que ja s'ha fet es queda.<br><small>Si la vols continuar més tard, posa-la en pausa.</small>`, "Eliminar"))) return;
+    await api().elimina(R.id);
+  },
+};
+async function sincronitzaCua() {
+  // l'ordre de la cua i les feines que hi ha posat el programa (continuacions de les pausades)
+  try {
+    const cua = (await api().cua()) || [];
+    S.ordreCua = cua.map((x) => x.id);
+    let canvi = false;
+    for (const x of cua) {
+      const R = S.feines[x.id];
+      if (!R) { segueixFeina({ id: x.id, titol: x.titol, en_cua: true }, x.tipus, { ...(x.params || {}), _titol: x.titol }, { estat: x.estat }); canvi = true; }
+      else if (R.estat !== x.estat && ["en_cua", "pausada"].includes(R.estat)) { R.estat = x.estat; canvi = true; }
+    }
+    if (canvi) { pintaWidget(); if (S.vista === "activitat") pintaLlistaFeines(); }
+  } catch (e) { /* res */ }
 }
 function lligaWidget() {
   $("#act-atura").onclick = async (ev) => {
     ev.stopPropagation(); ev.preventDefault();
     const R = S.feinaAct;
-    if (!R || R.estat !== "corrent") return;
-    if (await confirma("Aturar", `Aturo «${h(R.titol)}»? El que ja s'ha fet es conserva.`, "Aturar")) api().atura(R.id);
+    if (R && R.estat === "corrent") ACCIO_FEINA.pausa(R);
   };
   $("#act-buida").onclick = async (ev) => {
     ev.stopPropagation(); ev.preventDefault();
