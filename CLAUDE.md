@@ -213,6 +213,12 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    cada opcio amb `fila(nom, frase, control)` i el que no cal tocar a "Opcions
    avancades".
 39. **Ordre**: 1 Noves sempre abans que 2 Musica (selector de carpetes, Inici...).
+40. **Reports amb temps** (ronda 11): `Feina.say` desa l'hora de cada linia
+   (`f.hores`, paral.lela a `f.log`); `escriu_report` hi afegeix la secció TEMPS
+   (durada, temps de cada fase = de cada linia "== ... ==" a la seguent, i les
+   esperes de mes de `PAUSA_LLARGA` s) i el registre amb l'hora davant i ">>>"
+   on hi ha hagut una espera llarga. Quan l'usuari enviï un report, mira-ho per
+   trobar el que es lent.
 
 ## Coses externes que canvien
 

@@ -48,6 +48,7 @@ class Feina:
         self.titol = titol
         self.estat = "corrent"          # en_cua | pausada | corrent | fet | error | aturada
         self.log = []
+        self.hores = []                 # l'hora de cada linia del registre (per al report)
         self.fet = 0
         self.total = 0
         self.text_progres = ""
@@ -69,9 +70,11 @@ class Feina:
 
     # --- registre ---------------------------------------------------------
     def say(self, msg=""):
+        ara = time.time()
         with self._bloq:
             for linia in str(msg).split("\n"):
                 self.log.append(linia)
+                self.hores.append(ara)
         if os.environ.get("MUSICA_ECO"):
             print(msg, flush=True)
 
@@ -396,6 +399,56 @@ def carpeta_reports():
     return d
 
 
+PAUSA_LLARGA = 60          # segons sense cap linia nova: es marca al registre
+
+
+def _durada_txt(seg):
+    seg = int(round(seg))
+    if seg < 60:
+        return "%d s" % seg
+    if seg < 3600:
+        return "%d min %02d s" % (seg // 60, seg % 60)
+    return "%d h %02d min" % (seg // 3600, (seg % 3600) // 60)
+
+
+def _temps_report(feina):
+    """El registre amb l'hora de cada linia, el temps de cada fase (les linies "== ... ==")
+       i les estones llargues sense novetats: per veure on es perd el temps."""
+    log = list(feina.log)
+    hores = list(getattr(feina, "hores", []))
+    hores += [hores[-1] if hores else feina.inici] * (len(log) - len(hores))
+    fi = feina.fi or time.time()
+    L = ["", "=" * 74, "TEMPS", "=" * 74,
+         "   Comencada ............. %s" % time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(feina.inici)),
+         "   Acabada ............... %s" % time.strftime("%d/%m/%Y %H:%M:%S", time.localtime(fi)),
+         "   Durada ................ %s" % _durada_txt(fi - feina.inici)]
+    # fases: de cada titol "== ... ==" al seguent
+    fases = [(i, l.strip(" =")) for i, l in enumerate(log) if l.startswith("==")]
+    if fases:
+        L += ["", "   Per fases:"]
+        for k, (i, nom) in enumerate(fases):
+            t_fi = hores[fases[k + 1][0]] if k + 1 < len(fases) else fi
+            L.append("   %10s  %s  %s" % (_durada_txt(t_fi - hores[i]),
+                                         time.strftime("%H:%M:%S", time.localtime(hores[i])), nom[:60]))
+    # les esperes mes llargues
+    esperes = []
+    for i in range(1, len(log)):
+        d = hores[i] - hores[i - 1]
+        if d >= PAUSA_LLARGA:
+            esperes.append((d, i))
+    if esperes:
+        L += ["", "   Esperes mes llargues (sense cap novetat; al registre surten marcades amb >>>):"]
+        for d, i in sorted(esperes, reverse=True)[:8]:
+            L.append("   %10s  fins a les %s  abans de: %s" % (
+                _durada_txt(d), time.strftime("%H:%M:%S", time.localtime(hores[i])), log[i].strip()[:70]))
+    L += ["", "=" * 74, "REGISTRE COMPLET DE L'EXECUCIO  (hora de cada linia)", "=" * 74]
+    for i, l in enumerate(log):
+        if i and hores[i] - hores[i - 1] >= PAUSA_LLARGA:
+            L.append("         >>> %s sense novetats" % _durada_txt(hores[i] - hores[i - 1]))
+        L.append("%s  %s" % (time.strftime("%H:%M:%S", time.localtime(hores[i])), l))
+    return L
+
+
 def escriu_report(feina, titol, resum=None, seccions=None):
     """resum: [(etiqueta, valor)]   seccions: [(titol, explicacio, [linies])]"""
     L = []
@@ -419,11 +472,7 @@ def escriu_report(feina, titol, resum=None, seccions=None):
             L.append(expl)
             L.append("")
         L.extend(linies)
-    L.append("")
-    L.append("=" * 74)
-    L.append("REGISTRE COMPLET DE L'EXECUCIO")
-    L.append("=" * 74)
-    L.extend(feina.log)
+    L.extend(_temps_report(feina))
     nom = "%s - %s.txt" % (time.strftime("%Y-%m-%d %H%M%S"), titol)
     nom = "".join(c for c in nom if c not in '\\/:*?"<>|')
     path = os.path.join(carpeta_reports(), nom)

@@ -76,3 +76,25 @@ def test_pausar_reprendre_i_passar_davant():
     assert _espera(lambda: c.estat == "fet")
     g.reprendre(cont[0])
     assert _espera(lambda: cont[0].estat in ("corrent", "fet"))
+
+
+def test_report_amb_hores_fases_i_esperes(tmp_path, monkeypatch):
+    """El report porta l'hora de cada linia, el temps de cada fase i les esperes llargues."""
+    import time as _t
+    from nucli import feines
+    monkeypatch.setattr(feines, "carpeta_reports", lambda: str(tmp_path))
+    f = feines.Feina("baixar", "Prova")
+    f.inici = 1_000_000.0
+    linies = [("== Baixant 2 cancons ==", 0), ("   | searching: a", 5), ("   OK  a.mp3", 10),
+              ("== Buscant amb noms mes simples ==", 20), ("   ??  b: 3 opcions", 400)]
+    for text, seg in linies:
+        f.log.append(text)
+        f.hores.append(f.inici + seg)
+    f.fi = f.inici + 410
+    path = feines.escriu_report(f, "Prova", [("Estat", "fet")], [])
+    txt = open(path, encoding="utf-8").read()
+    assert "Durada ................ 6 min 50 s" in txt
+    assert "6 min 30 s" in txt and "Buscant amb noms mes simples" in txt     # la fase llarga
+    assert ">>> 6 min 20 s sense novetats" in txt                             # l'espera
+    hora = _t.strftime("%H:%M:%S", _t.localtime(f.inici + 10))
+    assert "%s     OK  a.mp3" % hora in txt
