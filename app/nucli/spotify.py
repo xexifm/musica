@@ -287,6 +287,11 @@ class Spotify:
         """(cancons, avis)."""
         if pid == LIKED:
             return self.cancons_que_magraden(), ""
+        if not self.te_credencials():
+            # sense compte de desenvolupador (p. ex. sense Premium): la pagina publica
+            out = playlist_embed(pid)
+            return out, ("sense connectar Spotify nomes es llegeixen les 100 primeres"
+                         if len(out) >= 100 else "")
         base = "/playlists/" + pid
         intents, ultim = [], None
         for etiqueta, ruta in (("items", base + "/items?limit=50&additional_types=track"),

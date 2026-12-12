@@ -16,7 +16,8 @@ VISTES.llistes = async () => {
 
 async function carregaLlistes(forca) {
   const cfg = S.ini.config;
-  if (!cfg.spotify.client_id || !cfg.spotify.client_secret_posat) {
+  const senseApp = !cfg.spotify.client_id || !cfg.spotify.client_secret_posat;
+  if (senseApp && !cfg.spotify.sense && !(cfg.llistes.manuals || []).length) {
     $("#portades").innerHTML = `<div class="targeta"><h2>Falten les credencials d'Spotify</h2><p class="suau">Les pots posar a Configuració (hi ha els passos explicats).</p><button class="btn prim" data-cfg="spotify">Anar a Configuració</button></div>`;
     return;
   }
@@ -25,6 +26,7 @@ async function carregaLlistes(forca) {
     const e = await feina("llistes");
     if (!teResultat(e)) { $("#portades").innerHTML = `<div class="targeta"><h2>No he pogut llegir les llistes</h2><p class="suau">${h(e && e.error)}</p><button class="btn" onclick="carregaLlistes(true)">Tornar-ho a provar</button></div>`; return; }
     S.llistes = e.resultat.llistes;
+    S.senseSpotify = !!e.resultat.sense_spotify;
     S.seleccio = new Set(e.resultat.seleccionades);
     S.preferides = new Set(e.resultat.preferides || S.ini.config.llistes.preferides || []);
   }
@@ -41,6 +43,7 @@ function pintaPortades() {
   const comp = S.comparacio ? Object.fromEntries(S.comparacio.llistes.map((l) => [l.id, l])) : {};
   const vis = llistesVisibles();
   $("#portades").innerHTML = `
+    ${S.senseSpotify ? `<div class="info-caixa mb fila"><div>Sense connectar Spotify: aquí surten les llistes que afegeixes amb <b>Afegir per enllaç</b> (han de ser públiques; se'n llegeixen fins a 100 cançons). ${S.llistes.length ? "" : "Encara no n'has afegit cap."}</div><span class="espai"></span><button class="btn" data-cfg="spotify">Connectar Spotify</button></div>` : ""}
     <div class="fila mb"><div class="segment"><button class="${S.nomesPreferides ? "" : "on"}" data-pref="0">Totes (${S.llistes.length})</button><button class="${S.nomesPreferides ? "on" : ""}" data-pref="1">${ico("estrella")}Preferides (${S.preferides.size})</button></div>
       <span class="espai"></span>${botonsMarca("llistes")}</div>
     ${vis.length ? "" : `<div class="targeta suau">Encara no tens cap llista preferida. Clica l'estrella d'una llista per marcar-la.</div>`}

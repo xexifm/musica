@@ -64,6 +64,7 @@ VISTES.config = async (anar) => {
         `<p class="cf-nota">Soulseek només deixa una connexió per usuari: si tens obert un altre programa de Soulseek amb el mateix usuari, un dels dos queda fora.</p>`) +
       grup(`Spotify ${estat(spOk, "connectat", "no connectat")}`,
         fila("Connexió", spOk ? "El programa pot llegir les teves llistes." : "Connecta-hi per llegir les teves llistes.", `<div class="fila"><button class="btn ${spOk ? "" : "prim"}" id="sp-connecta">${ico("spotify")}Connectar${spOk ? " de nou" : ""}</button>${spOk ? `<button class="btn" id="sp-desconnecta">Desconnectar</button>` : ""}</div>`) +
+        (spOk ? "" : fila("Sense app d'Spotify", "Si no tens Premium (o no vols crear l'app): a Llistes només surten les que afegeixes per enllaç (públiques, fins a 100 cançons).", interr("spotify.sense", !!c.spotify.sense))) +
         fila("Client ID", "De la teva app de developer.spotify.com (mira els passos a sota).", `<input type="text" data-k="spotify.client_id" value="${v("spotify", "client_id")}">`) +
         fila("Client secret", c.spotify.client_secret_posat ? "Desat i xifrat." : "", `<input type="password" data-k="spotify.client_secret" placeholder="${c.spotify.client_secret_posat ? "••••••••" : ""}">`) +
         fila("Redirect URI", "Clica per copiar-la: s'ha de posar igual a l'app d'Spotify.", `<span class="mono copia" data-copia="${h(S.ini.redirect)}">${h(S.ini.redirect)}</span>`) +
@@ -278,44 +279,124 @@ async function proposaReorganitzar() {
   };
 }
 
-/* ------------------------------------------------------------------ assistent */
+/* ------------------------------------------------------------------ assistent
+   El primer cop, pas a pas i amb preguntes (també per a algú que no ho ha fet mai):
+   0 sistema antic? · 1 carpeta · 2 Soulseek · 3 Spotify · 4 fet. Cada pas desa sol. */
+S.as = null;
 async function assistent() {
-  const antic = await api().busca_antic();
-  const m = modal(`<div class="fila" style="gap:16px"><div class="vinil gira" style="width:56px;height:56px"><span></span></div><div><h2 style="margin:0">Benvingut a Musica</h2><p class="suau" style="margin:4px 0 0">Posem-ho a punt en un minut.</p></div></div>
-    <div class="targeta mt2"><h3>Ja feies servir el «! MUSICA.bat»?</h3><p class="suau petit">Importo la configuració (carpetes, usuari de Soulseek, credencials i permís d'Spotify, llistes) i el sockseek. Les contrasenyes es desen xifrades.</p>
-      <div class="ruta mt"><input type="text" id="as-ruta" value="${h(antic)}" placeholder="La carpeta on hi ha el ! MUSICA.bat i _sistema"><button class="btn" id="as-tria">Tria...</button></div>
-      <div class="fila dreta mt"><button class="btn prim" id="as-importa">Importar</button></div><div id="as-res"></div></div>
-    <div class="targeta mt"><h3>És el primer cop</h3><p class="suau petit">Tria la carpeta on vols la música (es crearan <b>1 Noves</b> i <b>2 Música</b>) i baixo el sockseek.</p>
-      <div class="ruta mt"><input type="text" id="as-base" placeholder="Per exemple: Documents\\Música"><button class="btn" id="as-tria2">Tria...</button></div>
-      <div class="fila dreta mt"><button class="btn" id="as-nou">Començar de zero</button></div></div>
-    <div class="fila dreta mt"><button class="btn fantasma" onclick="tancaModal()">Més tard</button></div>`, { tanca: false });
-  $("#as-tria", m).onclick = async () => { const r = await api().tria_carpeta($("#as-ruta").value); if (r) $("#as-ruta").value = r; };
-  $("#as-tria2", m).onclick = async () => { const r = await api().tria_carpeta($("#as-base").value); if (r) $("#as-base").value = r; };
-  $("#as-nou", m).onclick = async () => {
-    const base = $("#as-base").value.trim();
-    if (!base) return toast("Tria una carpeta.", "avis");
-    await api().desa_config({ carpetes: { base } });
-    await api().crea_estructura();
-    tancaModal();
-    S.ini = await api().estat_inicial(); actualitzaXips();
-    if (!S.ini.sockseek_hi_es) await feina("baixa_sockseek", { _titol: "Baixant sockseek" });
-    S.ini = await api().estat_inicial(); actualitzaXips();
-    mostra("config", "soulseek");
-    toast("Carpetes creades. Ara posa l'usuari de Soulseek i les credencials d'Spotify.", "ok");
-  };
-  $("#as-importa", m).onclick = async () => {
+  S.as = { pas: 0, antic: await api().busca_antic(), ss: null, sp: null };
+  modal(`<div id="as"></div>`, { tanca: false });
+  pintaAssistent();
+}
+const PASSOS_AS = ["Benvinguda", "Carpeta", "Soulseek", "Spotify", "Fet"];
+function triaAs(clau, opcions) {
+  return `<div class="as-opcions">${opcions.map(([v, t, d]) => `<button class="as-op ${S.as[clau] === v ? "on" : ""}" data-as-tria="${clau}:${v}"><b>${t}</b>${d ? `<span>${d}</span>` : ""}</button>`).join("")}</div>`;
+}
+function pintaAssistent() {
+  const A = S.as, c = $("#as");
+  if (!c) return;
+  const cfg = S.ini.config, red = S.ini.redirect;
+  const cap = `<div class="fila" style="gap:16px"><div class="vinil ${A.pas < 4 ? "gira" : ""}" style="width:48px;height:48px"><span></span></div><div><h2 style="margin:0">${A.pas === 0 ? "Benvingut a Musica" : PASSOS_AS[A.pas]}</h2>
+      <div class="as-passos">${PASSOS_AS.map((p, i) => `<span class="${i < A.pas ? "fet" : i === A.pas ? "ara" : ""}">${i + 1}. ${p}</span>`).join("")}</div></div></div>`;
+  let cos = "", peu = "";
+  if (A.pas === 0) {
+    cos = `<p class="suau">Et faré unes quantes preguntes i ho deixarem a punt en uns minuts. Tot es pot canviar després a Configuració.</p>
+      <h3>Ja feies servir el «! MUSICA.bat»?</h3>${triaAs("antic_si", [["si", "Sí", "Importo la configuració que ja tenies"], ["no", "No, és el primer cop", "Ho posem a punt de zero"]])}
+      ${A.antic_si === "si" ? `<div class="targeta mt"><p class="suau petit">Importo les carpetes, l'usuari de Soulseek, les credencials i el permís d'Spotify, les llistes i el sockseek. Les contrasenyes es desen xifrades.</p>
+        <div class="ruta mt"><input type="text" id="as-ruta" value="${h(A.antic || "")}" placeholder="La carpeta on hi ha el ! MUSICA.bat i _sistema"><button class="btn" id="as-tria">Tria...</button></div>
+        <div class="fila dreta mt"><button class="btn prim" id="as-importa">Importar</button></div><div id="as-res"></div></div>` : ""}`;
+    peu = A.antic_si === "no" ? `<button class="btn prim" data-as-seg>Següent</button>` : "";
+  } else if (A.pas === 1) {
+    cos = `<p class="suau">On vols la música? Tria una carpeta (per exemple <b>Documents\\Música</b>). Hi faré dues carpetes: <b>1 Noves</b> (el que baixes) i <b>2 Música</b> (la col·lecció, quan l'has revisat).</p>
+      <div class="ruta mt"><input type="text" id="as-base" value="${h(S.ini.carpetes.base || "")}" placeholder="Per exemple: Documents\\Música"><button class="btn" id="as-tria2">Tria...</button></div>`;
+    peu = `<button class="btn prim" id="as-carpeta">Crear les carpetes i seguir</button>`;
+  } else if (A.pas === 2) {
+    cos = `<p class="suau">La música es baixa de <b>Soulseek</b>, una xarxa on la gent comparteix música. Cal un usuari.</p>
+      <h3>Tens compte de Soulseek?</h3>${triaAs("ss", [["si", "Sí", "Posa el teu usuari i contrasenya"], ["no", "No", "Te'l fas ara, en 10 segons"]])}
+      ${A.ss ? `<div class="targeta mt">${A.ss === "no" ? `<p class="petit">No cal registrar-se enlloc: <b>inventa't un nom d'usuari</b> (que sigui estrany, perquè no existeixi) i <b>una contrasenya</b>. El compte es crea sol la primera vegada que el programa entra a Soulseek. <b>Apunta-te-la</b>: si la perds, no es pot recuperar.</p>` : ""}
+        <label class="camp"><span>Usuari</span><input type="text" id="as-ssu" value="${h(cfg.soulseek.usuari || "")}" autocomplete="off"></label>
+        <label class="camp mt"><span>Contrasenya</span><input type="password" id="as-ssp" placeholder="${cfg.soulseek.contrasenya_posat ? "•••••••• (desada)" : ""}"></label>
+        <p class="apagat petit mt">Soulseek només deixa una connexió per usuari: no facis servir el mateix usuari en un altre programa alhora.</p></div>` : ""}`;
+    peu = `<button class="btn fantasma" data-as-salta>Ara no</button>${A.ss ? `<button class="btn prim" id="as-ss">Desar i seguir</button>` : ""}`;
+  } else if (A.pas === 3) {
+    cos = `<p class="suau">Amb <b>Spotify</b> el programa llegeix les teves llistes i et diu què et falta. Per fer-ho, Spotify demana crear una «app» (5 minuts, un sol cop) i que el seu propietari tingui <b>Premium</b>.</p>
+      <h3>Tens Spotify?</h3>${triaAs("sp", [["premium", "Sí, Premium", "Creem l'app pas a pas"], ["gratis", "Sí, gratuït", "Algú amb Premium t'hi pot afegir"], ["no", "No en tinc", "Pots fer servir enllaços de llistes"]])}
+      ${A.sp === "premium" ? `<div class="targeta mt"><ol class="passos">
+          <li><div>Obre <a href="#" data-url="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a> i entra amb el teu compte d'Spotify (accepta les condicions si t'ho demana).</div></li>
+          <li><div>Clica <b>Create app</b>. Nom i descripció: el que vulguis (p. ex. «Musica»).</div></li>
+          <li><div>A <b>Redirect URIs</b> enganxa això (clica per copiar-ho): <span class="mono copia" data-copia="${h(red)}">${h(red)}</span> i clica <b>Add</b>.</div></li>
+          <li><div>Marca <b>Web API</b>, accepta i <b>Save</b>.</div></li>
+          <li><div>A <b>Settings</b> copia el <b>Client ID</b> i, a <b>View client secret</b>, el secret. Enganxa'ls aquí:</div></li></ol>
+        <label class="camp mt"><span>Client ID</span><input type="text" id="as-cid" value="${h(cfg.spotify.client_id || "")}" autocomplete="off"></label>
+        <label class="camp mt"><span>Client secret</span><input type="password" id="as-csec" placeholder="${cfg.spotify.client_secret_posat ? "•••••••• (desat)" : ""}"></label>
+        <p class="apagat petit mt">En clicar «Connectar» s'obre el navegador: entra amb el teu Spotify i dona-li a <b>Agree</b>.</p></div>`
+      : A.sp === "gratis" ? `<div class="targeta mt"><p class="petit">Spotify només deixa crear l'app a comptes Premium. Tens dues opcions:</p><ol class="passos">
+          <li><div><b>Algú amb Premium</b> (per exemple qui t'ha passat el programa) crea l'app com al pas de «Premium», a <b>User Management</b> hi afegeix el <b>correu del teu Spotify</b> i et passa el Client ID i el secret. Llavors tria «Sí, Premium» i enganxa'ls.</div></li>
+          <li><div><b>Sense app</b>: afegeix les teves llistes amb <b>Afegir per enllaç</b> a Llistes (a Spotify: ··· › Compartir › Copiar l'enllaç). Han de ser públiques i se'n llegeixen fins a 100 cançons. També pots escriure les cançons a <b>Cerca</b>.</div></li></ol></div>`
+      : A.sp === "no" ? `<div class="targeta mt"><p class="petit">Cap problema. Pots escriure les cançons que vols a <b>Cerca</b>, o enganxar l'enllaç d'una llista pública d'Spotify a <b>Llistes › Afegir per enllaç</b> (no cal compte).</p></div>` : ""}`;
+    peu = `<button class="btn fantasma" data-as-salta>Ara no</button>${A.sp === "premium" ? `<button class="btn prim" id="as-spc">${ico("spotify")}Connectar</button>` : A.sp ? `<button class="btn prim" id="as-sense">Seguir sense app</button>` : ""}`;
+  } else {
+    const f = new Set(S.ini.falta), ok = (x) => `<span style="color:${x ? "var(--ok)" : "var(--avis)"}">${x ? "✓" : "—"}</span>`;
+    cos = `<p class="suau">Ja està. Això és el que tens:</p><ul class="as-resum">
+        <li>${ok(!f.has("carpeta_musica"))} Carpeta de música: <b>${h(S.ini.carpetes.base || "—")}</b></li>
+        <li>${ok(!f.has("sockseek"))} sockseek (el que baixa de Soulseek)${f.has("sockseek") ? ` <span class="apagat">— l'estic baixant; si falla, Configuració › Soulseek</span>` : ""}</li>
+        <li>${ok(!f.has("soulseek"))} Usuari de Soulseek${f.has("soulseek") ? " <span class=\"apagat\">— el pots posar a Configuració › Soulseek</span>" : ""}</li>
+        <li>${ok(cfg.spotify.client_id && cfg.spotify.client_secret_posat)} Spotify${cfg.spotify.sense ? " <span class=\"apagat\">— sense app: llistes per enllaç i Cerca</span>" : ""}</li></ul>
+      <p class="suau petit">Per començar: <b>Llistes</b> (marca les que vols tenir i et dic què et falta) o <b>Cerca</b> (escriu cançons). El que baixis va a <b>1 Noves</b>; quan ho hagis revisat, ho passes a <b>2 Música</b> des de Biblioteca.</p>`;
+    peu = `<button class="btn" data-as-anar="cerca">Anar a Cerca</button><button class="btn prim" data-as-anar="llistes">Anar a Llistes</button>`;
+  }
+  c.innerHTML = cap + `<div class="mt2">${cos}</div><div class="fila dreta mt2">${A.pas > 0 && A.pas < 4 ? `<button class="btn fantasma" data-as-enrere>Enrere</button><span class="espai"></span>` : A.pas === 0 ? `<button class="btn fantasma" onclick="tancaModal()">Més tard</button><span class="espai"></span>` : ""}${peu}</div>`;
+  lligaAssistent(c);
+}
+function lligaAssistent(c) {
+  const A = S.as, seg = () => { A.pas += 1; pintaAssistent(); };
+  const refresca = async () => { S.ini = await api().estat_inicial(); actualitzaXips(); };
+  $$("[data-as-tria]", c).forEach((b) => (b.onclick = () => { const [k, v] = b.dataset.asTria.split(":"); A[k] = v; pintaAssistent(); }));
+  $$("[data-as-seg]", c).forEach((b) => (b.onclick = seg));
+  $$("[data-as-salta]", c).forEach((b) => (b.onclick = seg));
+  $$("[data-as-enrere]", c).forEach((b) => (b.onclick = () => { A.pas -= 1; pintaAssistent(); }));
+  $$("[data-as-anar]", c).forEach((b) => (b.onclick = () => { tancaModal(); S.as = null; S.llistes = null; mostra(b.dataset.asAnar); }));
+  if ($("#as-tria")) $("#as-tria").onclick = async () => { const r = await api().tria_carpeta($("#as-ruta").value); if (r) $("#as-ruta").value = r; };
+  if ($("#as-tria2")) $("#as-tria2").onclick = async () => { const r = await api().tria_carpeta($("#as-base").value); if (r) $("#as-base").value = r; };
+  if ($("#as-importa")) $("#as-importa").onclick = async () => {
     const r = await api().importa_antic($("#as-ruta").value);
     if (!r.ok) { $("#as-res").innerHTML = `<p style="color:var(--err)">${h(r.error)}</p>`; return; }
-    S.ini = await api().estat_inicial(); actualitzaXips();
+    await refresca();
     $("#as-res").innerHTML = `<div class="info-caixa mt"><b>Importat:</b><ul>${r.resum.map((x) => `<li>${h(x)}</li>`).join("")}</ul>
       ${S.ini.falta.length ? `<p>Encara falta: ${S.ini.falta.map(nomFalta).join(", ")}.</p>` : ""}
       <div class="fila dreta"><button class="btn prim" id="as-fi">Següent: ordenar les carpetes</button></div></div>`;
     $("#as-fi").onclick = async () => {
-      tancaModal(); S.tauler = null;
+      tancaModal(); S.as = null; S.tauler = null;
       if (!S.ini.sockseek_hi_es) await feina("baixa_sockseek", { _titol: "Baixant sockseek" });
-      S.ini = await api().estat_inicial(); actualitzaXips();
+      await refresca();
       mostra("inici");
       proposaReorganitzar();
     };
+  };
+  if ($("#as-carpeta")) $("#as-carpeta").onclick = async () => {
+    const base = $("#as-base").value.trim();
+    if (!base) return toast("Tria una carpeta.", "avis");
+    await api().desa_config({ carpetes: { base } });
+    await api().crea_estructura();
+    await refresca();
+    if (!S.ini.sockseek_hi_es) feina("baixa_sockseek", { _titol: "Baixant sockseek" }).then(refresca);   // mentrestant, seguim
+    seg();
+  };
+  if ($("#as-ss")) $("#as-ss").onclick = async () => {
+    const usuari = $("#as-ssu").value.trim(), contrasenya = $("#as-ssp").value;
+    if (!usuari || (!contrasenya && !S.ini.config.soulseek.contrasenya_posat)) return toast("Posa l'usuari i la contrasenya.", "avis");
+    await api().desa_config({ soulseek: { usuari, contrasenya } });
+    await refresca(); seg();
+  };
+  if ($("#as-sense")) $("#as-sense").onclick = async () => { await api().desa_config({ spotify: { sense: true } }); await refresca(); seg(); };
+  if ($("#as-spc")) $("#as-spc").onclick = async () => {
+    const client_id = $("#as-cid").value.trim(), client_secret = $("#as-csec").value.trim();
+    if (!client_id || (!client_secret && !S.ini.config.spotify.client_secret_posat)) return toast("Enganxa el Client ID i el secret.", "avis");
+    await api().desa_config({ spotify: { client_id, client_secret, sense: false } });
+    toast("T'he obert el navegador: entra a Spotify i dona-li a «Agree».", "");
+    const f = await feina("connecta_spotify", { _titol: "Connectant Spotify" });
+    await refresca();
+    if (teResultat(f)) { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); seg(); }
+    else toast("No s'ha pogut connectar. Comprova el Client ID, el secret i la Redirect URI.", "err");
   };
 }

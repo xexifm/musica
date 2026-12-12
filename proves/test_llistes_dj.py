@@ -118,3 +118,16 @@ def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
     monkeypatch.setattr(organitza, "_llistes_festa", lambda cfg, k: [])
     xml = open(organitza.exporta_rekordbox(Feina("rb", "prova")), encoding="utf-8").read()
     assert 'Name="Llistes DJ"' in xml and 'Name="DJ House" Type="1" KeyType="0" Entries="2"' in xml
+
+
+def test_sense_app_d_spotify(monkeypatch):
+    """Sense Client ID (p. ex. sense Premium): nomes les llistes per enllac, llegides de la pagina publica."""
+    from nucli import llistes, spotify
+    config.actualitza({"spotify": {"client_id": "", "client_secret": "", "sense": True},
+                       "llistes": {"manuals": [{"id": "PUB", "nom": "Publica"}]}})
+    assert "spotify" not in config.falta_per_comencar()
+    monkeypatch.setattr(spotify, "playlist_embed", lambda pid: [_t("e1", "Fisher", "Losing It")])
+    r = llistes.llistes_disponibles(Feina("llistes", "prova"))
+    assert r["sense_spotify"] and [l["id"] for l in r["llistes"]] == ["PUB"]
+    tr, _avis = spotify.Spotify(None, config.carrega()).cancons_llista("PUB")
+    assert tr[0]["id"] == "e1"

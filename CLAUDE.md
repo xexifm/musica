@@ -270,6 +270,14 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `punts >= PUNTS_ID` (una llista amb cancons equivocades es pitjor que una que
    falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
 
+45. **Primer cop = assistent pas a pas** (`assistent` a config.js, ronda 12, pensat
+   per a un amic que no ho ha fet mai): sistema antic? -> carpeta -> Soulseek (si no
+   en te, inventa usuari i contrasenya: el compte es crea en entrar) -> Spotify
+   (Premium: passos de l'app; gratuit/no: `spotify.sense`) -> resum. Cada pas desa
+   sol. **Sense app d'Spotify** (`spotify.sense` o sense credencials):
+   `cancons_llista` llegeix la pagina publica (embed, max 100), `llistes_disponibles`
+   nomes torna les manuals (`sense_spotify`), i no compta com a "falta configurar".
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

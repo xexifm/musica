@@ -39,20 +39,24 @@ def llistes_disponibles(f):
     cfg = config.carrega()
     sp = Spotify(f, cfg)
     f.say("== Llegint les teves llistes d'Spotify ==")
-    llistes = sp.les_meves_llistes()
+    sense = not sp.te_credencials()
+    if sense:
+        f.say("   Sense connectar Spotify: nomes les llistes afegides per enllac (publiques).")
+    llistes = [] if sense else sp.les_meves_llistes()
     vistes = {l["id"] for l in llistes}
     for m in cfg["llistes"]["manuals"]:
         if m["id"] not in vistes:
             llistes.append({"id": m["id"], "nom": m["nom"], "propietari": "", "meva": False,
                             "total": None, "imatge": "", "manual": True})
-    llistes.insert(0, {"id": LIKED, "nom": "Cancons que m'agraden", "propietari": "", "meva": True,
-                       "total": None, "imatge": "", "liked": True})
+    if not sense:
+        llistes.insert(0, {"id": LIKED, "nom": "Cancons que m'agraden", "propietari": "", "meva": True,
+                           "total": None, "imatge": "", "liked": True})
     noms = dict(cfg["llistes"]["noms"])
     for l in llistes:
         noms[l["id"]] = l["nom"]
     config.actualitza({"llistes": {"noms": noms}})
-    f.say("   %d llistes" % (len(llistes) - 1))
-    return {"llistes": llistes, "seleccionades": cfg["llistes"]["seleccionades"],
+    f.say("   %d llistes" % (len(llistes) - (0 if sense else 1)))
+    return {"llistes": llistes, "seleccionades": cfg["llistes"]["seleccionades"], "sense_spotify": sense,
             "preferides": cfg["llistes"].get("preferides", [])}
 
 

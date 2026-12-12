@@ -701,3 +701,15 @@ th.ordena.on { color: var(--cia); }
 .g-cel select { padding: 3px 6px; font-size: 13px; max-width: 170px; }
 .g-taula td { vertical-align: middle; }
 @media (max-width: 1150px) { .ge-fila { grid-template-columns: 150px 110px 1fr auto auto; } }
+
+/* Assistent del primer cop (pas a pas) */
+.as-passos { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--apagat); }
+.as-passos .ara { color: var(--text); font-weight: 600; }
+.as-passos .fet { color: var(--ok); }
+.as-opcions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+.as-op { text-align: left; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--vora2); background: var(--sup); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; font: inherit; }
+.as-op span { font-size: 12px; opacity: .7; }
+.as-op:hover { border-color: rgba(255, 255, 255, .3); }
+.as-op.on { border-color: var(--lila); background: rgba(155, 123, 255, .22); }
+.as-resum { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+#as .passos { margin: 0; }

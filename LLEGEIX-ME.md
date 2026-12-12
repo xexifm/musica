@@ -91,6 +91,16 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
   el navegador) i ho recordarà. Fins llavors, la comprovació en obrir no trobarà
   res. Qui no tingui accés al repositori no podrà actualitzar.
 
+- **Per passar-lo a un amic:** només cal que es baixi `suport\Instalar.bat`
+  (des de GitHub: *Raw* › desar) i hi faci doble clic: es baixa el programa, el
+  Git i el Python sols. En obrir-lo, un **assistent pas a pas** li pregunta si
+  ja tenia el sistema antic, on vol la música, si té compte de **Soulseek** (si
+  no, se'l fa en el moment: n'hi ha prou d'inventar-se un usuari i una
+  contrasenya) i si té **Spotify** Premium (crea l'app amb els passos),
+  gratuït (algú amb Premium l'afegeix a la seva app, o fa servir llistes per
+  enllaç) o no en té (llistes públiques per enllaç i Cerca). Funciona a Windows
+  10 i 11.
+
 ---
 
 ## 3. Les pantalles

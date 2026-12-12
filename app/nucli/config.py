@@ -183,6 +183,7 @@ DEFECTE = {
         "refresh_token": "",
         "scopes": "",
         "port": 48721,
+        "sense": False,     # l'usuari no te (o no vol) app de desenvolupador: nomes enllacos publics
     },
     "llistes": {
         "seleccionades": [],   # ids de les llistes marcades (o "__liked__")
@@ -422,7 +423,7 @@ def falta_per_comencar(c=None):
         falta.append("sockseek")
     if not c["soulseek"]["usuari"] or not c["soulseek"]["contrasenya"]:
         falta.append("soulseek")
-    if not c["spotify"]["client_id"] or not c["spotify"]["client_secret"]:
+    if (not c["spotify"]["client_id"] or not c["spotify"]["client_secret"]) and not c["spotify"].get("sense"):
         falta.append("spotify")
     return falta
 
