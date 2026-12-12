@@ -172,7 +172,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). El nom de cada fitxer baixat es lliga a la seva
    canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
 31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:
-   `api.cerca_reports`). (L'iframe d'Spotify es va treure a la ronda 10: regla 33.)
+   `api.cerca_reports`). "Seleccionar" (Anteriors) -> `api.reports_zip`: els
+   triats + `errors.log` en un .zip a Baixades, per enviar-los a Claude. (L'iframe d'Spotify es va treure a la ronda 10: regla 33.)
    La canco que sona: boto `.actual/.sona` amb ones i `tr:has(...)` ressaltada.
    Biblioteca s'ordena clicant les capcaleres (`S.moureOrdre`).
 32. **Pausar / reprendre** (ronda 9): PAUSAR la que corre = aturar-la (es

@@ -39,3 +39,18 @@ def test_llancador_estable(tmp_path, monkeypatch):
     # l'ordre del boto ancorat no depen de la carpeta del programa
     assert sistema.ordre_llancador().endswith('"%s"' % vbs)
     assert "wscript.exe" in sistema.ordre_llancador().lower()
+
+
+def test_reports_zip(tmp_path, monkeypatch):
+    import zipfile
+    from nucli.feines import Feina, escriu_report
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    (tmp_path / "Downloads").mkdir()
+    p = escriu_report(Feina("x", "prova"), "Prova", [("a", 1)], [])
+    fora = tmp_path / "secret.txt"
+    fora.write_text("no")
+    r = Api().reports_zip([p, str(fora)])
+    assert r["n"] == 1 and os.path.dirname(r["path"]) == str(tmp_path / "Downloads")
+    assert zipfile.ZipFile(r["path"]).namelist() == [os.path.basename(p)]
+    assert "error" in Api().reports_zip([str(fora)])

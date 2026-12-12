@@ -9,6 +9,7 @@ preguntant l'estat.
 """
 import os
 import threading
+import time
 
 from nucli import accions, biblioteca, config, energia, espectre, etiquetes, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
@@ -467,6 +468,28 @@ class Api:
             except Exception:
                 pass
         return out
+
+    def reports_zip(self, paths):
+        """Els reports triats (i l'errors.log, si n'hi ha) en un .zip a Baixades,
+           per enviar-los a Claude d'un sol cop. Torna {path, n}."""
+        import zipfile
+        d = os.path.normcase(os.path.abspath(os.path.join(config.carpeta_dades(), "reports")))
+        bons = [p for p in paths or [] if os.path.isfile(p)
+                and os.path.normcase(os.path.abspath(p)).startswith(d + os.sep)]
+        if not bons:
+            return {"error": "No has triat cap report."}
+        desti = os.path.join(os.path.expanduser("~"), "Downloads")
+        if not os.path.isdir(desti):
+            desti = os.path.expanduser("~")
+        nom = "Reports Musica %s.zip" % time.strftime("%Y-%m-%d %H%M")
+        zp = os.path.join(desti, nom)
+        with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
+            for p in bons:
+                z.write(p, os.path.basename(p))
+            err = config.ruta_dades("errors.log")
+            if os.path.isfile(err) and os.path.getsize(err):
+                z.write(err, "errors.log")
+        return {"path": zp, "n": len(bons)}
 
     def llegeix_report(self, path):
         d = os.path.join(config.carpeta_dades(), "reports")

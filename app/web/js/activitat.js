@@ -75,13 +75,15 @@ function pintaLlistaFeines() {
     const e = R.e || {};
     const pct = R.estat === "corrent" && e.total ? ` · ${Math.round((100 * e.fet) / e.total)}%` : "";
     const txt = e.pausada_com ? "En pausa (continua a la cua)" : ESTAT_TXT[R.estat] || R.estat;
-    return `<a class="act-item ${S.actSel === R.id ? "on" : ""}" data-sel="${h(R.id)}"><span class="act-punt ${ESTAT_CLS[R.estat] || ""}"></span>
+    return `<a class="act-item ${S.actSel === R.id ? "on" : ""}" data-sel="${h(R.id)}">${xec(e.report)}<span class="act-punt ${ESTAT_CLS[R.estat] || ""}"></span>
       <span class="act-txt"><b>${h(R.titol)}</b><small>${txt}${pct}${e.segons && !["en_cua", "pausada"].includes(R.estat) ? " · " + mmss(e.segons) : ""}</small></span>
       <span class="act-botons">${botonsFeina(R)}</span></a>`;
   };
+  const sel = S.repSel;      // seleccionant reports per desar-los en un .zip
+  const xec = (path) => (sel && path ? `<input type="checkbox" class="act-xec" data-rep='${q(path)}' ${sel.has(path) ? "checked" : ""}>` : "");
   const filaRep = (r) => {
     const n = nomReport(r), err = /\(error\)/i.test(n.titol), at = /\(aturat\)/i.test(n.titol);
-    return `<a class="act-item ${S.actSel === "r:" + r.path ? "on" : ""}" data-sel="${h("r:" + r.path)}"><span class="act-punt ${err ? "err" : at ? "avis" : "ok"} buit"></span>
+    return `<a class="act-item ${S.actSel === "r:" + r.path ? "on" : ""}" data-sel="${h("r:" + r.path)}">${xec(r.path)}<span class="act-punt ${err ? "err" : at ? "avis" : "ok"} buit"></span>
       <span class="act-txt"><b>${h(n.titol)}</b><small>${h(n.quan)}</small></span></a>`;
   };
   const grup = (clau, t, n, cos, extra = "", buit = "") => {
@@ -91,12 +93,38 @@ function pintaLlistaFeines() {
   };
   const html = grup("ara", "Ara", null, ara.map(fila).join(""), "", "Res en marxa.") +
     grup("cua", "En cua", cua.length, cua.map(fila).join(""), cua.length > 1 ? `<button class="btn petit" data-buida>Buidar</button>` : "", "No hi ha res esperant.") +
-    grup("anteriors", "Anteriors", abans.length + reps.length, abans.map(fila).join("") + reps.slice(0, 300).map(filaRep).join(""), "", txt ? "Res no coincideix amb la cerca." : "Encara no hi ha res.");
+    grup("anteriors", "Anteriors", abans.length + reps.length,
+      (sel ? `<div class="act-selbar"><button class="btn petit fantasma" data-rsel="${sel.size ? "cap" : "tots"}">${sel.size ? "Cap" : "Tots"}</button><span class="espai"></span>
+             <button class="btn petit prim" data-rzip ${sel.size ? "" : "disabled"} title="Desa els triats en un .zip a Baixades">${ico("baixa")}Desar .zip (${sel.size})</button><button class="btn petit fantasma" data-rsel="surt" title="Deixar de seleccionar">✕</button></div>` : "") +
+      abans.map(fila).join("") + reps.slice(0, 300).map(filaRep).join(""),
+      sel ? "" : `<button class="btn petit" data-rsel="comenca" title="Tria reports i desa'ls en un .zip per enviar-los">Seleccionar</button>`,
+      txt ? "Res no coincideix amb la cerca." : "Encara no hi ha res.");
   c.innerHTML = html;
   $$("[data-plega]", c).forEach((x) => (x.onclick = (ev) => { if (ev.target.closest("button")) return; plega(x.dataset.plega); }));
   lligaBotonsFeina(c);
   $$("[data-sel]", c).forEach((a) => (a.onclick = () => { S.actSel = a.dataset.sel; pintaLlistaFeines(); pintaDetallFeina(); }));
   $$("[data-buida]", c).forEach((b) => (b.onclick = () => api().buida_cua()));
+  const visibles = () => [...abans.map((R) => R.e && R.e.report).filter(Boolean), ...reps.slice(0, 300).map((r) => r.path)];
+  $$("[data-rsel]", c).forEach((b) => (b.onclick = () => {
+    const a = b.dataset.rsel;
+    if (a === "comenca") { S.repSel = new Set(); S.plegats.delete("anteriors"); }
+    else if (a === "surt") S.repSel = null;
+    else if (a === "tots") visibles().forEach((p) => S.repSel.add(p));
+    else if (a === "cap") S.repSel.clear();
+    pintaLlistaFeines();
+  }));
+  $$(".act-xec", c).forEach((x) => (x.onclick = (ev) => {
+    ev.stopPropagation();
+    const p = JSON.parse(x.dataset.rep);
+    if (x.checked) S.repSel.add(p); else S.repSel.delete(p);
+    pintaLlistaFeines();
+  }));
+  $$("[data-rzip]", c).forEach((b) => (b.onclick = async () => {
+    const r = await api().reports_zip([...S.repSel]);
+    if (!r || r.error) return toast(h(r ? r.error : "No s'ha pogut fer el .zip"), "err");
+    S.repSel = null; pintaLlistaFeines();
+    toast(`${r.n === 1 ? "1 report desat" : `${r.n} reports desats`} a <b>${h(r.path.split(/[\\/]/).pop())}</b> (carpeta Baixades).<br><small>Clica per veure'l a la carpeta i arrossega'l al xat amb Claude.</small>`, "ok", () => api().mostra(r.path));
+  }));
 }
 async function pintaReport(path) {
   const d = $("#act-detall");

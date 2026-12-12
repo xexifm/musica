@@ -199,7 +199,9 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
 
 ### Reports i Configuració
 Cada feina deixa un report: són a **Activitat**, amb un cercador (també busca
-dins dels reports). A Configuració, un menú a l'esquerra i una secció a la
+dins dels reports). Amb **Seleccionar** pots marcar-ne uns quants i **Desar
+.zip**: queden en un sol fitxer a Baixades (amb el registre d'errors), a punt
+per enviar-los a Claude. A Configuració, un menú a l'esquerra i una secció a la
 vegada: carpetes, Soulseek i Spotify (amb els passos per crear l'app), baixades
 i qualitat, biblioteca i etiquetes, rekordbox, baixada programada, mode festa,
 botigues, ignorades i programa (actualitzacions i **Diagnòstic**). Cada opció

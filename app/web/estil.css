@@ -478,6 +478,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .act-sep { color: var(--apagat); font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; padding: 4px 8px; }
 .act-item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; cursor: pointer; color: var(--suau); }
 .act-item:hover { background: rgba(255, 255, 255, .04); color: var(--text); }
+.act-selbar { display: flex; white-space: nowrap; align-items: center; gap: 6px; padding: 6px 4px 8px; border-bottom: 1px solid var(--linia, rgba(255,255,255,.08)); margin-bottom: 6px; }
+.act-xec { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--lila, #9b7bff); cursor: pointer; }
 .act-item.on { background: rgba(155, 123, 255, .18); color: var(--text); }
 .act-txt { display: grid; min-width: 0; flex: 1; }
 .act-txt b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

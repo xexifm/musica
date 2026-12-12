@@ -133,6 +133,7 @@
         { id: "millors", que: "Les millors versions (es revisen amb les noves)", de: P + "2 Per revisar\\Millors versions", a: P + "1 Noves", n: 4, fusio: true },
         { id: "coleccio", que: "La col·lecció", de: P + "3 Col·lecció", a: P + "2 Música", n: 3184 }] }),
     reports: () => [{ nom: "2026-12-01 195203 - Baixar", path: "r1" }, { nom: "2026-11-30 181500 - Mirar que falta", path: "r2" }, { nom: "2026-11-29 120000 - Qualitat real (aturat)", path: "r3" }, { nom: "2026-11-28 100000 - Baixar (error)", path: "r4" }],
+    reports_zip: (ps) => ({ path: "C:\\Users\\jo\\Downloads\\Reports Musica 2026-12-12 1030.zip", n: ps.length }),
     cerca_reports: (t) => (t.toLowerCase().includes("tyets") ? ["r1"] : []),
     per_triar: () => PERTRIAR, descarta_opcions: () => 1,
     llegeix_report: () => "==========\nREPORT  -  Baixar  -  28/11/2026 18:30\n==========\n\nRESUM\n   Es buscaven ........... 7\n   Baixades i OK ......... 6",
