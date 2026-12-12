@@ -28,6 +28,8 @@ from . import config
 SCOPES = "playlist-read-private playlist-read-collaborative user-library-read"
 # Per fer sonar una canco al teu Spotify (PC o mobil) des del programa (cal Premium)
 SCOPES_SONAR = "user-modify-playback-state user-read-playback-state"
+# Per fer les llistes "DJ + Genere" (llistes_dj.py)
+SCOPES_LLISTES = "playlist-modify-private playlist-modify-public"
 LIKED = "__liked__"
 UA_WEB = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
           "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -138,7 +140,7 @@ class Spotify:
         port = int(self.c["spotify"].get("port") or 48721)
         url = "https://accounts.spotify.com/authorize?" + urllib.parse.urlencode({
             "client_id": self.cid, "response_type": "code", "redirect_uri": red,
-            "scope": SCOPES + " " + SCOPES_SONAR, "state": estat, "show_dialog": "false"})
+            "scope": " ".join((SCOPES, SCOPES_SONAR, SCOPES_LLISTES)), "state": estat, "show_dialog": "false"})
         resp = {}
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -205,7 +207,7 @@ class Spotify:
             raise ErrorSpotify(e.code, "Spotify no accepta el codi. Revisa el secret i que la "
                                        "Redirect URI sigui exactament %s" % red)
         if d.get("refresh_token"):
-            self._desa_refresh(d["refresh_token"], d.get("scope") or SCOPES + " " + SCOPES_SONAR)
+            self._desa_refresh(d["refresh_token"], d.get("scope") or " ".join((SCOPES, SCOPES_SONAR, SCOPES_LLISTES)))
         _say(self.feina, "   Spotify connectat. No et tornare a demanar el login.")
         self.token = d["access_token"]
         self.token_fins = time.time() + int(d.get("expires_in", 3600))

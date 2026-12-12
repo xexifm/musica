@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""Llistes "DJ + Genere": repartir les cancons, fer-les a Spotify i al rekordbox."""
+import os
+
+from test_classifica import _mp3
+from nucli import classifica, config, llistes_dj, organitza
+from nucli.feines import Feina
+from nucli.spotify import LIKED
+
+
+def _t(id_, art, tit, dur=200):
+    return {"id": id_, "title": tit, "artists": [art], "dur": dur}
+
+
+class SpotifyFals:
+    crides = []
+    llistes = {}          # id -> nom (les que existeixen a "Spotify")
+
+    def __init__(self, f, cfg):
+        pass
+
+    def te_credencials(self):
+        return True
+
+    def connecta(self, permet_login=True, scopes_necessaris=""):
+        SpotifyFals.crides.append(("connecta", scopes_necessaris))
+        return "tok"
+
+    def les_meves_llistes(self):
+        return [{"id": "L1", "nom": "Barreja", "meva": True},
+                {"id": "ALIENA", "nom": "D'un altre", "meva": False}]
+
+    def cancons_llista(self, pid):
+        if pid == LIKED:
+            return [_t("sp-cat", "Txarango", "Musica al carrer")], ""
+        if pid == "L1":
+            return [_t("sp-fisher", "Fisher", "Losing It"), _t("sp-dues", "Ambdos", "Les dues"),
+                    _t("sp-res", "Ningu", "Sense etiquetes")], ""
+        raise AssertionError("no ha de llegir les llistes que no son teves")
+
+    def cerca(self, q, limit=10):
+        if "Local" in q:
+            return [_t("sp-local", "Fisher", "Local", 0)]
+        return []
+
+    def jo(self):
+        return {"id": "jo"}
+
+    def api(self, url, timeout=20, metode="GET", cos=None):
+        SpotifyFals.crides.append((metode, url, cos))
+        if url == "/me/playlists" and metode == "POST":
+            pid = "P%d" % (len(SpotifyFals.llistes) + 1)
+            SpotifyFals.llistes[pid] = cos["name"]
+            return {"id": pid}
+        if url.startswith("/playlists/") and "?fields" in url:
+            pid = url.split("/")[2].split("?")[0]
+            if pid not in SpotifyFals.llistes:
+                from nucli.spotify import ErrorSpotify
+                raise ErrorSpotify(404, "Not found")
+            return {"id": pid, "name": SpotifyFals.llistes[pid]}
+        return {}
+
+
+def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
+    base = tmp_path / "BASE"
+    col = base / "2 Música"
+    a = _mp3(str(col / "fisher.mp3"), mp3_bo, "Fisher", "Losing It", genere="House")
+    b = _mp3(str(col / "local.mp3"), mp3_bo, "Fisher", "Local")             # sense genere ni a Spotify
+    config.actualitza({"carpetes": {"base": str(base)}, "classificacio": {"generes": [
+        {"nom": "House", "families": ["house", "tech_house"]},
+        {"nom": "Català", "families": ["catala"]},
+        {"nom": "Pop", "families": ["pop"]}]}})
+    tags = {"Fisher": {"tech house": 3}, "Txarango": {"catalan": 3},
+            "Ambdos": {"catalan": 2, "pop": 2}}
+    monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: tags.get(art, {}))
+    monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
+    monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
+    monkeypatch.setattr(llistes_dj, "Spotify", SpotifyFals)
+    SpotifyFals.crides, SpotifyFals.llistes = [], {}
+
+    f = Feina("llistes_dj", "prova")
+    r = llistes_dj.proposa(f, ["coleccio"])
+    per = {c["titol"]: c for c in r["cancons"]}
+    assert set(per) == {"Losing It", "Local", "Musica al carrer", "Les dues", "Sense etiquetes"}, "\n".join(f.log)
+    # la que tens amb un genere de la llista: el de l'etiqueta, i lligada a la d'Spotify
+    assert per["Losing It"]["path"] == a and per["Losing It"]["id"] == "sp-fisher"
+    assert per["Losing It"]["generes"] == ["House"] and per["Losing It"]["de"] == "etiqueta"
+    # nomes en local: genere d'internet i l'id buscat a Spotify
+    assert per["Local"]["path"] == b and per["Local"]["id"] == "sp-local" and per["Local"]["generes"] == ["House"]
+    assert per["Local"]["de"] == "internet"
+    # nomes a Spotify; i una que va a dues llistes
+    assert per["Musica al carrer"]["generes"] == ["Català"] and not per["Musica al carrer"]["path"]
+    assert sorted(per["Les dues"]["generes"]) == ["Català", "Pop"]
+    assert per["Sense etiquetes"]["generes"] == []
+    assert config.llegeix_json(config.ruta_dades("spotify_ids.json"), {})       # recorda els ids
+
+    llistes = [{"genere": g, "ids": [c["id"] for c in r["cancons"] if g in c["generes"] and c["id"]]}
+               for g in r["generes"]]
+    f2 = Feina("llistes_dj_crea", "prova")
+    r2 = llistes_dj.crea(f2, llistes, etiquetes=[{"path": b, "genere": "House"}])
+    noms = sorted(x["nom"] for x in r2["llistes"])
+    assert noms == ["DJ Català", "DJ House", "DJ Pop"]
+    assert ("connecta", llistes_dj.SCOPES_LLISTES) in SpotifyFals.crides
+    put = [c for c in SpotifyFals.crides if c[0] == "PUT" and c[1].endswith("/items")]
+    house = next(x for x in r2["llistes"] if x["genere"] == "House")
+    assert any(c[1] == "/playlists/%s/items" % house["id"] and
+               c[2]["uris"] == ["spotify:track:sp-fisher", "spotify:track:sp-local"] for c in put)
+    assert r2["etiquetes"]["fetes"] == [b]                                    # el genere a l'etiqueta
+
+    # la segona vegada no fa llistes noves: torna a omplir les mateixes
+    SpotifyFals.crides = []
+    r3 = llistes_dj.crea(Feina("llistes_dj_crea", "prova"), llistes)
+    assert not any(x["nova"] for x in r3["llistes"])
+    assert not any(c[0] == "POST" and c[1] == "/me/playlists" for c in SpotifyFals.crides)
+
+    # el rekordbox fa les mateixes llistes
+    monkeypatch.setattr(organitza, "_llistes_festa", lambda cfg, k: [])
+    xml = open(organitza.exporta_rekordbox(Feina("rb", "prova")), encoding="utf-8").read()
+    assert 'Name="Llistes DJ"' in xml and 'Name="DJ House" Type="1" KeyType="0" Entries="2"' in xml

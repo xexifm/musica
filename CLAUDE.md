@@ -37,6 +37,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
 | `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
+| `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (carpetes + llistes teves d'Spotify; genere de l'etiqueta o d'internet; ids d'Spotify a `spotify_ids.json`) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
 | `app/nucli/safata.py` | Icona de la safata (pystray) per al segon pla. |
 | `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
 | `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
@@ -256,6 +257,18 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `botonsFitxer` (l'usuari HA de poder escoltar-la per decidir). Desmarcat a ma o
    X -> `classifica_descartades.json`. Les caracteristiques ("ft") no es perden en
    reescriure etiquetes (`biblioteca.oblida` les guarda si dura el mateix).
+
+44. **Llistes "DJ + Genere"** (ronda 12, targeta a `generes`): els noms son
+   `classificacio.prefix_llistes` ("DJ ") + cada genere de la llista de l'usuari,
+   IGUALS a Spotify i al rekordbox.xml (carpeta "Llistes DJ" a `exporta_rekordbox`,
+   per l'etiqueta Genere; sense llista de generes es queda "Per genere"). A Spotify
+   es fan llistes NOVES i privades (les velles les esborra l'usuari: no les toquis);
+   les que ja va fer el programa es reomplen (PUT/POST `/playlists/{id}/items`, de
+   100 en 100; `/tracks` si `/items` dona 404). Cal el permis
+   `spotify.SCOPES_LLISTES` (`connecta(scopes_necessaris=...)` torna a fer login).
+   L'id d'una canco que nomes es en local es busca amb `dades._millor` i nomes si
+   `punts >= PUNTS_ID` (una llista amb cancons equivocades es pitjor que una que
+   falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
 
 ## Coses externes que canvien
 

@@ -513,9 +513,22 @@ def exporta_rekordbox(f):
     carpeta("Festes", festes)
     if rb.get("per_genere", True):
         g = defaultdict(list)
-        for p, e in items:
-            g[e.get("g") or "(sense genere)"].append(p)
-        carpeta("Per genere", sorted(g.items(), key=lambda x: sa(x[0])))
+        cl = cfg.get("classificacio") or {}
+        teus = [x["nom"] for x in cl.get("generes") or []]
+        if teus:
+            # els mateixos noms que les llistes d'Spotify ("DJ + Genere", llistes_dj.py)
+            pref = cl.get("prefix_llistes")
+            pref = "DJ " if pref is None else pref
+            noms = {n.strip().lower(): n for n in teus}
+            for p, e in items:
+                n = noms.get((e.get("g") or "").strip().lower())
+                g[pref + n if n else "(sense genere de la teva llista)"].append(p)
+            ordre = [pref + n for n in teus] + ["(sense genere de la teva llista)"]
+            carpeta("Llistes DJ", [(n, g[n]) for n in ordre])
+        else:
+            for p, e in items:
+                g[e.get("g") or "(sense genere)"].append(p)
+            carpeta("Per genere", sorted(g.items(), key=lambda x: sa(x[0])))
     if rb.get("per_energia", True):
         g = defaultdict(list)
         for p, e in items:

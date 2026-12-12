@@ -11,7 +11,7 @@ import os
 import threading
 import time
 
-from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, organitza, reproductor, sistema, spotify
+from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, llistes_dj, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
 
 _IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
@@ -46,6 +46,8 @@ FEINES = {
     "generes_proposa": ("Proposant la teva llista de generes", classifica.proposa_generes, False),
     "classifica": ("Proposant genere i energia", classifica.proposa, False),   # es pot aplicar mentre busca
     "classifica_aplica": ("Escrivint genere i energia", classifica.aplica, False),
+    "llistes_dj": ("Preparant les llistes DJ", llistes_dj.proposa, False),
+    "llistes_dj_crea": ("Fent les llistes DJ a Spotify", llistes_dj.crea, False),
     "migra_energia": ("Passant l'energia a +1..+5", energia.migra_escala, True),
 }
 
@@ -97,6 +99,10 @@ class Api:
 
     def descarta_classifica(self, claus):
         return classifica.descarta(claus)
+
+    def llistes_dj_fetes(self):
+        """Les llistes DJ que ja ha fet el programa a Spotify (per ensenyar-les)."""
+        return {"fetes": llistes_dj.llistes_fetes(), "prefix": llistes_dj.prefix()}
 
     def busca_antic(self):
         return config.busca_sistema_antic()

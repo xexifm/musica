@@ -8,7 +8,7 @@
   const tr = (a, t, y, d, i, llista) => ({ title: t, artists: a, year: y, dur: d, cover: C(i), cover_petita: C(i), clau: (a.join() + t).toLowerCase(), llista, ignorada: false, repetida: false });
   const P = "C:\\Users\\jo\\Musica\\";
   const cfg = {
-    classificacio: { generes: [], minim: 7.5, lastfm_key: "", lastfm_key_posat: false },
+    classificacio: { generes: [], minim: 7.5, lastfm_key: "", lastfm_key_posat: false, prefix_llistes: "DJ " },
     segon_pla: { activa: true, amb_windows: false },
     carpetes: { base: P.slice(0, -1), coleccio: "", noves: "", remixos: "" },
     botigues: ["beatport", "traxsource", "bandcamp", "juno", "itunes", "soundcloud", "djcity", "zipdj", "volumo"],
@@ -94,6 +94,18 @@
     generes_proposa: { artistes: 812, cancons: 3215, sense: 140, grups: [["Tech House", ["tech_house"], 640, ["Fisher", "Chris Lake", "Dom Dolla"]], ["Reggaeton", ["reggaeton"], 470, ["Bad Bunny", "Karol G"]], ["Pop", ["pop", "other"], 430, ["Dua Lipa", "The Weeknd"]], ["House", ["house", "deep_house"], 410, ["Purple Disco Machine", "Duke Dumont"]], ["Català", ["catala"], 260, ["Txarango", "Oques Grasses", "Manel"]], ["Disco / Funk / Soul", ["disco"], 210, ["Daft Punk", "Chic"]], ["Llatí", ["latin"], 190, ["Marc Anthony", "Romeo Santos"]], ["Urbà", ["hiphop", "rnb", "afro"], 180, ["Drake", "Burna Boy"]], ["Techno", ["techno", "melodic", "trance"], 150, ["Anyma", "Tale Of Us"]], ["Rock / Indie", ["rock", "chill"], 140, ["Arctic Monkeys", "Bombay Bicycle Club"]]].map(([nom, families, n, exemples]) => ({ nom, families, n, pct: Math.round(1000 * n / 3080) / 10, exemples })) },
     classifica: { minim: 7.5, generes: [], apresos: { energia: 2970, genere: 0 }, propostes: [["Fisher", "Losing It", "Tech House", "", "Tech House", 9.1, "+4", 8.3], ["Mau P", "Drugs From Amsterdam", "", "", "Tech House", 8.4, "+5", 6.9], ["Rosalía", "Despechá", "Pop", "", "Reggaeton", 6.2, "+3", 7.8], ["Txarango", "Tanca els ulls", "", "", "Català", 9.8, "+2", 8.8], ["Bad Bunny", "Tití Me Preguntó", "Reggaeton", "", null, 0, "+4", 9.2]].map(([a, t, ga, ea, g, gp, e, ep], i) => ({ path: P + "1 Noves\\" + a + " - " + t + ".mp3", nom: a + " - " + t + ".mp3", artista: a, titol: t, genere_actual: ga, energia_actual: ea, ...(g ? { genere: { proposat: g, punts: gp, descart: "g" + i, de_internet: gp, de_so: null } } : {}), energia: { proposat: e, punts: ep, descart: "e" + i, mitjana: parseInt(e) - 0.2 } })) },
     classifica_aplica: { fetes: ["x"], errors: [] },
+    llistes_dj: { generes: [], prefix: "DJ ", fetes: {}, cancons: [
+      ["Fisher", "Losing It", "2 Música\\Fisher - Losing It.mp3", "sp1", ["Tech House"], "etiqueta", 10, ["Barreja"]],
+      ["Mau P", "Drugs From Amsterdam", "1 Noves\\Mau P - Drugs From Amsterdam.mp3", "sp2", ["Tech House"], "internet", 9.2, ["Barreja", "Estiu"]],
+      ["Txarango", "Músic de carrer", "", "sp3", ["Català"], "internet", 9.6, ["Cançons que m'agraden"]],
+      ["Bad Bunny", "Tití Me Preguntó", "", "sp4", ["Reggaeton"], "internet", 8.8, ["Festa"]],
+      ["Rosalía", "Despechá", "2 Música\\Rosalía - Despechá.mp3", "sp5", ["Reggaeton", "Pop"], "internet", 5.4, ["Festa"]],
+      ["Purple Disco Machine", "Hypnotized", "2 Música\\Purple Disco Machine - Hypnotized.mp3", "sp6", ["House"], "etiqueta", 10, []],
+      ["Anyma", "Eternity", "", "sp7", ["Techno"], "internet", 7.9, ["Barreja"]],
+      ["DJ Local", "Edit privat", "1 Noves\\DJ Local - Edit privat.mp3", "", ["House"], "internet", 6.1, []],
+      ["Desconegut", "Bootleg 2019", "1 Noves\\Desconegut - Bootleg 2019.mp3", "", [], "", 0, []],
+    ].map(([artista, titol, p, id, generes, de, punts, llistes]) => ({ artista, titol, path: p ? P + p : "", nom: p ? p.split("\\").pop() : "", id, generes, de, punts, llistes, alternatives: [] })) },
+    llistes_dj_crea: { llistes: [["Tech House", 640], ["Reggaeton", 470], ["Català", 260], ["House", 410]].map(([g, n], i) => ({ genere: g, nom: "DJ " + g, id: "pl" + i, n, nova: true, url: "https://open.spotify.com/playlist/pl" + i })), etiquetes: null, xml: P + "rekordbox.xml" },
     remixos: { fets: [], per_triar: PERTRIAR.slice(1), sense: [], gates: [], rebutjats: [] },
     tria_opcio: { fets: [{ path: P + "1 Noves\\x.mp3", nom: "x.mp3" }], descartades: 2 },
     substitueix: { substituides: 1, fetes: [{ path: P + "MUSICA\\Nada.mp3", nou: P + "MUSICA\\Nada.mp3", khz: 20.1 }] },

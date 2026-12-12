@@ -692,6 +692,7 @@ th.ordena.on { color: var(--cia); }
 .ge-fam { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .ge-fam .etiqueta { display: inline-flex; align-items: center; gap: 2px; }
 .ge-fam select, .ge-ajunta { font-size: 12px; padding: 3px 6px; }
+.ge-fam select.dj-afeg { width: auto; max-width: 46px; padding: 3px 4px; }
 .ico.mini { width: 16px; height: 16px; padding: 0; }
 .ico.mini svg { width: 10px; height: 10px; }
 .g-cel { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
