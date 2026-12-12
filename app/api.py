@@ -11,7 +11,7 @@ import os
 import threading
 import time
 
-from nucli import accions, biblioteca, config, energia, espectre, etiquetes, organitza, reproductor, sistema, spotify
+from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
 
 _IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
@@ -43,6 +43,9 @@ FEINES = {
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
     "festa": ("Mode festa", accions.festa, True),
     "desfes": ("Desfent l'ultim etiquetatge", etiquetes.desfes, True),
+    "generes_proposa": ("Proposant la teva llista de generes", classifica.proposa_generes, False),
+    "classifica": ("Proposant genere i energia", classifica.proposa, False),   # es pot aplicar mentre busca
+    "classifica_aplica": ("Escrivint genere i energia", classifica.aplica, False),
     "migra_energia": ("Passant l'energia a +1..+5", energia.migra_escala, True),
 }
 
@@ -84,6 +87,16 @@ class Api:
             "rekordbox": organitza.estat_rekordbox(),
             "safata": bool(self._safata and self._safata.activa),
         }
+
+    def desa_generes(self, generes):
+        return classifica.desa_generes(generes)
+
+    def families_generes(self):
+        """Les families d'estil (per ajuntar-les o separar-les a l'editor de generes)."""
+        return [{"clau": k, "nom": n, "macro": m} for k, n, m, _e in classifica.FAMILIES]
+
+    def descarta_classifica(self, claus):
+        return classifica.descarta(claus)
 
     def busca_antic(self):
         return config.busca_sistema_antic()

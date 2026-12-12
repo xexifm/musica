@@ -36,6 +36,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 3: `carpetes.base` + derivades). Secrets DPAPI. Migracions v1 i v2 i importacio del sistema antic. |
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
+| `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
+| `app/nucli/safata.py` | Icona de la safata (pystray) per al segon pla. |
 | `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
 | `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
 | `app/nucli/spotify.py` | Login, llistes, "m'agraden", cerca. Fallbacks per al febrer 2026 (vegeu sota). |
@@ -242,6 +244,18 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    de Windows, `HKCU\...\Run` -> `Musica.vbs --amagat`, es reescriu en obrir:
    regla 11) arrenca nomes amb la safata. La baixada programada no fa saltar la
    finestra si hi ha safata. Config `segon_pla.{activa, amb_windows, avisat}`.
+
+43. **Genere i energia** (ronda 12, pantalla `generes`, "Gènere i energia"): 1) la
+   llista de generes de l'usuari (`classificacio.generes`: [{nom, families}]) la
+   proposa `proposa_generes` (etiquetes per artista de Spotify/MusicBrainz/Last.fm,
+   memoria `generes_cau.json`) i l'usuari l'edita; els generes d'abans no es fan
+   servir. 2) `proposa`: genere = 0.65 internet + 0.35 so (veins entre les seves
+   cancons amb un genere de la llista); energia = veins entre les que ja tenen
+   energia (per defecte nomes a les que no en tenen). PUNTUACIO 0-10 = part dels
+   vots; per sota de `classificacio.minim` (7.5) surt desmarcada. Cada fila porta
+   `botonsFitxer` (l'usuari HA de poder escoltar-la per decidir). Desmarcat a ma o
+   X -> `classifica_descartades.json`. Les caracteristiques ("ft") no es perden en
+   reescriure etiquetes (`biblioteca.oblida` les guarda si dura el mateix).
 
 ## Coses externes que canvien
 

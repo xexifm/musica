@@ -107,12 +107,20 @@ def info(p, cau=None):
     d["s"] = st.st_size
     if e and "khz" in e and e.get("s") == st.st_size:
         d["khz"] = e["khz"]          # el so no ha canviat (nomes les etiquetes)
+    vell = e if (e and e.get("ft")) else _ft_oblidats.pop(p, None)
+    if vell and vell.get("ft") and vell.get("d") == d.get("d"):
+        d["ft"] = vell["ft"]         # com sona (classifica.py): no canvia en reescriure etiquetes
     cau[p] = d
     return d
 
 
+_ft_oblidats = {}     # path -> entrada oblidada que tenia "ft" (es recupera si dura el mateix)
+
+
 def oblida(p):
-    _carrega_cau().pop(p, None)
+    e = _carrega_cau().pop(p, None)
+    if e and e.get("ft"):
+        _ft_oblidats[p] = e
 
 
 def reanomena_prefix(vell, nou):

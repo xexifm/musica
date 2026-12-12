@@ -8,6 +8,8 @@
   const tr = (a, t, y, d, i, llista) => ({ title: t, artists: a, year: y, dur: d, cover: C(i), cover_petita: C(i), clau: (a.join() + t).toLowerCase(), llista, ignorada: false, repetida: false });
   const P = "C:\\Users\\jo\\Musica\\";
   const cfg = {
+    classificacio: { generes: [], minim: 7.5, lastfm_key: "", lastfm_key_posat: false },
+    segon_pla: { activa: true, amb_windows: false },
     carpetes: { base: P.slice(0, -1), coleccio: "", noves: "", remixos: "" },
     botigues: ["beatport", "traxsource", "bandcamp", "juno", "itunes", "soundcloud", "djcity", "zipdj", "volumo"],
     soulseek: { usuari: "usuari_prova", contrasenya: "", contrasenya_posat: true, sockseek: "", cerca_rapida: true },
@@ -89,6 +91,9 @@
     diagnostic: { proves: [{ nom: "Carpeta MUSICA", ok: true, detall: P + "MUSICA" }, { nom: "sockseek", ok: true, detall: "3.1.0" }, { nom: "Spotify: connexio", ok: true, detall: "usuari_spotify (premium)" }, { nom: "Mp3tag (opcional)", ok: true, detall: "no instal.lat (no cal)" }] },
     cerca_spotify: { linies: [{ linia: "Fisher - Losing It", candidats: [Object.assign(tr(["Fisher"], "Losing It", "2018", 247, 1), { tens: true, path: P + "2 Música\\Fisher - Losing It.mp3" }), tr(["Fisher"], "Losing It - Radio Edit", "2018", 180, 2)] }] },
     millors: { mirades: [P + "MUSICA\\Nada.mp3", P + "MUSICA\\Van Morrison.mp3"], per_triar: PERTRIAR.slice(2), sense: [{ path: P + "MUSICA\\Van Morrison.mp3", nom: "Van Morrison - Moondance.mp3", motiu: "no surt a Soulseek ara mateix" }] },
+    generes_proposa: { artistes: 812, cancons: 3215, sense: 140, grups: [["Tech House", ["tech_house"], 640, ["Fisher", "Chris Lake", "Dom Dolla"]], ["Reggaeton", ["reggaeton"], 470, ["Bad Bunny", "Karol G"]], ["Pop", ["pop", "other"], 430, ["Dua Lipa", "The Weeknd"]], ["House", ["house", "deep_house"], 410, ["Purple Disco Machine", "Duke Dumont"]], ["Català", ["catala"], 260, ["Txarango", "Oques Grasses", "Manel"]], ["Disco / Funk / Soul", ["disco"], 210, ["Daft Punk", "Chic"]], ["Llatí", ["latin"], 190, ["Marc Anthony", "Romeo Santos"]], ["Urbà", ["hiphop", "rnb", "afro"], 180, ["Drake", "Burna Boy"]], ["Techno", ["techno", "melodic", "trance"], 150, ["Anyma", "Tale Of Us"]], ["Rock / Indie", ["rock", "chill"], 140, ["Arctic Monkeys", "Bombay Bicycle Club"]]].map(([nom, families, n, exemples]) => ({ nom, families, n, pct: Math.round(1000 * n / 3080) / 10, exemples })) },
+    classifica: { minim: 7.5, generes: [], apresos: { energia: 2970, genere: 0 }, propostes: [["Fisher", "Losing It", "Tech House", "", "Tech House", 9.1, "+4", 8.3], ["Mau P", "Drugs From Amsterdam", "", "", "Tech House", 8.4, "+5", 6.9], ["Rosalía", "Despechá", "Pop", "", "Reggaeton", 6.2, "+3", 7.8], ["Txarango", "Tanca els ulls", "", "", "Català", 9.8, "+2", 8.8], ["Bad Bunny", "Tití Me Preguntó", "Reggaeton", "", null, 0, "+4", 9.2]].map(([a, t, ga, ea, g, gp, e, ep], i) => ({ path: P + "1 Noves\\" + a + " - " + t + ".mp3", nom: a + " - " + t + ".mp3", artista: a, titol: t, genere_actual: ga, energia_actual: ea, ...(g ? { genere: { proposat: g, punts: gp, descart: "g" + i, de_internet: gp, de_so: null } } : {}), energia: { proposat: e, punts: ep, descart: "e" + i, mitjana: parseInt(e) - 0.2 } })) },
+    classifica_aplica: { fetes: ["x"], errors: [] },
     remixos: { fets: [], per_triar: PERTRIAR.slice(1), sense: [], gates: [], rebutjats: [] },
     tria_opcio: { fets: [{ path: P + "1 Noves\\x.mp3", nom: "x.mp3" }], descartades: 2 },
     substitueix: { substituides: 1, fetes: [{ path: P + "MUSICA\\Nada.mp3", nou: P + "MUSICA\\Nada.mp3", khz: 20.1 }] },
@@ -135,6 +140,8 @@
     reports: () => [{ nom: "2026-12-01 195203 - Baixar", path: "r1" }, { nom: "2026-11-30 181500 - Mirar que falta", path: "r2" }, { nom: "2026-11-29 120000 - Qualitat real (aturat)", path: "r3" }, { nom: "2026-11-28 100000 - Baixar (error)", path: "r4" }],
     reports_zip: (ps) => ({ path: "C:\\Users\\jo\\Downloads\\Reports Musica 2026-12-12 1030.zip", n: ps.length }),
     cerca_reports: (t) => (t.toLowerCase().includes("tyets") ? ["r1"] : []),
+    families_generes: () => [["catala", "Català"], ["tech_house", "Tech House"], ["deep_house", "Deep House"], ["afro_house", "Afro House"], ["melodic", "Melodic / Progressive"], ["bass", "Bass / Garage / DnB"], ["trance", "Trance / Hard"], ["techno", "Techno"], ["edm", "EDM / Dance"], ["house", "House"], ["disco", "Disco / Funk / Soul"], ["reggaeton", "Reggaeton"], ["latin", "Llatí"], ["hiphop", "Hip hop / Rap"], ["rnb", "R&B"], ["afro", "Afrobeats / Dancehall"], ["chill", "Chill / Downtempo"], ["rock", "Rock / Indie"], ["pop", "Pop"], ["other", "Altres"]].map(([clau, nom]) => ({ clau, nom })),
+    desa_generes: (g) => g, descarta_classifica: () => 1,
     per_triar: () => PERTRIAR, descarta_opcions: () => 1,
     llegeix_report: () => "==========\nREPORT  -  Baixar  -  28/11/2026 18:30\n==========\n\nRESUM\n   Es buscaven ........... 7\n   Baixades i OK ......... 6",
     ignorades: () => [{ clau: "k", titol: "Kerala", artistes: ["Bonobo"], quan: "20/11/2026" }],

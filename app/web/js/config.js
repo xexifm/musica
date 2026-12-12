@@ -71,7 +71,13 @@ VISTES.config = async (anar) => {
           <li><div>Ves a <a href="#" data-url="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a> i entra amb el teu compte.</div></li>
           <li><div><b>Create app</b>. Nom: el que vulguis. Redirect URI: <span class="mono copia" data-copia="${h(S.ini.redirect)}">${h(S.ini.redirect)}</span>, <b>Add</b>. Marca <b>Web API</b> i desa.</div></li>
           <li><div>A <b>Settings</b> hi ha el Client ID; el secret, a <b>View client secret</b>. Enganxa'ls aquí i clica <b>Connectar</b>.</div></li>
-          <li><div>Spotify demana que el propietari de l'app tingui Premium, i les llistes que no són teves només es poden llegir per la pàgina pública (fins a 100 cançons).</div></li></ol></details>`))}
+          <li><div>Spotify demana que el propietari de l'app tingui Premium, i les llistes que no són teves només es poden llegir per la pàgina pública (fins a 100 cançons).</div></li></ol></details>`) +
+      grup(`Last.fm ${estat(!!(c.classificacio || {}).lastfm_key_posat, "posada", "opcional")}`,
+        fila("Clau de l'API", `Opcional. Per proposar el <b>gènere</b>: les etiquetes de Last.fm són les que encerten més amb la música de ball. ${(c.classificacio || {}).lastfm_key_posat ? "Desada i xifrada." : ""}`, `<input type="password" data-k="classificacio.lastfm_key" placeholder="${(c.classificacio || {}).lastfm_key_posat ? "••••••••" : "enganxa-la aquí"}">`) +
+        `<details class="desplegable cf-nota"><summary>Com aconseguir-la (gratis, 2 minuts)</summary><ol class="passos mt">
+          <li><div>Fes-te un compte a <a href="#" data-url="https://www.last.fm/join">last.fm</a> (si no en tens).</div></li>
+          <li><div>Ves a <a href="#" data-url="https://www.last.fm/api/account/create">last.fm/api/account/create</a>: posa-hi un nom qualsevol (p. ex. «Musica») i desa.</div></li>
+          <li><div>Copia l'<b>API key</b> i enganxa-la aquí. (El «shared secret» no cal.)</div></li></ol></details>`))}
 
     ${sec("baixades", "Baixades i qualitat", "Com es busquen les cançons i què es considera prou bo. Es comprova cada cançó en baixar-la.",
       grup("Qualitat mínima",

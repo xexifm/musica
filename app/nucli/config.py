@@ -128,7 +128,8 @@ def desxifra(valor):
         return ""
 
 
-SECRETS = (("soulseek", "contrasenya"), ("spotify", "client_secret"), ("spotify", "refresh_token"))
+SECRETS = (("soulseek", "contrasenya"), ("spotify", "client_secret"), ("spotify", "refresh_token"),
+           ("classificacio", "lastfm_key"))
 
 # ---------------------------------------------------------------------------
 #  Valors per defecte
@@ -231,6 +232,11 @@ DEFECTE = {
         "genere": "Automatic",    # etiqueta de genere (per a la llista intel.ligent del rekordbox)
         "subcarpeta": "Festa",    # dins de 2 Musica; a dins, una carpeta per festa (data)
         "reintents": 3,           # quants cops es torna a buscar una que no surt
+    },
+    "classificacio": {           # Genere i energia (classifica.py)
+        "generes": [],           # la teva llista: [{nom, families}]
+        "minim": 7.5,            # per sota d'aquesta puntuacio, la proposta surt desmarcada
+        "lastfm_key": "",        # opcional: les etiquetes de Last.fm son les millors per a DJ
     },
     "segon_pla": {
         "activa": True,          # tancar la finestra = continuar en segon pla (icona a la safata)

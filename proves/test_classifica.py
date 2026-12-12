@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+"""Genere i energia proposats: families, agrupar en 8-10, veins i aplicar."""
+import os
+import shutil
+import subprocess
+
+import pytest
+from mutagen.id3 import ID3, TALB, TCON
+
+from conftest import _ffmpeg
+from nucli import biblioteca, classifica, config, etiquetes
+from nucli.feines import Feina
+
+
+def test_families():
+    f = classifica.familia
+    assert f("Tech House") == "tech_house" and f("deep house") == "deep_house"
+    assert f("house") == "house" and f("melodic techno") == "melodic" and f("techno") == "techno"
+    assert f("latin trap") == "reggaeton" and f("trap") == "hiphop" and f("rap") == "hiphop"
+    assert f("rumba catalana") == "catala" and f("catalan pop") == "catala"
+    assert f("garage rock") == "rock" and f("uk garage") == "bass"
+    assert f("dance pop") == "pop" and f("dance") == "edm" and f("pop rock") == "rock"
+    assert f("seen live") is None and f("80s") is None and f("parapop") is None
+
+
+def test_agrupa_8_a_10_ben_repartits():
+    comptes = {"tech_house": 600, "deep_house": 150, "house": 300, "melodic": 120, "techno": 140,
+               "reggaeton": 480, "latin": 90, "pop": 400, "catala": 210, "disco": 160, "rock": 120,
+               "hiphop": 100, "rnb": 30, "afro": 25, "chill": 40, "trance": 10, "other": 8}
+    g = classifica.agrupa(comptes)
+    assert 8 <= len(g) <= 10, g
+    noms = [x["nom"] for x in g]
+    assert len(set(noms)) == len(noms)
+    tot = [k for x in g for k in x["families"]]
+    assert sorted(tot) == sorted(comptes)                   # cap familia es perd
+    assert min(x["pct"] for x in g) >= 2.5                  # cap de minuscul
+    assert "Tech House" in noms                             # la gran queda sola
+
+
+def _mp3(path, origen, art, tit, energia="", genere=""):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    shutil.copy(origen, path)
+    etiquetes.escriu_nova(path, art, tit, "2020", None)
+    t = ID3(path)
+    if energia:
+        t.add(TALB(encoding=3, text=energia))
+    if genere:
+        t.add(TCON(encoding=3, text=genere))
+    t.save(path)
+    return path
+
+
+@pytest.fixture(scope="module")
+def to_greu(tmp_path_factory):
+    p = str(tmp_path_factory.mktemp("so") / "greu.mp3")
+    subprocess.run([_ffmpeg(), "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=80:duration=8",
+                    "-af", "volume=0.05", "-ac", "2", "-codec:a", "libmp3lame", "-b:a", "320k", p], check=True)
+    return p
+
+
+def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
+    base = tmp_path / "BASE"
+    col, noves = base / "2 Música", base / "1 Noves"
+    for i in range(12):
+        _mp3(str(col / ("fort%d.mp3" % i)), mp3_bo, "Fisher", "Fort %d" % i, "+5", "House")
+        _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+1", "Català")
+    a = _mp3(str(noves / "a.mp3"), mp3_bo, "Fisher", "Nova", genere="Tech House")
+    b = _mp3(str(noves / "b.mp3"), to_greu, "Txarango", "Tranquil·la")
+    config.actualitza({"carpetes": {"base": str(base)}, "classificacio": {"generes": [
+        {"nom": "House", "families": ["house", "tech_house", "deep_house"]},
+        {"nom": "Català", "families": ["catala"]}]}})
+    tags = {"Fisher": {"tech house": 3, "house": 1}, "Txarango": {"catalan": 2, "reggae": 1}}
+    monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: tags.get(art, {}))
+    monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
+    monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
+    f = Feina("classifica", "prova")
+    r = classifica.proposa(f, ["noves"])
+    per = {os.path.basename(x["path"]): x for x in r["propostes"]}
+    assert r["apresos"] == {"energia": 24, "genere": 24}, "\n".join(f.log)
+    assert per["a.mp3"]["genere"]["proposat"] == "House" and per["a.mp3"]["energia"]["proposat"] == "+5"
+    assert per["b.mp3"]["genere"]["proposat"] == "Català" and per["b.mp3"]["energia"]["proposat"] == "+1"
+    assert per["a.mp3"]["energia"]["punts"] >= 9 and per["b.mp3"]["genere"]["punts"] >= 7.5
+    assert biblioteca.info(a).get("ft")                               # com sona, a la memoria
+    # aplicar nomes el marcat; el descartat no es torna a proposar
+    classifica.aplica(Feina("x", "prova"), [{"path": a, "genere": "House", "energia": "+5"}],
+                      [per["b.mp3"]["genere"]["descart"]])
+    assert str(ID3(a)["TCON"]) == "House" and str(ID3(a)["TALB"]) == "+5"
+    assert biblioteca.info(a).get("ft")                               # no es perd en reescriure
+    r2 = classifica.proposa(Feina("classifica", "prova"), ["noves"])
+    per2 = {os.path.basename(x["path"]): x for x in r2["propostes"]}
+    assert "a.mp3" not in per2 and "genere" not in per2["b.mp3"] and per2["b.mp3"]["energia"]["proposat"] == "+1"
+
+
+def test_proposa_generes(tmp_path, monkeypatch, mp3_bo):
+    base = tmp_path / "BASE"
+    arts = {"A%d" % i: {"tech house": 3} for i in range(5)}
+    arts.update({"B%d" % i: {"reggaeton": 2} for i in range(4)})
+    arts.update({"C%d" % i: {"catalan": 2, "pop": 1} for i in range(3)})
+    for art in arts:
+        _mp3(str(base / "2 Música" / (art + ".mp3")), mp3_bo, art, "X")
+    config.actualitza({"carpetes": {"base": str(base)}})
+    monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: arts.get(art, {}))
+    monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
+    r = classifica.proposa_generes(Feina("g", "prova"), ["coleccio"])
+    noms = [g["nom"] for g in r["grups"]]
+    assert noms[0] == "Tech House" and "Reggaeton" in noms and "Català" in noms
+    assert r["grups"][0]["exemples"][:1] == ["A0"]
+    desat = classifica.desa_generes([{"nom": "House", "families": ["tech_house"]}, {"nom": "house", "families": []},
+                                     {"nom": "Urbà", "families": ["reggaeton", "inventada"]}])
+    assert desat == [{"nom": "House", "families": ["tech_house"]}, {"nom": "Urbà", "families": ["reggaeton"]}]
+    assert config.carrega()["classificacio"]["generes"] == desat

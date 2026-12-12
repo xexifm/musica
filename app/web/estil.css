@@ -679,3 +679,24 @@ th.ordena.on { color: var(--cia); }
 .cf-node span { color: var(--apagat); font-size: 12.5px; }
 .cf-sec.ressalta .cf-sec-cap h2 { color: var(--lila); }
 @media (max-width: 1100px) { .cf-marc { grid-template-columns: 1fr; } .cf-menu { position: static; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
+
+/* ---- Gènere i energia (ronda 12) ---- */
+.g-opcions { flex-wrap: wrap; gap: 12px; }
+.ge-llista { display: flex; flex-direction: column; gap: 6px; }
+.ge-fila { display: grid; grid-template-columns: 190px 150px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.ge-fila .ge-ex { flex-basis: 100%; }
+.ge-nom { font-weight: 600; }
+.ge-barra { position: relative; height: 22px; border-radius: 6px; background: rgba(255, 255, 255, .05); overflow: hidden; }
+.ge-barra i { position: absolute; inset: 0 auto 0 0; background: var(--grad); opacity: .55; }
+.ge-barra span { position: relative; font-size: 12px; padding: 0 8px; line-height: 22px; }
+.ge-fam { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ge-fam .etiqueta { display: inline-flex; align-items: center; gap: 2px; }
+.ge-fam select, .ge-ajunta { font-size: 12px; padding: 3px 6px; }
+.ico.mini { width: 16px; height: 16px; padding: 0; }
+.ico.mini svg { width: 10px; height: 10px; }
+.g-cel { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.g-cel.off { opacity: .55; }
+.g-cel .vell { color: var(--apagat, #8a8399); text-decoration: line-through; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.g-cel select { padding: 3px 6px; font-size: 13px; max-width: 170px; }
+.g-taula td { vertical-align: middle; }
+@media (max-width: 1150px) { .ge-fila { grid-template-columns: 150px 110px 1fr auto auto; } }

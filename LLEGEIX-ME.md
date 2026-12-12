@@ -191,6 +191,16 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
+- **Gènere i energia**: primer et proposa **la teva llista de gèneres** (8 a 10,
+  ben repartits, a partir de les etiquetes d'estil que hi ha a internet dels teus
+  artistes); la reanomenes, ajuntes o treus i la deses. Després, per a cada
+  cançó, et proposa el **gènere** (d'aquesta llista) i l'**energia** (+1 a +5,
+  aprenent de les teves cançons que ja en tenen: com sonen). Cada proposta té una
+  **puntuació de 0 a 10** (com de segur n'està); per sota del mínim (7.5) surt
+  desmarcada. Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que
+  desmarques o descartes no te'l torna a proposar, i el que apliques li serveix
+  per encertar més la propera vegada. Opcional: una clau de Last.fm
+  (Configuració › Soulseek i Spotify) millora els gèneres.
 - **Dades d'Spotify** (abans *Etiquetes*): busca cada cançó a Spotify (o iTunes
   i MusicBrainz) i et proposa any, caràtula (les dues de costat), títol/artista i
   treure brossa; tu tries quins canvis s'apliquen. El que desmarques (o
