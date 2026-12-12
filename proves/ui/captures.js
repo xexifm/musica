@@ -94,13 +94,18 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => { posaCarpetes("bib", ["coleccio", "noves"]); mostra("moure"); });
   await espera(900);
   await pg.screenshot({ path: path.join(SORTIDA, "biblioteca-musica.png") });
-  // Qualitat: tornar-la a buscar (les alternatives al costat de la teva)
-  await pg.evaluate(() => { mostra("qualitat"); tornaABuscar(["C:\\Users\\jo\\Musica\\MUSICA\\Nada.mp3"]); });
+  // Qualitat: tornar a buscar les marcades (estandard: opcions per triar)
+  await pg.evaluate(() => mostra("qualitat"));
+  await espera(500);
+  await pg.click("#q-comprova");
   await espera(1500);
-  await pg.screenshot({ path: path.join(SORTIDA, "alternatives.png") });
-  await pg.evaluate(() => tancaModal());
-  await espera(300);
-  await pg.screenshot({ path: path.join(SORTIDA, "qualitat-alternatives.png") });
+  await pg.click("#q-marca-sosp");
+  await pg.evaluate(() => tornaABuscar([...S.qualTriades]));
+  await espera(1500);
+  await pg.screenshot({ path: path.join(SORTIDA, "qualitat-per-triar.png"), fullPage: true });
+  await pg.evaluate(() => mostra("activitat"));
+  await espera(900);
+  await pg.screenshot({ path: path.join(SORTIDA, "activitat-tornar-a-buscar.png"), fullPage: true });
   // Cerca: on es pot aconseguir
   await pg.evaluate(() => { mostra("cerca"); mostraBotigues(S.cerca[0].candidats[0]); });
   await espera(600);

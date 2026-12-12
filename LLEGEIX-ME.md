@@ -178,8 +178,11 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
 ### 2 · Comprovar
 - **Qualitat**: mesura fins on arriba el so de cada cançó i et marca les
   sospitoses (per sota de 19 kHz). Pots mirar-ne l'espectre, escoltar-les, i
-  **tornar-les a buscar** una a una o totes les marcades: les alternatives
-  surten allà mateix per comparar-les i triar.
+  **tornar-les a buscar** una a una o totes les marcades («Marca les de menys
+  de 19 kHz» les marca totes de cop; a Biblioteca també pots tornar a buscar
+  les marcades). Funciona com les baixades: cerques cada cop més simples i fins
+  a 3 versions, no pitjors que la teva, per triar. La que tries va al lloc de la
+  teva amb les teves etiquetes, i la teva va a la paperera de Windows.
 
 ### 3 · Ordenar
 - **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de

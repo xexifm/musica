@@ -168,7 +168,12 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    L'usuari en tria una (`tria`: al seu lloc amb les etiquetes; les altres
    s'esborren) o "Cap". S'aplica a: les que el sockseek no troba amb el nom exacte
    d'Spotify (`baixar.cerca_simple`, `baixar.tandes`; es pot treure amb
-   `fonts.cerca_simple`) i a REMIXOS (ja no es baixa el primer remix: 3 per triar).
+   `fonts.cerca_simple`), a REMIXOS (ja no es baixa el primer remix: 3 per triar)
+   i a TORNAR A BUSCAR (ronda 12, `qualitat.millors`: tipus "millor", grup
+   "m:<path>"; opcions no pitjors que la teva en kHz i sense remixos/directes;
+   `opcions._substitueix` la posa al lloc de la teva amb les teves etiquetes i la
+   teva va a la paperera). Es pot tornar a buscar diverses alhora: Qualitat
+   ("Marca les de menys de X kHz") i Biblioteca (les marcades).
    A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). El nom de cada fitxer baixat es lliga a la seva
    canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
 31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:

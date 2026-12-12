@@ -162,8 +162,10 @@ def tria(f, path):
     g = grups.get(path)
     if g is None:
         raise RuntimeError("Aquesta opcio ja no hi es (potser ja l'havies triada o descartada).")
-    b = Baixada(f, cfg)
     f.parcial = {"fets": []}
+    if g["tipus"] == "millor":
+        return _substitueix(f, g, path)
+    b = Baixada(f, cfg)
     if g["tipus"] == "remix":
         ra, rt = _tags_fitxer(path)
         if not rt:
@@ -191,3 +193,32 @@ def tria(f, path):
         fet.update({k: v for k, v in g["objectiu"].items() if k in ("title", "artists", "cover", "cover_petita", "clau", "dur", "id")})
     return {"fets": [fet], "descartades": len(altres)}
 
+
+def _substitueix(f, g, path):
+    """Tornar a buscar: l'opcio triada va al lloc de la teva (mateix nom i les teves
+       etiquetes); la teva, a la paperera de Windows; les altres opcions, fora."""
+    from . import etiquetes
+    from .baixar import mou_amb_paciencia
+    orig = g["objectiu"].get("path", "")
+    o = next((o for o in g["opcions"] if o["path"] == path), {})
+    if not os.path.isfile(orig):
+        raise RuntimeError("La teva canco ja no hi es (%s): potser l'has moguda." % os.path.basename(orig))
+    try:
+        etiquetes.copia_etiquetes(orig, path)
+    except Exception as e:
+        f.say("   (no he pogut copiar totes les etiquetes: %s)" % e)
+    desti = os.path.splitext(orig)[0] + os.path.splitext(path)[1].lower()
+    sistema.a_la_paperera(orig)
+    biblioteca.oblida(orig)
+    mou_amb_paciencia(path, desti)
+    biblioteca.oblida(desti)
+    if o.get("khz") is not None:
+        biblioteca.desa_khz(desti, o["khz"])
+    altres = [x["path"] for x in g["opcions"] if x["path"] != path]
+    descarta(altres)
+    _treu([path])
+    biblioteca.desa_cau()
+    f.say("   %s  (la vella, a la paperera)" % os.path.basename(desti))
+    fet = {"path": desti, "nom": os.path.basename(desti), "khz": o.get("khz"), "grup": g["grup"],
+           "de": orig, "substituida": True}
+    return {"fets": [fet], "descartades": len(altres)}

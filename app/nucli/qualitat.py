@@ -9,7 +9,7 @@ import shutil
 from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .soulseek import Sockseek
-from .text import titol_net, unic
+from .text import art_tit_de_nom, titol_net, unic
 from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de
 
 
@@ -87,80 +87,101 @@ def qualitat_fitxers(f, paths):
     return {"arrel": "", "minim": minim, "cancons": out, "mirades": len(out)}
 
 
+_ALTRA_VERSIO = re.compile(r'\b(remix|rmx|bootleg|acapella|a capella|instrumental|live|en directe|karaoke|cover)\b', re.I)
+
+
 def millors(f, paths, opcions=None):
-    """'Tornar-la a buscar': baixa versions alternatives de cada canco (de fonts diferents)
-       a la carpeta amagada d'alternatives, amb les mateixes etiquetes, perque les
-       compares a Qualitat i triis si substitueixes la teva."""
-    opcions = opcions or {}
+    """'Tornar-la a buscar' (ronda 12: l'estandard d'OPCIONS PER TRIAR, com les baixades).
+       Per a cada canco: cerques de mes concreta a mes simple (baixar.tandes), fins a
+       3 fitxers diferents que siguin la mateixa canco i no pitjors que la teva (kHz),
+       baixats a la carpeta amagada d'opcions. Es desen a per_triar.json (tipus
+       'millor'): en tries una i va al lloc de la teva amb les teves etiquetes."""
+    import types
+    from . import opcions as op
+    from .baixar import _semblanca, tandes, titol_simple
+    from .comu import _durada
+    from .text import atoks, keys_from, sa
     cfg = config.carrega()
-    k = _carpetes(cfg)
     esp = _espectre()
     if esp is None:
         raise RuntimeError("Cal ffmpeg i numpy per comparar la qualitat.")
-    if not k["alternatives"]:
+    if not op.dir_opcions(cfg):
         raise RuntimeError("Encara no has triat la carpeta de la teva musica (Configuracio > Carpetes).")
     marge = float(cfg["qualitat"]["khz_marge_millora"])
-    intents = int(cfg["qualitat"]["reintents_maxims"]) + 1
-    alt_dir = k["alternatives"]
-    os.makedirs(alt_dir, exist_ok=True)
-    sistema.amaga(alt_dir)
-    tmp = os.path.join(alt_dir, "_tmp")
-    os.makedirs(tmp, exist_ok=True)
-    alternatives, mirades, sense = [], [], []
-    f.parcial = {"alternatives": alternatives, "mirades": mirades, "sense": sense}
-    try:
-        with Sockseek(f, cfg) as ss:
-            f.say("== Buscant alternatives de %d cancons ==" % len(paths))
-            f.say("   Baixo versions de fonts diferents perque les escoltis i triis. La teva no es toca.")
-            for i, p in enumerate(paths, 1):
-                f.comprova()
-                if not os.path.isfile(p):
-                    continue
-                t_vell = biblioteca.khz_de(p)
-                if t_vell is None:
-                    t_vell = esp.talla_khz(p) or 0
-                    biblioteca.desa_khz(p, t_vell)
-                art, tit = biblioteca.art_tit(p)
-                f.progres(i - 1, len(paths), "%s - %s" % (art, tit))
-                f.say("   [%d/%d] %.1f kHz  %s - %s" % (i, len(paths), t_vell, art, tit))
-                query = "%s %s" % (re.split(r'[,&]', art)[0].strip(), titol_net(tit))
-                objectiu = t_vell + marge
-                trobades = [0]
+    min_khz = float(cfg["qualitat"]["khz_minim"])
+    per_triar, mirades, sense = [], [], []
+    f.parcial = {"per_triar": per_triar, "mirades": mirades, "sense": sense}
+    with Sockseek(f, cfg) as ss:
+        f.say("== Tornant a buscar %d cancons ==" % len(paths))
+        f.say("   Cerques de mes concreta a mes simple; fins a %d opcions per triar. La teva no es toca." % op.N)
+        for i, p in enumerate(paths, 1):
+            f.comprova()
+            if not os.path.isfile(p):
+                continue
+            t_vell = biblioteca.khz_de(p)
+            if t_vell is None:
+                t_vell = esp.talla_khz(p) or 0
+                biblioteca.desa_khz(p, t_vell)
+            art, tit = biblioteca.art_tit(p)
+            if not tit:
+                art, tit = art_tit_de_nom(p)
+            nom = os.path.splitext(os.path.basename(p))[0]
+            f.progres(i - 1, len(paths), "%s - %s" % (art, tit))
+            f.say("   [%d/%d] %.1f kHz  %s - %s" % (i, len(paths), t_vell, art, tit))
+            t = {"artists": [a.strip() for a in re.split(r'[,&]', art or "") if a.strip()] or [art or ""],
+                 "title": tit or nom, "dur": _durada(p)}
+            claus = keys_from(t["title"]) | {sa(titol_simple(t["title"]))}
+            versio_meva = bool(_ALTRA_VERSIO.search(t["title"]))
+            p_norm = os.path.normcase(os.path.abspath(p))
 
-                def nova(fitxer, usuari, p=p, t_vell=t_vell, objectiu=objectiu):
-                    t_nou = esp.talla_khz(fitxer)
-                    trobades[0] += 1
-                    stem = os.path.splitext(os.path.basename(p))[0]
-                    desti = unic(os.path.join(alt_dir, "%s (alternativa %d).mp3" % (stem, trobades[0])))
-                    shutil.move(fitxer, desti)
-                    try:
-                        etiquetes.copia_etiquetes(p, desti)
-                    except Exception as e:
-                        f.say("        (no he pogut copiar totes les etiquetes: %s)" % e)
-                    biblioteca.desa_khz(desti, t_nou)
-                    br = _bitrate(desti)
-                    millor = t_nou is not None and t_nou >= objectiu
-                    f.say("        %s %.1f kHz  %d kbps  de %s" % ("++" if millor else "  ", t_nou or 0, br, usuari or "?"))
-                    alternatives.append({"de": p, "path": desti, "khz": t_nou, "br": br, "usuari": usuari,
-                                         "millor": millor, "mb": round(os.path.getsize(desti) / 1048576, 1)})
-                    return desti
-
-                trobats = ss.baixa_alternatives(
-                    query, tmp, intents,
-                    en_trobada=nova, es_bona=lambda d, objectiu=objectiu: (biblioteca.khz_de(d) or 0) >= objectiu)
-                mirades.append(p)
-                if not trobats:
-                    sense.append({"path": p, "nom": os.path.basename(p), "motiu": "no surt a Soulseek ara mateix"})
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    bones = [a for a in alternatives if a["millor"]]
-    escriu_report(f, "Tornar a buscar", [("Cancons", len(paths)), ("Alternatives baixades", len(alternatives)),
-                                         ("Millors que la teva", len(bones))],
-                  [("ALTERNATIVES  (Qualitat > escolta-les i tria si substitueixes)", "",
-                    ["   %s\n        %.1f kHz  %d kbps  %s" % (os.path.basename(a["de"]), a["khz"] or 0, a["br"],
-                                                           "MILLOR" if a["millor"] else "") for a in alternatives]),
-                   ("SENSE ALTERNATIVA", "", ["   %s" % x["nom"] for x in sense])])
-    return {"alternatives": alternatives, "mirades": mirades, "sense": sense}
+            def sembla(r, t=t, claus=claus, versio_meva=versio_meva):
+                n = os.path.splitext(r.get("nom") or "")[0]
+                if not (claus & (keys_from(n) | {sa(titol_simple(n))}) or sa(titol_simple(t["title"])) in sa(n)):
+                    return False
+                if not versio_meva and _ALTRA_VERSIO.search(n):      # un remix o un directe no la substitueix
+                    return False
+                dur, dt = r.get("durada") or 0, t.get("dur") or 0
+                if dur and dt and abs(dur - dt) > 45:
+                    return False
+                if atoks(" ".join(t["artists"])) & atoks(r.get("fitxer") or r.get("nom") or ""):
+                    return True
+                return bool(dur and dt and abs(dur - dt) <= 3)
+            # el control de la baixada, pero no pitjor que la teva
+            b = types.SimpleNamespace(cfg=cfg, esp=esp, min_br=int(cfg["qualitat"]["kbps_minim"]),
+                                      min_khz=max(min_khz, t_vell))
+            trobades = op.busca(f, ss, tandes(t), b, filtre=sembla)
+            mirades.append(p)
+            if not trobades:
+                sense.append({"path": p, "nom": os.path.basename(p),
+                              "motiu": "cap de millor ara mateix" if t_vell >= min_khz else "no surt a Soulseek ara mateix"})
+                f.say("        cap opcio")
+                continue
+            for o in trobades:
+                o["semblanca"] = _semblanca(o["path"], t)
+                o["millor"] = (o.get("khz") or 0) >= t_vell + marge
+                o["mb"] = round(os.path.getsize(o["path"]) / 1048576, 1)
+            ordre = {"alta": 0, "mitjana": 1, "baixa": 2}
+            trobades.sort(key=lambda o: (ordre.get(o["semblanca"], 3), -(o.get("khz") or 0)))
+            objectiu = {"path": p, "nom": nom, "artista": art, "titol": tit, "khz": t_vell,
+                        "dur": t["dur"], "br": _bitrate(p)}
+            g = {"grup": "m:" + p_norm, "tipus": "millor", "objectiu": objectiu, "opcions": trobades}
+            op.registra(g["grup"], "millor", objectiu, trobades)
+            per_triar.append(g)
+            for o in trobades:
+                f.say("        %s %.1f kHz  %s kbps  %s" % ("++" if o["millor"] else "  ", o.get("khz") or 0,
+                                                       o.get("br") or "?", o["nom_original"]))
+    f.progres(len(paths), len(paths), "")
+    n_op = sum(len(g["opcions"]) for g in per_triar)
+    escriu_report(f, "Tornar a buscar", [("Cancons", len(paths)), ("Amb opcions", len(per_triar)),
+                                         ("Opcions baixades", n_op), ("Sense", len(sense))],
+                  [("PER TRIAR  (Activitat o Inici > Per triar: escolta-les i tria)", "",
+                    ["   %s\n%s" % (os.path.basename(g["objectiu"]["path"]), "\n".join(
+                        "        %.1f kHz  %s kbps  %s%s" % (o.get("khz") or 0, o.get("br") or "?", o["nom_original"],
+                                                         "  MILLOR" if o["millor"] else "") for o in g["opcions"]))
+                     for g in per_triar]),
+                   ("SENSE OPCIONS", "Prova-ho mes tard: al vespre i el cap de setmana hi ha mes gent connectada.",
+                    ["   %s  (%s)" % (x["nom"], x["motiu"]) for x in sense])])
+    return {"per_triar": per_triar, "mirades": mirades, "sense": sense}
 
 
 def substitueix(f, parelles):

@@ -19,7 +19,7 @@ const S = {
   comparacio: null, mostraIgnorades: false, mostraTens: false, triades: new Set(),
   cerca: null, cercaTriades: {}, soulseek: null, etiquetarCom: null,
   remix: null, remixTriades: new Set(), remixFiltre: { text: "", genere: "", energia: "", amaga: true },
-  qualitat: null, qualTriades: new Set(), alts: null,
+  qualitat: null, qualTriades: new Set(),
   etiq: null, etiqDec: {}, etiqFets: new Set(), dup: null, dupDec: {},
   moure: null, moureEdits: {}, moureTriades: new Set(), moureFiltre: "totes", moureText: "", moureMax: 300,
   tauler: null, sonant: null,
@@ -547,85 +547,25 @@ async function sonaSencera() {
   else toast("No he pogut fer-la sonar: " + h(m), "err");
 }
 
-/* ------------------------------------------------------------------ tornar-la a buscar (alternatives)
-   Baixa versions de fonts diferents (a una carpeta amagada, amb les mateixes etiquetes)
-   i les ensenya al costat de la teva: les escoltes, en mires l'espectre i tries. */
+/* ------------------------------------------------------------------ tornar-la a buscar
+   Ronda 12: l'estandard d'OPCIONS PER TRIAR (com les baixades). Cerques de mes concreta
+   a mes simple i fins a 3 versions no pitjors que la teva; en tries una a "Per triar"
+   (Activitat, Inici o Qualitat) i va al lloc de la teva amb les teves etiquetes. */
 async function tornaABuscar(paths) {
-  paths = paths.filter(Boolean);
+  paths = [...new Set(paths.filter(Boolean))];
   if (!paths.length) return toast("Marca alguna cançó.", "avis");
-  const A = (S.alts = S.alts || { cancons: [], alternatives: [], mirades: [], sense: [], fetes: [] });
-  paths.forEach((p) => { if (!A.cancons.includes(p)) A.cancons.push(p); A.mirades = A.mirades.filter((x) => x !== p); });
-  A.enMarxa = true;
-  obreAlternatives();
-  const vistes = { alternatives: A.alternatives.length, mirades: A.mirades.length, sense: A.sense.length };
-  const base = { ...vistes };
-  const posa = (r) => {
-    for (const k of ["alternatives", "mirades", "sense"]) {
-      const nous = (r[k] || []).slice(vistes[k] - base[k]);
-      A[k].push(...nous); vistes[k] += nous.length;
-    }
-    repintaAlternatives();
-  };
-  const e = await feina("millors", { paths, opcions: {}, _titol: paths.length === 1 ? "Tornant-la a buscar" : `Tornant a buscar ${paths.length} cançons` }, { enParcial: posa });
-  if (e && e.resultat) posa(e.resultat);
-  if (e) paths.forEach((p) => { if (!A.mirades.includes(p)) A.mirades.push(p); });
-  A.enMarxa = false;
-  repintaAlternatives();
-  if (teResultat(e)) {
-    const n = A.alternatives.filter((x) => paths.includes(x.de)).length;
-    if ($("#modal").hidden) toast(`${n} alternatives per comparar. <small>Clica per veure-les</small>`, n ? "ok" : "avis", obreAlternatives);
-  }
-}
-function obreAlternatives() {
-  modal(`<div class="fila mb"><h2 style="margin:0">Tornar-la a buscar</h2><span class="espai"></span><button class="ico" onclick="tancaModal()">${ico("x")}</button></div><div id="alt-cos"></div>`, { ample: true, classe: "alternatives" });
-  repintaAlternatives();
-}
-function repintaAlternatives() {
-  if ($("#q-alts-caixa")) $("#q-alts-caixa").hidden = !(S.alts && S.alts.cancons.length);
-  $$("#alt-cos, #q-alts, #a-alts").forEach((c) => { c.innerHTML = htmlAlternatives(); lligaAlternatives(c); });
-}
-function htmlAlternatives() {
-  const A = S.alts;
-  if (!A || !A.cancons.length) return "";
-  const minim = S.ini.config.qualitat.khz_minim;
-  const nom = (p) => p.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
-  const grups = A.cancons.map((p) => {
-    const fet = A.fetes.find((x) => x.path === p);
-    const alts = A.alternatives.filter((x) => x.de === p);
-    const buscant = A.enMarxa && !A.mirades.includes(p);
-    return `<div class="alt-grup"><div class="fila alt-cap"><div class="alt-nom"><b>${h(nom(p))}</b><div class="suau petit">la teva${fet ? " · <span style='color:var(--ok)'>substituïda</span>" : ""}</div></div>
-        <span class="espai"></span>${fet ? khzBarra(fet.khz, minim) : ""}<span class="acc">${fet ? botonsFitxer(fet.nou, { rebusca: false }) : botonsFitxer(p, { rebusca: false })}</span></div>
-      ${fet ? "" : alts.map((x) => `<div class="fila alt-fila ${x.millor ? "millor" : ""}"><span class="alt-etiq">${x.millor ? `<span class="etiqueta ok">millor</span>` : `<span class="etiqueta">alternativa</span>`}</span>
-          ${khzBarra(x.khz, minim)}<span class="num apagat petit">${x.br} kbps · ${x.mb} MB${x.usuari ? " · " + h(x.usuari) : ""}</span><span class="espai"></span>
-          <span class="acc">${botonsFitxer(x.path, { spotify: false, rebusca: false, mp3tag: false, carpeta: false })}<button class="ico" title="Descartar-la" data-alt-treu='${q(x.path)}'>${ico("x")}</button></span>
-          <button class="btn ${x.millor ? "prim" : ""} petit" data-alt-subst='${q(x.path)}'>Substituir la meva</button></div>`).join("")}
-      ${!fet && buscant ? `<div class="fila alt-fila suau petit"><div class="vinil petit gira"><span></span></div>Buscant a Soulseek (de fonts diferents)...</div>` : ""}
-      ${!fet && !buscant && !alts.length ? `<div class="alt-fila suau petit">No n'he trobat cap altra ara mateix. Prova-ho més tard (al vespre hi ha més gent connectada).</div>` : ""}</div>`;
-  }).join("");
-  return `<p class="suau petit">Escolta-les i mira'n l'espectre. «Substituir la meva» la posa al lloc de la teva amb el mateix nom i etiquetes, i la teva va a la paperera de Windows.</p>${grups}`;
-}
-function lligaAlternatives(arrel) {
-  $$("[data-alt-treu]", arrel).forEach((b) => (b.onclick = async () => {
-    const p = JSON.parse(b.dataset.altTreu);
-    await api().descarta_alternatives([p]);
-    S.alts.alternatives = S.alts.alternatives.filter((x) => x.path !== p);
-    repintaAlternatives();
-  }));
-  $$("[data-alt-subst]", arrel).forEach((b) => (b.onclick = async () => {
-    const x = S.alts.alternatives.find((y) => y.path === JSON.parse(b.dataset.altSubst));
-    if (!x) return;
-    if (S.sonant === x.path || S.sonant === x.de) $("#rp-tanca").click();
-    const altres = S.alts.alternatives.filter((y) => y.de === x.de && y.path !== x.path).map((y) => y.path);
-    const e = await feina("substitueix", { parelles: [{ path: x.de, nou: x.path, altres }], _titol: "Substituint" });
-    if (!teResultat(e) || !e.resultat.fetes.length) return;
-    const fet = e.resultat.fetes[0];
-    S.alts.fetes.push(fet);
-    S.alts.alternatives = S.alts.alternatives.filter((y) => y.de !== x.de);
-    if (S.qualitat) S.qualitat.cancons = S.qualitat.cancons.map((c) => (c.path === x.de ? { ...c, path: fet.nou, khz: fet.khz, dubtosa: fet.khz != null && fet.khz < S.ini.config.qualitat.khz_minim } : c));
-    toast("Substituïda. La teva és a la paperera de Windows.", "ok");
-    repintaAlternatives();
-    if (S.vista === "qualitat" && S.qualitat) pintaQualitat();
-  }));
+  let vistes = 0;
+  const e = await feina("millors", { paths, opcions: {}, _titol: paths.length === 1 ? "Tornant-la a buscar" : `Tornant a buscar ${paths.length} cançons` }, {
+    enParcial: (acum) => {
+      const n = (acum.per_triar || []).length;
+      if (n !== vistes) { vistes = n; if (S.vista === "qualitat") pintaTriarQualitat(); }
+    },
+  });
+  if (!teResultat(e)) return;
+  if (S.vista === "qualitat") pintaTriarQualitat();
+  const n = (e.resultat.per_triar || []).length;
+  toast(n ? `${n === 1 ? "1 cançó" : `${n} cançons`} amb opcions per triar. <small>Clica per veure-les</small>` : "No n'he trobat cap de millor ara mateix. Prova-ho al vespre: hi ha més gent connectada.",
+    n ? "ok" : "avis", n ? obrePerTriar : null);
 }
 
 /* ------------------------------------------------------------------ navegacio */

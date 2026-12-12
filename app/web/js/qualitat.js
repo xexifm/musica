@@ -8,9 +8,9 @@ VISTES.qualitat = () => {
     <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("qualitat", ["coleccio"])}
       <label class="fila petit suau"><input type="checkbox" id="q-totes">Ensenya-les totes (no només les sospitoses)</label>
       <button class="btn prim" id="q-comprova">${ico("qualitat")}Comprovar</button></div>
-    <div id="q-alts-caixa" ${S.alts && S.alts.cancons.length ? "" : "hidden"} class="targeta mb"><div class="fila"><h2 style="margin:0">Alternatives per triar</h2><span class="espai"></span><button class="btn" onclick="obreAlternatives()">Veure-les en gran</button></div><div id="q-alts"></div></div>
+    <div id="q-tg" class="targeta mb" hidden></div>
     <div id="q-res"></div>`;
-  repintaAlternatives();
+  pintaTriarQualitat();
   lligaTriaCarpetes("qualitat");
   $("#q-comprova").onclick = async () => {
     const c = carpetesTriades("qualitat");
@@ -42,10 +42,10 @@ function capQualitat() {
 const llegendaQualitat = (minim) => `<div class="llegenda"><span><i style="background:var(--ok)"></i>bona (≥ ${minim} kHz)</span><span><i style="background:var(--err)"></i>sospitosa: talla abans</span><span><i style="background:linear-gradient(90deg,#fb7185,#fbbf24,#4ade80)"></i>la barra: fins on arriba el so</span></div>`;
 function pintaQualitat() {
   const qq = S.qualitat;
-  const caixa = $("#q-alts-caixa"); if (caixa) caixa.hidden = !(S.alts && S.alts.cancons.length);
   const vis = qq.cancons.slice(0, 800);
   $("#q-res").innerHTML = `
-    <div class="fila mb"><div class="fila" id="q-cap">${capQualitat()}</div><span class="espai"></span>${botonsMarca("qual")}</div>
+    <div class="fila mb"><div class="fila" id="q-cap">${capQualitat()}</div><span class="espai"></span>
+      <button class="btn fantasma" id="q-marca-sosp" title="Marca totes les que no arriben al mínim de la configuració">${ico("check")}Marca les de menys de ${qq.minim} kHz</button>${botonsMarca("qual")}</div>
     <div class="targeta"><div class="mb">${llegendaQualitat(qq.minim)}</div><table class="taula"><thead><tr><th></th><th>Cançó</th><th class="num">kbps</th><th>Fins on arriba el so (kHz)</th><th></th></tr></thead><tbody>
     ${vis.map((x) => `<tr><td style="width:34px"><input type="checkbox" data-p="${h(x.path)}" ${S.qualTriades.has(x.path) ? "checked" : ""}></td>
       <td><div class="canco"><div class="txt"><div class="t">${h(x.titol || x.nom)}</div><div class="a">${h(x.artista)}</div></div></div></td><td class="num">${x.br || ""}</td><td>${khzBarra(x.khz, qq.minim)}</td>
@@ -56,4 +56,14 @@ function pintaQualitat() {
   lligaMarca("qual", () => vis.map((x) => x.path), S.qualTriades, pintaQualitat);
   $$("input[data-p]", $("#q-res")).forEach((x) => (x.onchange = () => { x.checked ? S.qualTriades.add(x.dataset.p) : S.qualTriades.delete(x.dataset.p); $("#q-n").textContent = S.qualTriades.size; }));
   $("#q-millors").onclick = () => tornaABuscar([...S.qualTriades]);
+  $("#q-marca-sosp").onclick = () => { qq.cancons.filter((x) => x.khz != null && x.khz < qq.minim).forEach((x) => S.qualTriades.add(x.path)); pintaQualitat(); };
+}
+/* Les de "tornar a buscar" que esperen que en triis una (les mateixes que surten a Activitat i a Inici). */
+async function pintaTriarQualitat() {
+  const c = $("#q-tg");
+  if (!c) return;
+  const G = ((await api().per_triar()) || []).filter((g) => g.tipus === "millor");
+  if (!$("#q-tg")) return;
+  c.hidden = !G.filter((g) => !S.tgFets.has(g.grup)).length;
+  if (!c.hidden) pintaPerTriar(c, G, { enTriar: () => { pintaTriarQualitat(); if (S.qualitat) pintaQualitat(); } });
 }

@@ -239,7 +239,19 @@ function pintaResultat(e) {
       S.etiquetarCom = t; S.soulseekQ = `${(t.artists[0] || "").split(/[,&]/)[0].trim()} ${t.title.replace(/[\(\[].*$/, "").trim()}`; S.soulseek = null;
       mostra("cerca");
     }));
-  } else if (e.tipus === "millors") { d.innerHTML = `<div class="targeta"><h2>Alternatives</h2><div id="a-alts"></div></div>`; repintaAlternatives(); }
+  } else if (e.tipus === "millors") {
+    const G = (r.per_triar || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
+    const fetes = (r.per_triar || []).map((g) => S.tgTriades.get(g.grup)).filter(Boolean);
+    const sense = r.sense || [];
+    d.innerHTML =
+      (fetes.length ? seccio("substituides", "Substituïdes", fetes.length, `<table class="taula"><tbody>${fetes.map((x) => `<tr><td>${h(x.nom)} <span class="etiqueta ok">triada</span></td><td>${khzBarra(x.khz, minim, x.path)}</td><td class="acc">${botonsFitxer(x.path)}</td></tr>`).join("")}</tbody></table>
+        <p class="apagat petit">La que tenies és a la paperera de Windows.</p>`) : "") +
+      seccio("pertriar", "Per triar", G.length, G.length ? `<div id="a-tg"></div>` : `<p class="suau">${e.estat === "corrent" ? "Encara busco..." : "No en queda cap per triar."}</p>`, { gira: e.estat === "corrent" }) +
+      seccio("sense", "Sense opcions", sense.length, sense.length ? `<table class="taula"><tbody>${sense.map((x) => `<tr><td>${h(x.nom)}</td><td class="suau petit">${h(x.motiu)}</td><td class="acc">${botonsFitxer(x.path, { rebusca: false })}</td></tr>`).join("")}</tbody></table>
+        <p class="apagat petit">Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">De totes n'he trobat alguna.</p>`, { plegada: true });
+    lligaSeccions(d);
+    if ($("#a-tg", d)) pintaPerTriar($("#a-tg", d), r.per_triar, { senseCap: true, enTriar: () => pintaResultat(e) });
+  }
   else if (e.tipus === "diagnostic") d.innerHTML = taulaDiagnostic(r);
   else if (e.tipus === "duplicats_aplica") d.innerHTML = `<div class="targeta"><h2>${r.moguts} còpies a la paperera de Windows</h2><p class="suau">Si en vols recuperar alguna, és a la paperera.</p></div>`;
   else if (e.tipus === "moure") d.innerHTML = `<div class="targeta"><h2>${r.moguts} cançons a la col·lecció</h2>${r.rekordbox ? `<p class="suau">rekordbox.xml actualitzat: <span class="mono">${h(r.rekordbox)}</span></p>` : ""}</div>`;
@@ -263,22 +275,28 @@ function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
     <p class="suau petit">De cadascuna t'he baixat fins a ${G[0].opcions.length > 1 ? "3" : "unes quantes"} opcions diferents. Escolta-les (també a Spotify) i tria la bona: aquella va al seu lloc i les altres s'esborren.</p>
     ${G.map((g, gi) => {
       const o = g.objectiu || {};
+      const millor = g.tipus === "millor";
       const cap = g.tipus === "remix"
         ? `<div class="tg-que"><span class="etiqueta lila">remix de</span> <b>${h(o.titol)}</b> <span class="suau">· ${h(o.artista)}</span></div>`
+        : millor ? `<div class="tg-que"><span class="etiqueta">la teva</span> <b>${h(o.titol || o.nom)}</b> <span class="suau">· ${h(o.artista)}${o.br ? ` · ${o.br} kbps` : ""}</span></div>${khzBarra(o.khz, minim, o.path)}`
         : `<div class="tg-que">${canco(o)}</div>`;
-      return `<div class="tg-grup"><div class="fila tg-cap">${cap}<span class="espai"></span>${g.tipus === "remix" && o.path ? botonsFitxer(o.path, { rebusca: false, mp3tag: false, carpeta: false, espectre: false }) : ""}
-          <button class="btn petit" data-tg-cap="${gi}" title="Cap d'aquestes: s'esborren totes">${ico("x")}Cap</button></div>
+      return `<div class="tg-grup"><div class="fila tg-cap">${cap}<span class="espai"></span>${(g.tipus === "remix" || millor) && o.path ? botonsFitxer(o.path, { rebusca: false, mp3tag: false, carpeta: false, espectre: millor, track: millor ? { artista: o.artista, titol: o.titol } : null, spotify: millor }) : ""}
+          <button class="btn petit" data-tg-cap="${gi}" title="${millor ? "Cap d'aquestes: em quedo la meva (les opcions s'esborren)" : "Cap d'aquestes: s'esborren totes"}">${ico("x")}${millor ? "Em quedo la meva" : "Cap"}</button></div>
         ${g.opcions.map((x, oi) => `<div class="fila tg-op"><span class="tg-lletra">${"ABC"[oi] || oi + 1}</span>
-          <div class="tg-nom"><b>${h(x.nom_original)}</b><small>cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${g.tipus !== "remix" && o.dur ? ` (Spotify ${mmss(o.dur)})` : ""}${x.usuari ? " · " + h(x.usuari) : ""}</small></div>
+          <div class="tg-nom"><b>${h(x.nom_original)}</b><small>cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${g.tipus !== "remix" && o.dur ? ` (${millor ? "la teva" : "Spotify"} ${mmss(o.dur)})` : ""}${x.br ? ` · ${x.br} kbps` : ""}${x.usuari ? " · " + h(x.usuari) : ""}</small></div>
+          ${millor ? `<span class="etiqueta ${x.millor ? "ok" : ""}">${x.millor ? "millor" : "semblant"}</span>` : ""}
           ${x.semblanca ? `<span class="etiqueta ${(SEMBLA[x.semblanca] || SEMBLA.baixa)[0]}">${(SEMBLA[x.semblanca] || SEMBLA.baixa)[1]}</span>` : ""}
           ${khzBarra(x.khz, minim, x.path)}
-          <span class="acc">${botonsFitxer(x.path, { track: g.tipus === "remix" ? null : o, spotify: g.tipus !== "remix", rebusca: false, mp3tag: false, carpeta: false })}</span>
-          <button class="btn prim petit" data-tg-si="${gi}:${oi}" title="Aquesta: ${g.tipus === "remix" ? "a Remixos amb el prefix" : "etiquetar-la i a 1 Noves"}; les altres s'esborren">${ico("check")}Aquesta</button></div>`).join("")}</div>`;
+          <span class="acc">${botonsFitxer(x.path, { track: g.tipus === "baixar" ? o : null, spotify: g.tipus === "baixar", rebusca: false, mp3tag: false, carpeta: false })}</span>
+          <button class="btn prim petit" data-tg-si="${gi}:${oi}" title="Aquesta: ${g.tipus === "remix" ? "a Remixos amb el prefix" : millor ? "al lloc de la teva, amb les teves etiquetes (la teva a la paperera)" : "etiquetar-la i a 1 Noves"}; les altres s'esborren">${ico("check")}Aquesta</button></div>`).join("")}</div>`;
     }).join("")}`;
   $$("[data-tg-si]", c).forEach((b) => (b.onclick = async () => {
     const [gi, oi] = b.dataset.tgSi.split(":").map(Number);
     b.disabled = true;
-    if (await triaOpcio(G[gi], G[gi].opcions[oi])) { toast(G[gi].tipus === "remix" ? `A ${h(S.ini.noms.remixos)}. Les altres, esborrades.` : `A ${h(S.ini.noms.noves)}, etiquetada amb les dades d'Spotify.`, "ok"); S.tauler = null; despres(); }
+    if (await triaOpcio(G[gi], G[gi].opcions[oi])) {
+      toast(G[gi].tipus === "remix" ? `A ${h(S.ini.noms.remixos)}. Les altres, esborrades.` : G[gi].tipus === "millor" ? "Substituïda, amb les teves etiquetes. La teva és a la paperera de Windows." : `A ${h(S.ini.noms.noves)}, etiquetada amb les dades d'Spotify.`, "ok");
+      S.tauler = null; despres();
+    }
     else b.disabled = false;
   }));
   $$("[data-tg-cap]", c).forEach((b) => (b.onclick = async () => {
@@ -292,12 +310,16 @@ function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
 }
 // Aquesta es la bona: al seu lloc (si sona, primer es para: si no, Windows no la deixa moure)
 async function triaOpcio(g, x) {
-  deixaAnar(g.opcions.map((y) => y.path));
-  const e = await feina("tria_opcio", { path: x.path, _titol: "Posant al seu lloc l'opció triada" });
+  deixaAnar([...g.opcions.map((y) => y.path), ...(g.tipus === "millor" ? [g.objectiu.path] : [])]);
+  const e = await feina("tria_opcio", { path: x.path, _titol: g.tipus === "millor" ? "Substituint per l'opció triada" : "Posant al seu lloc l'opció triada" });
   if (!teResultat(e)) return false;
   S.tgFets.add(g.grup);
   const fet = (e.resultat.fets || [])[0];
   if (fet) S.tgTriades.set(g.grup, fet);
+  if (fet && fet.substituida && S.qualitat) {     // a Qualitat, la canco passa a tenir els kHz nous
+    S.qualitat.cancons = S.qualitat.cancons.map((c) => (c.path === fet.de ? { ...c, path: fet.path, khz: fet.khz, dubtosa: fet.khz != null && fet.khz < S.ini.config.qualitat.khz_minim } : c));
+    S.qualTriades.delete(fet.de);
+  }
   return true;
 }
 async function triaLesClares(grups, despres) {

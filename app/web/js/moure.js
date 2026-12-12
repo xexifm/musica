@@ -78,6 +78,7 @@ function pintaMoure() {
     </tbody></table>${files.length ? "" : `<p class="suau" style="padding:10px">Res per aquí.</p>`}
     ${totes.length > files.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(files.length)} de ${num(totes.length)}.</span><button class="btn petit" id="mv-mes">Mostra'n més</button><span class="apagat petit">o filtra per trobar-les.</span></div>` : ""}</div>
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="mv-n">${nMoure()}</b> llestes de ${h(S.ini.noms.noves)} marcades per moure</span><span class="espai"></span>
+      <button class="btn" id="mv-rebusca" title="Busca versions millors de les marcades i te'n dóna fins a 3 per triar">${ico("refresca")}Tornar a buscar les marcades</button>
       <button class="btn prim gran" id="mv-mou">${ico("moure")}Moure a ${h(S.ini.noms.coleccio)}</button></div>`;
   $$("[data-f]").forEach((b) => (b.onclick = () => { S.moureFiltre = b.dataset.f; pintaMoure(); }));
   $$("[data-ordre]").forEach((th) => (th.onclick = () => {
@@ -125,6 +126,7 @@ function pintaMoure() {
     toast("Posat. Recorda «Desar els canvis».");
   };
   $("#mv-desa").onclick = desaMoure;
+  $("#mv-rebusca").onclick = () => tornaABuscar([...S.moureTriades]);
   $("#mv-mou").onclick = async () => {
     if (Object.keys(E).length && !(await confirma("Hi ha canvis sense desar", "Els deso abans de moure?", "Desar i continuar"))) return;
     if (Object.keys(E).length) await desaMoure();

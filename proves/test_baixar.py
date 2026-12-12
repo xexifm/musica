@@ -200,10 +200,11 @@ def test_resultat_parcial_es_veu_a_trossos_i_es_conserva_en_aturar():
     assert os.path.isfile(f.report)
 
 
-def test_tornar_a_buscar_alternatives_i_substituir(entorn, mp3_tallat):
-    """Qualitat > tornar-la a buscar: les alternatives surten per comparar i se'n tria una."""
+def test_tornar_a_buscar_opcions_per_triar_i_substituir(entorn, mp3_tallat):
+    """Tornar-la a buscar = l'estandard: tandes de cerques i 3 opcions per triar.
+       La triada va al lloc de la teva amb les teves etiquetes; la teva, a la paperera."""
     import shutil
-    from nucli import biblioteca, etiquetes
+    from nucli import biblioteca, etiquetes, opcions
     k = config.carpetes()
     os.makedirs(k["coleccio"])
     meva = os.path.join(k["coleccio"], "Fisher - Losing It.mp3")
@@ -211,15 +212,22 @@ def test_tornar_a_buscar_alternatives_i_substituir(entorn, mp3_tallat):
     etiquetes.escriu_nova(meva, "Fisher", "Losing It", "2018", None)
     f = Feina("millors", "prova")
     r = accions.millors(f, [meva])
-    alts = r["alternatives"]
-    assert len(alts) == 2 and all(a["millor"] and a["de"] == meva for a in alts), "\n".join(f.log)
-    assert all(os.path.dirname(a["path"]) == k["alternatives"] for a in alts)
-    assert biblioteca.art_tit(alts[0]["path"]) == ("Fisher", "Losing It")      # mateixes etiquetes
     assert r["mirades"] == [meva] and os.path.isfile(meva)                     # la teva no es toca
-    s = accions.substitueix(Feina("s", "prova"), [{"path": meva, "nou": alts[0]["path"], "altres": [alts[1]["path"]]}])
-    assert s["substituides"] == 1 and os.path.isfile(meva)
+    assert len(r["per_triar"]) == 1, "\n".join(f.log)
+    g = r["per_triar"][0]
+    assert g["tipus"] == "millor" and g["objectiu"]["path"] == meva
+    noms = [o["nom_original"] for o in g["opcions"]]
+    assert noms and not any("Remix" in n for n in noms), noms                 # un remix no la substitueix
+    assert len({opcions.nom_net(n) for n in noms}) == len(noms)                 # totes diferents
+    assert all(o["millor"] for o in g["opcions"])
+    assert [x["grup"] for x in opcions.per_triar()] == [g["grup"]]
+    t = accions.tria_opcio(Feina("t", "prova"), g["opcions"][0]["path"])
+    fet = t["fets"][0]
+    assert fet["path"] == meva and fet["substituida"] and os.path.isfile(meva)
     assert biblioteca.khz_de(meva) >= 19
-    assert not os.listdir(k["alternatives"]) or os.listdir(k["alternatives"]) == ["_tmp"]
+    assert biblioteca.art_tit(meva) == ("Fisher", "Losing It")                 # les teves etiquetes
+    assert opcions.per_triar() == []
+    assert not [x for x in os.listdir(k["confirmar"]) if x.endswith(".mp3")]
     # la vella, a la paperera (fora de Windows: <dades>/paperera)
     assert os.path.isfile(os.path.join(config.carpeta_dades(), "paperera", "Fisher - Losing It.mp3"))
 
