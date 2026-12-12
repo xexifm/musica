@@ -152,7 +152,10 @@ NOMS_ANTICS = {
 }
 
 DEFECTE = {
-    "versio_config": 3,
+    "versio_config": 4,
+    # Ronda 12: l'energia passa de +0..+4 a +1..+5. True = cal passar les etiquetes
+    # (es fa sola en obrir: energia.migra_escala).
+    "energia_per_migrar": False,
     "carpetes": {
         # Nomes cal la BASE (la teva carpeta MUSICA). Les altres, buides, son:
         #   <base>\1 Noves                         <- el que es baixa (per revisar)
@@ -261,10 +264,14 @@ def _migra(cru):
     """Configuracio de la versio 1 (carpetes musica/nou) -> versio 2 (base...).
        Es mantenen les carpetes de sempre fins que facis la reorganitzacio."""
     k = cru.get("carpetes") or {}
-    if cru.get("versio_config", 1) >= 3:
+    if not cru:                              # instal.lacio nova: ja va amb l'escala +1..+5
+        return {"versio_config": DEFECTE["versio_config"]}, True
+    if cru.get("versio_config", 1) >= 4:
         return cru, False
+    if cru.get("versio_config", 1) >= 3:
+        return _migra_v4(cru), True
     if cru.get("versio_config", 1) >= 2 or "base" in k:
-        return _migra_v3(cru), True
+        return _migra_v4(_migra_v3(cru)), True
     musica = _expandeix(k.get("musica", ""))
     nou = _expandeix(k.get("nou", ""))
     nk = dict(DEFECTE["carpetes"])
@@ -280,7 +287,7 @@ def _migra(cru):
     cru["versio_config"] = 2
     for vell in ("nicotine",):
         cru.pop(vell, None)
-    return _migra_v3(cru), True
+    return _migra_v4(_migra_v3(cru)), True
 
 
 def _migra_v3(cru):
@@ -301,6 +308,14 @@ def _migra_v3(cru):
                     k[clau] = p
                     cru["estructura_antiga"] = True
     cru["versio_config"] = 3
+    return cru
+
+
+def _migra_v4(cru):
+    """Versio 3 -> 4: l'energia passa a +1..+5. Les etiquetes es passen en obrir
+       la finestra (feina 'migra_energia'), no aqui: pot trigar."""
+    cru["energia_per_migrar"] = True
+    cru["versio_config"] = 4
     return cru
 
 
@@ -516,6 +531,7 @@ def importa_sistema_antic(base):
         "millors": ruta(cfg.get("carpeta_millors"), os.path.join(base, "_MILLORS")),
     }
     c["estructura_antiga"] = True
+    c["energia_per_migrar"] = True          # el sistema antic feia servir +0..+4
     resum.append("carpetes (MUSICA, _NOU, _MILLORS)")
 
     if not llistes:

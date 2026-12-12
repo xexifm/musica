@@ -35,7 +35,7 @@ const mmss = (s) => (s && isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.flo
 const dorm = (ms) => new Promise((r) => setTimeout(r, ms));
 const vista = () => $("#vista");
 const q = (v) => h(JSON.stringify(v));
-const ENERGIES = ["+0", "+1", "+2", "+3", "+4"];
+const ENERGIES = ["+1", "+2", "+3", "+4", "+5"];
 
 /* ------------------------------------------------------------------ avisos */
 function toast(text, tipus = "", enClicar = null) {

@@ -52,7 +52,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 2. **Tot proces fill amb `sistema.popen/run`** (CREATE_NO_WINDOW): el programa
    corre amb pythonw i, si no, cada ffmpeg/git/sockseek obre una consola.
 3. **Els `.bat` en ASCII pur i CRLF** (`.gitattributes`). Amb accents es trenquen.
-4. **Album (energia +0..+4) i Genere no els omple mai el programa**; BPM i
+4. **Album (energia +1..+5) i Genere no els omple mai el programa sense que
+   l'usuari ho accepti** (des de la ronda 12 els pot PROPOSAR); BPM i
    tonalitat tampoc es toquen. Es la manera de treballar de l'usuari.
    UNICA excepcio (demanada per l'usuari): el mode festa posa el genere
    configurat ("Automatic") perque una llista intel.ligent del rekordbox les reculli.
@@ -219,6 +220,12 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    esperes de mes de `PAUSA_LLARGA` s) i el registre amb l'hora davant i ">>>"
    on hi ha hagut una espera llarga. Quan l'usuari enviï un report, mira-ho per
    trobar el que es lent.
+
+41. **Energia +1..+5** (ronda 12; abans +0..+4, com el sistema antic). Config v4:
+   qui ve d'abans (o importa el sistema antic) te `energia_per_migrar` i en obrir
+   la finestra corre una sola vegada la feina `migra_energia`
+   (`energia.migra_escala`: +0->+1 ... +4->+5, nomes "+N" o "N" sol; diari a
+   `energia_migrada.json` per no sumar dues vegades). Al rekordbox cal "Reload Tag".
 
 ## Coses externes que canvien
 

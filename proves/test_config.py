@@ -32,7 +32,7 @@ def test_migra_ronda_2_sense_moure_res(tmp_path):
     c = config.carrega()
     assert config.carpetes(c)["coleccio"] == str(base / "3 Col\u00b7lecci\u00f3")
     assert config.carpetes_antigues(c) == {"rebutjats": str(base / "2 Per revisar" / "Rebutjades")}
-    assert c["estructura_antiga"] is True and c["versio_config"] == 3
+    assert c["estructura_antiga"] is True and c["versio_config"] == 4
 
 
 def test_migra_config_versio_1(tmp_path):

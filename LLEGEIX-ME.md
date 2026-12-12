@@ -183,7 +183,7 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
 
 ### 3 · Ordenar
 - **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de
-  `2 Música`, en una taula on pots **editar** títol, artista, energia (+0 a +4,
+  `2 Música`, en una taula on pots **editar** títol, artista, energia (+1 a +5,
   camp Àlbum), gènere i any, una a una o a totes les marcades de cop, i buscar
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un

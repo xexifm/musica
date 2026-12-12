@@ -87,7 +87,7 @@ VISTES.config = async (anar) => {
 
     ${sec("biblioteca", "Biblioteca i etiquetes", "Quan una cançó és llesta per passar a la col·lecció, i com es proposen les dades d'Spotify.",
       grup(`Llesta per moure a ${h(n.coleccio)}`,
-        fila("Ha de tenir", "L'energia és el camp Àlbum (+0 a +4). La dècada surt de l'any.", `<div class="pastilles" id="mv-obl">${["titol", "artista", "energia", "genere", "any", "caratula"].map((x) => `<span class="pastilla ${mv.obligatoris.includes(x) ? "on" : ""}" data-v="${x}">${CAMP_NOM[x]}</span>`).join("")}</div>`) +
+        fila("Ha de tenir", "L'energia és el camp Àlbum (+1 a +5). La dècada surt de l'any.", `<div class="pastilles" id="mv-obl">${["titol", "artista", "energia", "genere", "any", "caratula"].map((x) => `<span class="pastilla ${mv.obligatoris.includes(x) ? "on" : ""}" data-v="${x}">${CAMP_NOM[x]}</span>`).join("")}</div>`) +
         fila("I bona qualitat", "No deixa moure les que tenen el so tallat per sota del mínim.", interr("moure.qualitat_ok", mv.qualitat_ok)) +
         fila("Incloure els remixos", `També es mouen les de ${h(n.remixos)}.`, interr("moure.inclou_remixos", mv.inclou_remixos))) +
       grup("Etiquetes",

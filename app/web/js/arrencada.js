@@ -43,7 +43,19 @@ async function arrenca() {
   if (S.ini.falta.includes("carpeta_musica") && !S.ini.importat) assistent();
   if (S.ini.feina && S.ini.feina.estat === "corrent") toast("Hi ha una feina en marxa: " + h(S.ini.feina.titol));
   bucleNovetats();
+  if (S.ini.config.energia_per_migrar) migraEnergia();
   if ((S.ini.config.actualitzacions || {}).en_obrir !== false) setTimeout(miraActualitzacions, 4000);
+}
+
+/* Ronda 12: l'energia passa de +0..+4 a +1..+5. Una sola vegada, en segon pla. */
+async function migraEnergia() {
+  toast("Passo l'energia de les teves cançons de +0..+4 a +1..+5 (una sola vegada). Ho pots seguir a Activitat.");
+  const e = await feina("migra_energia", { _titol: "Passant l'energia de +0..+4 a +1..+5" });
+  if (teResultat(e)) {
+    S.ini.config.energia_per_migrar = false;
+    const r = e.resultat || {};
+    if (r.canviades) toast(`Energia passada a +1..+5 a ${num(r.canviades)} cançons. Al rekordbox: selecciona-les i fes «Reload Tag».`, "ok");
+  }
 }
 
 /* En obrir: si hi ha una versio nova a GitHub, pregunta si s'instal.la (es tria a Configuracio > Programa). */

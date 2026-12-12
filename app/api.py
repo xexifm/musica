@@ -10,7 +10,7 @@ preguntant l'estat.
 import os
 import threading
 
-from nucli import accions, biblioteca, config, espectre, etiquetes, organitza, reproductor, sistema, spotify
+from nucli import accions, biblioteca, config, energia, espectre, etiquetes, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
 
 _IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
@@ -42,6 +42,7 @@ FEINES = {
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
     "festa": ("Mode festa", accions.festa, True),
     "desfes": ("Desfent l'ultim etiquetatge", etiquetes.desfes, True),
+    "migra_energia": ("Passant l'energia a +1..+5", energia.migra_escala, True),
 }
 
 

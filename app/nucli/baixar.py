@@ -292,7 +292,7 @@ def baixar(f, tracks, opcions=None):
            for g in per_triar] or None),
          ("REBUTJADES  (esborrades)", "",
           ["   %s\n        motiu: %s" % (r["nom"], r["motiu"]) for r in b.rebutjats]),
-         ("BAIXADES CORRECTAMENT", "Recorda posar-hi l'energia (+0..+4) a l'Album i el genere.",
+         ("BAIXADES CORRECTAMENT", "Recorda posar-hi l'energia (+1..+5) a l'Album i el genere.",
           ["   %s - %s" % (", ".join(t["artists"]), t["title"]) for t in b.fets])])
     return {"fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],
             "fallats": [track_publica(t) for t in fallats],
