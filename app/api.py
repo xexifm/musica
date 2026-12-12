@@ -50,6 +50,7 @@ FEINES = {
 class Api:
     def __init__(self):
         self._finestra = None
+        self._safata = None
         self._missatges = []
         self._bloq = threading.Lock()
         GESTOR.en_acabar.append(self._avis_fi)
@@ -57,6 +58,9 @@ class Api:
     # pywebview no ha de veure la finestra com a part de l'API
     def posa_finestra(self, w):
         object.__setattr__(self, "_finestra", w)
+
+    def posa_safata(self, s):
+        object.__setattr__(self, "_safata", s)
 
     # ------------------------------------------------------------------ inici
     def estat_inicial(self):
@@ -78,6 +82,7 @@ class Api:
             "estructura_antiga": c.get("estructura_antiga", False),
             "noms": config.NOMS,
             "rekordbox": organitza.estat_rekordbox(),
+            "safata": bool(self._safata and self._safata.activa),
         }
 
     def busca_antic(self):
@@ -100,8 +105,14 @@ class Api:
             if isinstance(canvis[sec], dict):
                 for k in [k for k in canvis[sec] if k.endswith("_posat")]:
                     canvis[sec].pop(k)
+        abans = bool(config.carrega()["segon_pla"].get("amb_windows"))
         c = config.actualitza(canvis)
-        return {"config": config.per_a_pantalla(c), "carpetes": config.carpetes(c),
+        avis = ""
+        if bool(c["segon_pla"].get("amb_windows")) != abans:
+            ok, err = sistema.inici_amb_windows(bool(c["segon_pla"]["amb_windows"]))
+            if not ok and sistema.ES_WIN:
+                avis = "No he pogut canviar l'inici de Windows: " + err
+        return {"avis": avis, "config": config.per_a_pantalla(c), "carpetes": config.carpetes(c),
                 "falta": config.falta_per_comencar(c), "sockseek_hi_es": os.path.isfile(config.ruta_sockseek(c)),
                 "programes": {"mp3tag": sistema.troba_programa("mp3tag", c)},
                 "redirect": spotify.redirect_uri(c), "estructura_antiga": c.get("estructura_antiga", False),
@@ -303,7 +314,7 @@ class Api:
         elif f.tipus in ("baixar", "remixos"):
             text = "%d baixades, %d no trobades." % (len(r.get("fets", [])), len(r.get("fallats", r.get("sense", []))))
         elif f.tipus == "millors":
-            text = "%d alternatives per comparar a Qualitat." % len(r.get("alternatives", []))
+            text = "%d cancons amb opcions per triar." % len(r.get("per_triar", []))
         else:
             text = {"fet": "Fet.", "aturada": "Aturat."}.get(f.estat, f.estat)
         sistema.notifica_fons("Musica: " + f.titol, text)
@@ -554,11 +565,15 @@ class Api:
     def rep_missatge(self, msg):
         """Missatges d'altres instancies (acces directe, tasca programada)."""
         acc = msg.get("accio")
+        if acc == "res":                 # un altre "--amagat" (inici de Windows): ja hi som
+            return
         with self._bloq:
             if acc == "auto":
                 self._missatges.append({"tipus": "auto"})
             else:
                 self._missatges.append({"tipus": "mostra"})
+        if acc == "auto" and self._safata is not None and self._safata.activa:
+            return                       # la baixada programada no fa saltar la finestra: avisa en acabar
         self._porta_al_davant()
 
     def _porta_al_davant(self):

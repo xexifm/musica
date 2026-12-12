@@ -92,12 +92,18 @@ def main(argv):
         f = mode_automatic()
         return 0 if f.estat != "error" else 1
 
-    if instancia.envia({"accio": "mostra"}):
+    amagat = "--amagat" in args          # en engegar Windows: nomes la icona de la safata
+    if amagat and instancia.envia({"accio": "res"}):
         return 0
-    return obre_finestra(debug="--debug" in args)
+    if not amagat and instancia.envia({"accio": "mostra"}):
+        return 0
+    return obre_finestra(debug="--debug" in args, amagat=amagat)
 
 
-def obre_finestra(debug=False):
+_SORTINT = [False]     # True quan es surt del tot (des de la safata): no s'amaga, es tanca
+
+
+def obre_finestra(debug=False, amagat=False):
     # el reproductor d'Spotify de la finestra ha de poder comencar a sonar sol
     args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
     if "--autoplay-policy" not in args:
@@ -116,10 +122,11 @@ def obre_finestra(debug=False):
         instancia.envia({"accio": "mostra"})
         return 0
     _desa_pid()
+    safata = _engega_safata(api)
     index = os.path.join(AQUI, "web", "index.html")
     finestra = webview.create_window(
         "Musica", index, js_api=api, width=1320, height=860, min_size=(1000, 660),
-        background_color="#0e0b16", text_select=True)
+        background_color="#0e0b16", text_select=True, hidden=bool(amagat and safata))
     api.posa_finestra(finestra)
     from nucli import sistema
     import threading
@@ -128,7 +135,7 @@ def obre_finestra(debug=False):
     except Exception:
         pass
     try:
-        finestra.events.closing += _en_tancar
+        finestra.events.closing += lambda: _en_tancar(finestra, safata)
     except Exception:
         pass
     _neteja_temporals()
@@ -138,15 +145,67 @@ def obre_finestra(debug=False):
         webview.start(debug=debug, http_server=True, private_mode=False, storage_path=magatzem)
     finally:
         from nucli.feines import GESTOR
+        if safata:
+            safata.atura()
         GESTOR.atura_tot()
         _esborra_pid()
     return 0
 
 
-def _en_tancar():
-    """Abans de tancar: si hi ha una feina en marxa, pregunta. Tornar False atura el tancament."""
+def _text_estat():
+    """El que fa el programa, per a la icona de la safata."""
+    from nucli.feines import GESTOR
+    f = GESTOR.actual
+    if f is None or f.estat != "corrent":
+        return ""
+    pct = " · %d%%" % (100 * f.fet // f.total) if f.total else ""
+    n = len([x for x in getattr(GESTOR, "cua", []) or []])
+    return "%s%s%s" % (f.titol, pct, " (+%d a la cua)" % n if n else "")
+
+
+def _engega_safata(api):
+    """La icona de la safata (si hi ha pystray). Torna la Safata o None."""
+    from nucli import safata as mod
+    s = mod.Safata(en_obrir=api._porta_al_davant, en_sortir=lambda: _surt_del_tot(api), text_estat=_text_estat)
+    if not s.comenca():
+        return None
+    api.posa_safata(s)
+    return s
+
+
+def _surt_del_tot(api):
+    """Sortir des de la safata: si hi ha feina, pregunta; despres tanca de debo."""
     from nucli import sistema
     from nucli.feines import GESTOR
+    f = GESTOR.actual
+    if f is not None and f.estat == "corrent":
+        if not sistema.pregunta_si_no("Musica", "Hi ha una feina en marxa: %s.\n\nSi surts, s'aturara (el que ja "
+                                                "s'ha fet es queda).\n\nVols sortir igualment?" % f.titol):
+            return
+    _SORTINT[0] = True
+    try:
+        api._finestra.destroy()
+    except Exception:
+        os._exit(0)
+
+
+def _en_tancar(finestra=None, safata=None):
+    """Abans de tancar. Amb la safata: s'amaga i tot continua (ronda 12). Sense:
+       si hi ha una feina en marxa, pregunta. Tornar False atura el tancament."""
+    from nucli import sistema
+    from nucli.feines import GESTOR
+    if _SORTINT[0]:
+        return True
+    cfg = config.carrega()
+    if safata is not None and safata.activa and cfg["segon_pla"].get("activa", True):
+        import threading
+        threading.Timer(0.05, finestra.hide).start()      # fora del fil de l'esdeveniment
+        if not cfg["segon_pla"].get("avisat"):
+            config.actualitza({"segon_pla": {"avisat": True}})
+            safata.avisa("Musica continua en segon pla",
+                         "Clica la icona del vinil (al costat del rellotge) per tornar-la a obrir. "
+                         "Per tancar-lo del tot: clic dret > Sortir del tot.")
+        return False
     f = GESTOR.actual
     if f is None or f.estat != "corrent":
         return True

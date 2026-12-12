@@ -72,8 +72,9 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    deixa explicit a la config i `organitza.pla()` proposa el canvi (cal Relocate
    al rekordbox; esta explicat a la finestra i al LLEGEIX-ME).
 8. **Res extern obligatori**: reproductor, espectre i editor d'etiquetes son
-   dins. Mp3tag es opcional. Nicotine+, Spek i la "Safata" es van treure a
-   peticio de l'usuari (ronda 2): no els tornis a posar.
+   dins. Mp3tag es opcional. Nicotine+ i Spek es van treure a peticio de
+   l'usuari (ronda 2): no els tornis a posar. (La icona de la safata va tornar a
+   la ronda 12, demanada per l'usuari per al segon pla: regla 42.)
 9. Quan es mou o es reescriu un fitxer: `biblioteca.mou_fitxer/reanomena_prefix`
    o `biblioteca.oblida`, perque la memoria (i els kHz mesurats) segueixin.
 10. **Barra de tasques**: l'AppUserModelID del proces (`main.py`) + les
@@ -233,6 +234,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    (`energia.migra_escala`: +0->+1 ... +4->+5, nomes "+N" o "N" sol; diari a
    `energia_migrada.json` per no sumar dues vegades). Al rekordbox cal "Reload Tag".
 
+42. **Segon pla i safata** (ronda 12): `nucli/safata.py` (pystray, a
+   requirements; si no hi es, no hi ha safata i tancar tanca com abans). Tancar la
+   finestra = `finestra.hide()` i tot continua (feines, cua, programada, festa,
+   musica). Safata: Obrir (doble clic), l'estat de la feina, "Sortir del tot"
+   (`main._surt_del_tot`: pregunta si hi ha feina; `_SORTINT`). `--amagat` (inici
+   de Windows, `HKCU\...\Run` -> `Musica.vbs --amagat`, es reescriu en obrir:
+   regla 11) arrenca nomes amb la safata. La baixada programada no fa saltar la
+   finestra si hi ha safata. Config `segon_pla.{activa, amb_windows, avisat}`.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota
@@ -254,7 +264,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    de la festa del rekordbox.xml (node "Festes"). Mentre corre es una feina
    exclusiva: les altres baixades esperen. El rekordbox NO rellegeix el XML sol:
    l'usuari ha de fer Importar a la llista de la festa (esta explicat a la pantalla).
-17. **Tancar la finestra** amb una feina en marxa: `main._en_tancar` pregunta
+17. **Tancar la finestra** (regla 42: amb safata, s'amaga i tot continua). Sense
+   safata o amb el segon pla desactivat, amb una feina en marxa `main._en_tancar` pregunta
    (MessageBox) i torna False per no tancar. **Notificacio de Windows** en acabar
    una feina de mes d'un minut si no mires el programa (`api._avis_fi`) i per a
    cada peticio de la festa que arriba.

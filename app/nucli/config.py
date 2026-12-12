@@ -232,6 +232,11 @@ DEFECTE = {
         "subcarpeta": "Festa",    # dins de 2 Musica; a dins, una carpeta per festa (data)
         "reintents": 3,           # quants cops es torna a buscar una que no surt
     },
+    "segon_pla": {
+        "activa": True,          # tancar la finestra = continuar en segon pla (icona a la safata)
+        "amb_windows": False,    # obrir-lo (nomes la safata) en engegar Windows
+        "avisat": False,         # ja s'ha explicat un cop que continua a la safata
+    },
     "actualitzacions": {
         "en_obrir": True,        # en obrir el programa, mirar si n'hi ha i preguntar si s'actualitza
     },

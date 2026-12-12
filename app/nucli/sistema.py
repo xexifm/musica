@@ -390,6 +390,44 @@ def crea_acces_directe(llocs=("escriptori", "inici")):
     return bool(fets), "; ".join(errors)
 
 
+# ---------------------------------------------------------------------------
+#  Obrir en engegar Windows (ronda 12): HKCU\...\Run -> Musica.vbs --amagat
+#  (nomes la icona de la safata; la finestra s'obre clicant-la)
+# ---------------------------------------------------------------------------
+_CLAU_RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def inici_amb_windows(activa):
+    """Posa o treu el programa de l'arrencada de Windows. Torna (ok, error)."""
+    if not ES_WIN:
+        return False, "Nomes a Windows."
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _CLAU_RUN, 0, winreg.KEY_SET_VALUE) as k:
+            if activa:
+                prepara_llancador()
+                winreg.SetValueEx(k, "Musica", 0, winreg.REG_SZ, ordre_llancador("--amagat"))
+            else:
+                try:
+                    winreg.DeleteValue(k, "Musica")
+                except FileNotFoundError:
+                    pass
+        return True, ""
+    except Exception as e:
+        return False, str(e)
+
+
+def esta_a_l_inici():
+    if not ES_WIN:
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _CLAU_RUN) as k:
+            return bool(winreg.QueryValueEx(k, "Musica")[0])
+    except Exception:
+        return False
+
+
 def actualitza_accessos():
     """En obrir el programa: refa el llancador i l'acces directe del menu Inici
        (i el de l'escriptori, si ja hi era), perque apuntin al lloc d'ara.
@@ -400,6 +438,11 @@ def actualitza_accessos():
     prepara_llancador()
     llocs = ["inici"] + (["escriptori"] if os.path.exists(ruta_acces("escriptori")) else [])
     crea_acces_directe(llocs)
+    try:
+        if (config.carrega().get("segon_pla") or {}).get("amb_windows"):
+            inici_amb_windows(True)          # que apunti al llancador d'ara (regla 11)
+    except Exception:
+        pass
 
 
 def _crea_lnk(lnk):

@@ -200,6 +200,14 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   alhora (p. ex. `2 Música` i `1 Noves`, per trobar una cançó nova que ja tenies)
   i també altres carpetes de l'ordinador. Les altres van a la paperera de Windows.
 
+### Segon pla
+Quan tanques la finestra, el programa **continua en segon pla**: les baixades
+segueixen, i també la baixada programada i el mode festa. Queda una icona del
+vinil a la safata, al costat del rellotge (si no la veus, mira a la fletxeta
+^). Clica-la per tornar a obrir la finestra; amb el clic dret hi ha **Sortir
+del tot**. A **Configuració › Programa** ho pots desactivar, i també fer que
+s'obri sol (només amb la icona) quan engegues Windows.
+
 ### Reports i Configuració
 Cada feina deixa un report: són a **Activitat**, amb un cercador (també busca
 dins dels reports). Amb **Seleccionar** pots marcar-ne uns quants i **Desar

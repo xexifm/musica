@@ -138,6 +138,9 @@ VISTES.config = async (anar) => {
         fila("Mirar si n'hi ha de noves en obrir", "Cada cop que obres el programa mira GitHub i et pregunta si l'actualitzes.", interr("actualitzacions.en_obrir", (c.actualitzacions || {}).en_obrir !== false)) +
         fila("Actualitzacions", "", `<button class="btn" id="pr-comprova">${ico("refresca")}Buscar-ne ara</button>`) +
         `<div id="pr-res" class="cf-nota"></div>`) +
+      grup("En segon pla",
+        fila("Tancar la finestra = continuar en segon pla", `El programa queda a la safata (al costat del rellotge): les feines, la baixada programada i el mode festa continuen. Per tornar-lo a obrir, clica la icona; per tancar-lo del tot, clic dret › Sortir del tot.${S.ini.safata === false ? " <b>Ara no hi ha icona a la safata: fes Actualitzar perquè s'instal·li el que falta.</b>" : ""}`, interr("segon_pla.activa", (c.segon_pla || {}).activa !== false)) +
+        fila("Obrir-lo en engegar Windows", "Comença en segon pla, només amb la icona de la safata (sense finestra).", interr("segon_pla.amb_windows", !!(c.segon_pla || {}).amb_windows))) +
       grup("Eines",
         fila("Accés directe", "A l'escriptori i al menú Inici, per ancorar-lo a la barra de tasques.", `<button class="btn" id="pr-acces">Crear-lo</button>`) +
         fila("Diagnòstic", "Prova que tot funcioni (sockseek, ffmpeg, Spotify, carpetes...).", `<button class="btn" id="pr-diag">Provar-ho tot</button>`) +
@@ -229,6 +232,7 @@ async function desaConfig(silenci) {
   if ($("#mv-obl")) { canvis.moure = canvis.moure || {}; canvis.moure.obligatoris = $$("#mv-obl .pastilla.on").map((x) => x.dataset.v); }
   if ($("#cf-botigues")) canvis.botigues = $$("#cf-botigues .pastilla.on").map((x) => x.dataset.v);
   const r = await api().desa_config(canvis);
+  if (r.avis) toast(h(r.avis), "err");
   S.ini = { ...S.ini, ...r };
   S.moure = null; S.tauler = null;
   actualitzaXips();
