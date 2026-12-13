@@ -177,6 +177,7 @@ def etiquetar_aplica(f, feina_proposta, decisions):
                 d2 = unic(os.path.join(os.path.dirname(p), nom_bo))
                 try:
                     os.rename(p, d2)
+                    biblioteca.mou_fitxer(p, d2)       # que no es perdi l'id d'Spotify ni com sona
                     desti = d2
                 except Exception:
                     pass

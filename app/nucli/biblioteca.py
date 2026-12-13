@@ -107,19 +107,21 @@ def info(p, cau=None):
     d["s"] = st.st_size
     if e and "khz" in e and e.get("s") == st.st_size:
         d["khz"] = e["khz"]          # el so no ha canviat (nomes les etiquetes)
-    vell = e if (e and e.get("ft")) else _ft_oblidats.pop(p, None)
+    vell = e if (e and (e.get("ft") or e.get("sid"))) else _ft_oblidats.pop(p, None)
     if vell and vell.get("ft") and vell.get("d") == d.get("d"):
         d["ft"] = vell["ft"]         # com sona (classifica.py): no canvia en reescriure etiquetes
+    if vell and vell.get("sid"):
+        d["sid"] = vell["sid"]       # quina canco d'Spotify es (encara que li canviis el titol)
     cau[p] = d
     return d
 
 
-_ft_oblidats = {}     # path -> entrada oblidada que tenia "ft" (es recupera si dura el mateix)
+_ft_oblidats = {}     # path -> entrada oblidada que tenia "ft" o "sid" (es recuperen en rellegir-la)
 
 
 def oblida(p):
     e = _carrega_cau().pop(p, None)
-    if e and e.get("ft"):
+    if e and (e.get("ft") or e.get("sid")):
         _ft_oblidats[p] = e
 
 
@@ -139,10 +141,24 @@ def reanomena_prefix(vell, nou):
 
 
 def mou_fitxer(vell, nou):
-    """Mou l'entrada d'un fitxer a la memoria (despres d'un shutil.move)."""
+    """Mou l'entrada d'un fitxer a la memoria (despres d'un shutil.move o un rename)."""
     cau = _carrega_cau()
     if vell in cau:
         cau[nou] = cau.pop(vell)
+    if vell in _ft_oblidats:
+        _ft_oblidats[nou] = _ft_oblidats.pop(vell)
+
+
+def desa_sid(p, sid):
+    """Quina canco d'Spotify es aquest fitxer (el programa l'ha baixat d'una llista)."""
+    e = info(p)
+    if e is not None and sid:
+        e["sid"] = sid
+
+
+def sid_de(p):
+    e = info(p)
+    return (e or {}).get("sid") or ""
 
 
 def desa_khz(p, khz):
@@ -191,7 +207,7 @@ class Index:
         self.idx = defaultdict(list)
         for p, e in items:
             stem = os.path.splitext(os.path.basename(p))[0]
-            it = {"path": p,
+            it = {"path": p, "sid": e.get("sid") or "",
                   "k": keys_from(e.get("t") or stem) | keys_from(stem),
                   "a": atoks(e.get("a", "")) | atoks(stem)}
             self.items.append(it)

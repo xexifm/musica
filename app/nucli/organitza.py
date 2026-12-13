@@ -443,10 +443,15 @@ def mou(f, paths):
             xml = exporta_rekordbox(f)
         except Exception as e:
             f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % e)
+    dj = None
+    if moguts:
+        from . import llistes_dj         # les llistes DJ d'Spotify, iguals que les del rekordbox
+        dj = llistes_dj.actualitza(f)
     escriu_report(f, "Moure a la col.leccio", [("Mogudes", len(moguts)), ("Repetides (paperera)", len(paperera))],
                   [("MOGUDES  -> " + k["coleccio"], "", ["   " + os.path.basename(x) for x in moguts]),
                    ("JA HI ERAN AMB EL MATEIX NOM  -> paperera de Windows", "", ["   " + x for x in paperera])])
-    return {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": xml, "repetides": len(paperera)}
+    return {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": xml, "repetides": len(paperera),
+            "llistes_dj": len((dj or {}).get("llistes") or [])}
 
 
 # ---------------------------------------------------------------------------

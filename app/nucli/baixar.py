@@ -125,6 +125,7 @@ class Baixada:
         t["_path"] = desti
         self.fets.append(t)
         if t.get("id") and not prefix:          # un remix ja no es aquella canco d'Spotify
+            biblioteca.desa_sid(desti, t["id"])   # per fitxer: segueix encara que li canviis el titol
             try:
                 from .llistes_dj import recorda_id
                 recorda_id(artist, t["title"], t["id"])

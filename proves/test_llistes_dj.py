@@ -3,7 +3,7 @@
 import os
 
 from test_classifica import _mp3
-from nucli import classifica, config, llistes_dj, organitza
+from nucli import biblioteca, classifica, config, llistes_dj, organitza
 from nucli.feines import Feina
 from nucli.spotify import LIKED
 
@@ -85,36 +85,33 @@ def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
     monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
     monkeypatch.setattr(llistes_dj, "Spotify", SpotifyFals)
     SpotifyFals.crides, SpotifyFals.llistes = [], {}
-    from nucli import biblioteca
     SpotifyFals.dur_local = round((biblioteca.info(b) or {}).get("d") or 0)   # la mateixa durada: segur
 
     f = Feina("llistes_dj", "prova")
-    r = llistes_dj.proposa(f, ["coleccio"])
+    r = llistes_dj.proposa(f)
     per = {c["titol"]: c for c in r["cancons"]}
-    assert set(per) == {"Losing It", "Local", "Musica al carrer", "Les dues", "Sense etiquetes"}, "\n".join(f.log)
-    # la que tens amb un genere de la llista: el de l'etiqueta, i lligada a la d'Spotify
+    # NOMES les de 2 Musica (les que nomes son a Spotify no hi van: igual que el rekordbox)
+    assert set(per) == {"Losing It", "Local"}, "\n".join(f.log)
+    # la que te un genere de la llista a l'etiqueta, lligada a la d'Spotify
     assert per["Losing It"]["path"] == a and per["Losing It"]["id"] == "sp-fisher"
-    # l'etiqueta es el subgenere (Tech House): va a la llista del genere (House)
     assert per["Losing It"]["generes"] == ["House"] and per["Losing It"]["de"] == "etiqueta"
-    assert per["Losing It"]["subgenere"] == "Tech House" and per["Local"]["subgenere"] == "Tech House"
-    # nomes en local: genere d'internet i l'id buscat a Spotify
-    assert per["Local"]["path"] == b and per["Local"]["id"] == "sp-local" and per["Local"]["generes"] == ["House"]
-    assert per["Local"]["de"] == "internet"
-    # nomes a Spotify; i una que va a dues llistes
-    assert per["Musica al carrer"]["generes"] == ["Català"] and not per["Musica al carrer"]["path"]
-    assert sorted(per["Les dues"]["generes"]) == ["Català", "Pop"]
-    assert per["Sense etiquetes"]["generes"] == []
+    assert per["Losing It"]["subgenere"] == "Tech House"
+    # sense genere: el d'internet proposat (no hi entra fins que el posis a l'etiqueta)
+    assert per["Local"]["de"] == "internet" and per["Local"]["generes"] == ["House"]
+    assert per["Local"]["id"] == "sp-local" and per["Local"]["subgenere"] == "Tech House"
     assert config.llegeix_json(config.ruta_dades("spotify_ids.json"), {})       # recorda els ids
+    assert biblioteca.sid_de(b) == "sp-local"                                   # i per fitxer
+    ll = {l["genere"]: l["ids"] for l in llistes_dj.llistes_de(r["cancons"], r["generes"])}
+    assert ll["House"] == ["sp-fisher"] and ll["Català"] == []
 
-    llistes = [{"genere": g, "ids": [c["id"] for c in r["cancons"] if g in c["generes"] and c["id"]]}
-               for g in r["generes"]]
+    llistes = [l for l in llistes_dj.llistes_de(r["cancons"], r["generes"]) if l["ids"]]
+    llistes[0]["ids"].append("sp-local")          # la finestra hi afegeix les que etiqueta
     f2 = Feina("llistes_dj_crea", "prova")
-    r2 = llistes_dj.crea(f2, llistes, etiquetes=[{"path": b, "genere": "House"}])
-    noms = sorted(x["nom"] for x in r2["llistes"])
-    assert noms == ["DJ Català", "DJ House", "DJ Pop"]
+    r2 = llistes_dj.crea(f2, llistes, etiquetes=[{"path": b, "genere": "Tech House"}])
+    assert [x["nom"] for x in r2["llistes"]] == ["DJ House"]
     assert ("connecta", llistes_dj.SCOPES_LLISTES) in SpotifyFals.crides
     put = [c for c in SpotifyFals.crides if c[0] == "PUT" and c[1].endswith("/items")]
-    house = next(x for x in r2["llistes"] if x["genere"] == "House")
+    house = r2["llistes"][0]
     assert any(c[1] == "/playlists/%s/items" % house["id"] and
                c[2]["uris"] == ["spotify:track:sp-fisher", "spotify:track:sp-local"] for c in put)
     assert r2["etiquetes"]["fetes"] == [b]                                    # el genere a l'etiqueta
@@ -125,15 +122,25 @@ def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
     assert not any(x["nova"] for x in r3["llistes"])
     assert not any(c[0] == "POST" and c[1] == "/me/playlists" for c in SpotifyFals.crides)
 
-    # l'usuari posa cancons a ma a les llistes DJ: la que no es d'aquell genere canvia de llista
-    # i la que no se'n sap res es queda on l'ha posada
+    # a ma a Spotify: una que no es a 2 Musica es queda on l'has posada (fins que hi arribi);
+    # una de 2 Musica a la llista que no toca canvia a la del genere de l'etiqueta
+    SpotifyFals.llistes["PPOP"] = "DJ Pop"
+    llistes_dj.config.escriu_json(llistes_dj._ruta_fetes(), dict(llistes_dj.llistes_fetes(), Pop={"id": "PPOP"}))
     SpotifyFals.a_ma = {"DJ House": [_t("sp-tanca", "Txarango", "Tanca els ulls")],
-                        "DJ Pop": [_t("sp-qui", "Qui Sap", "Res")]}
+                        "DJ Pop": [_t("sp-fisher", "Fisher", "Losing It")]}
     f4 = Feina("llistes_dj", "prova")
-    per = {c["titol"]: c for c in llistes_dj.proposa(f4, ["coleccio"])["cancons"]}
-    assert per["Tanca els ulls"]["generes"] == ["Català"] and per["Tanca els ulls"]["mou_de"] == ["House"]
-    assert per["Res"]["generes"] == ["Pop"] and per["Res"]["de"] == "llista" and not per["Res"]["mou_de"]
+    per = {c["titol"]: c for c in llistes_dj.proposa(f4, de_spotify=False)["cancons"]}
+    assert per["Tanca els ulls"]["generes"] == ["House"] and per["Tanca els ulls"]["de"] == "llista"
+    assert per["Losing It"]["generes"] == ["House"] and per["Losing It"]["mou_de"] == ["Pop"]
     assert any("canvia de llista" in x for x in f4.log)
+
+    # despres de moure: les llistes DJ es tornen a omplir soles, sense login
+    SpotifyFals.crides = []
+    r5 = llistes_dj.actualitza(Feina("moure", "prova"))
+    uris = {c[1]: c[2]["uris"] for c in SpotifyFals.crides if c[0] == "PUT" and c[1].endswith("/items")}
+    assert uris["/playlists/%s/items" % house["id"]] == ["spotify:track:sp-fisher", "spotify:track:sp-local",
+                                                          "spotify:track:sp-tanca"]
+    assert ("connecta", llistes_dj.SCOPES_LLISTES) in SpotifyFals.crides and r5["llistes"]
     SpotifyFals.a_ma = {}
 
     # el que baixa el programa recorda l'id d'Spotify (la mateixa canco, no una altra versio)
@@ -145,6 +152,7 @@ def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
     xml = open(organitza.exporta_rekordbox(Feina("rb", "prova")), encoding="utf-8").read()
     # al rekordbox la llista es diu com el genere (sense "DJ") i hi ha tots els subgeneres
     assert 'Name="Llistes DJ"' in xml and 'Name="House" Type="1" KeyType="0" Entries="2"' in xml
+    assert 'Name="Pop"' not in xml and 'Name="Català"' not in xml       # les mateixes que a Spotify
 
 
 def test_sense_app_d_spotify(monkeypatch):

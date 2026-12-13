@@ -76,6 +76,9 @@ def compara(f, ids):
     ign = ignorades()
     from . import opcions
     espera = opcions.grups_pendents()       # ja tenen opcions per triar: no es tornen a baixar
+    # quin fitxer es cada canco d'Spotify (l'id desat en baixar-la): encara que li hagis
+    # canviat el titol o l'artista, la tens i no es torna a baixar
+    per_sid = {it["sid"]: it["path"] for it in idx.items if it.get("sid")}
     out, vistos = [], set()
     total = [0]
     f.parcial = lambda: {"llistes": out, "total_falten": total[0]}
@@ -95,7 +98,7 @@ def compara(f, ids):
         falten, tens, les_tens = [], 0, []
         for t in tr:
             t["clau"] = clau_canco(t["artists"], t["title"])
-            path = idx.te(t["artists"], t["title"])
+            path = per_sid.get(t.get("id")) or idx.te(t["artists"], t["title"])
             if path:
                 tens += 1
                 les_tens.append(track_publica(t) | {"path": path, "nom": os.path.basename(path)})
