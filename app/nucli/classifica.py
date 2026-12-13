@@ -5,8 +5,9 @@ GENERE I ENERGIA PROPOSATS (ronda 12). El programa proposa; l'usuari escolta i d
 1. ELS TEUS GENERES (`proposa_generes`): de cada artista es busquen les etiquetes
    d'estil a internet (Spotify, MusicBrainz, Last.fm si hi ha clau, Deezer de
    reserva). Cada etiqueta cau en una FAMILIA (Tech House, Reggaeton, Catala...;
-   taula FAMILIES) i les families s'agrupen fins a tenir 8-10 generes de mida
-   semblant ("ben repartits"). L'usuari els reanomena, ajunta o treu i els desa
+   taula FAMILIES) i les families s'agrupen fins a tenir 8-10 generes TAN
+   DIFERENTS ENTRE ELLS COM ES POT (`agrupa`: sempre s'ajunten els dos que mes
+   s'assemblen, `distancia`; el nombre de cancons no decideix). L'usuari els reanomena, ajunta o treu i els desa
    (config `classificacio.generes`: [{nom, families}]).
 
 2. PROPOSAR (`proposa`): per a cada canco
@@ -93,10 +94,6 @@ MACRO = {k: m for k, _n, m, _e in FAMILIES}
 NOM_MACRO = {"house": "House", "techno": "Techno", "bass": "Bass", "dance": "EDM / Dance", "classics": "Disco / Funk",
              "latin": "Llatí", "urban": "Urbà", "chill": "Chill", "rock": "Rock / Indie", "pop": "Pop",
              "local": "Català", "other": "Altres"}
-# a quina macro s'ajunta una que es queda sola i petita
-VEINA = {"house": "techno", "techno": "house", "bass": "house", "dance": "pop", "classics": "house",
-         "latin": "pop", "urban": "latin", "chill": "house", "rock": "pop", "pop": "dance",
-         "local": "pop", "other": "pop"}
 _EXACTES = {e: k for k, _n, _m, es in FAMILIES for e in es}
 
 
@@ -385,45 +382,78 @@ class Veins:
 # ---------------------------------------------------------------------------
 #  1. Proposar la llista de generes
 # ---------------------------------------------------------------------------
+# Com s'assemblen les families (per ajuntar primer les que es trepitgen):
+#   mateixa macro 1 (Tech House ~ Deep House), macros veines 2 (House ~ Techno),
+#   mateix gran bloc 3 (electronica / ritmes / cancons), res a veure 4.
+BLOC = {"house": "electronica", "techno": "electronica", "bass": "electronica", "dance": "electronica",
+        "chill": "electronica", "classics": "ritmes", "latin": "ritmes", "urban": "ritmes",
+        "pop": "cancons", "rock": "cancons", "local": "cancons", "other": "cancons"}
+VEINES = {frozenset(x) for x in [("house", "techno"), ("house", "classics"), ("house", "bass"), ("house", "chill"),
+                                 ("house", "dance"), ("dance", "pop"), ("latin", "urban"), ("rock", "pop"),
+                                 ("local", "pop"), ("other", "pop"), ("classics", "pop"), ("techno", "bass")]}
+PRESENCIA = 0.01      # una familia amb menys de l'1% de les cancons no fa genere sola
+
+
+def distancia(a, b):
+    """0 (la mateixa) .. 4 (res a veure) entre dues families."""
+    if a == b:
+        return 0
+    ma, mb = MACRO[a], MACRO[b]
+    if ma == mb:
+        return 1
+    if frozenset((ma, mb)) in VEINES:
+        return 2
+    return 3 if BLOC[ma] == BLOC[mb] else 4
+
+
+def _dist_grups(g1, g2):
+    d = [distancia(a, b) for a in g1["families"] for b in g2["families"]]
+    return sum(d) / len(d)
+
+
 def agrupa(comptes, minim=8, maxim=10):
-    """De {familia: n cancons} a 8-10 grups de mida semblant.
-       Torna [{nom, families, n}] del mes gran al mes petit."""
+    """De {familia: n cancons} a 8-10 generes TAN DIFERENTS COM ES POT entre ells:
+       s'ajunten sempre els dos grups que mes s'assemblen (el nombre de cancons
+       nomes desempata). Torna [{nom, families, n}] del mes gran al mes petit."""
     total = sum(comptes.values()) or 1
     grups = [{"families": [k], "n": float(v)} for k, v in comptes.items() if v > 0]
+
+    def ajunta(a, b):
+        a["families"] += b["families"]
+        a["n"] += b["n"]
+        grups.remove(b)
+
+    def mes_semblant(g):
+        return min((x for x in grups if x is not g), key=lambda x: (_dist_grups(g, x), -x["n"]))
+
+    # 1. el que gairebe no hi es (<1%) va amb el que mes s'hi assembla
+    for g in sorted(grups, key=lambda g: g["n"]):
+        if len(grups) > minim and g["n"] < total * PRESENCIA and g in grups:
+            ajunta(mes_semblant(g), g)
+
+    # 2. mentre en sobrin, o mentre n'hi hagi dos de la mateixa familia gran
+    #    (distancia 1) i quedin mes del minim: s'ajunten els dos mes semblants
+    while len(grups) > 1:
+        d, n, a, b = min((_dist_grups(a, b), a["n"] + b["n"], ai, bi)
+                         for ai, a in enumerate(grups) for bi, b in enumerate(grups) if ai < bi)
+        if len(grups) > maxim or (d <= 1 and len(grups) > minim):
+            ga, gb = grups[a], grups[b]
+            if gb["n"] > ga["n"]:
+                ga, gb = gb, ga
+            ajunta(ga, gb)
+        else:
+            break
 
     def macro_de(g):
         ms = {MACRO[k] for k in g["families"]}
         return ms.pop() if len(ms) == 1 else None
 
-    def ajunta(petit):
-        """Amb el grup mes petit de la mateixa macro; si no n'hi ha, de la veina."""
-        m = MACRO[petit["families"][0]]
-        for cerca in (m, VEINA.get(m)):
-            cands = [g for g in grups if g is not petit and any(MACRO[k] == cerca for k in g["families"])]
-            if cands:
-                desti = min(cands, key=lambda g: g["n"])
-                desti["families"] += petit["families"]
-                desti["n"] += petit["n"]
-                grups.remove(petit)
-                return True
-        desti = min([g for g in grups if g is not petit], key=lambda g: g["n"])
-        desti["families"] += petit["families"]
-        desti["n"] += petit["n"]
-        grups.remove(petit)
-        return True
-
-    # massa grups o grups minusculs (< 3%): s'ajunten
-    while len(grups) > 1:
-        petit = min(grups, key=lambda g: g["n"])
-        if len(grups) > maxim or (petit["n"] < total * 0.03 and len(grups) > minim):
-            ajunta(petit)
-        else:
-            break
     grups.sort(key=lambda g: -g["n"])
     for g in grups:
         m = macro_de(g)
-        if len(g["families"]) == 1:
-            g["nom"] = NOM_FAMILIA[g["families"][0]]
+        top = max(g["families"], key=lambda k: comptes.get(k, 0))
+        if len(g["families"]) == 1 or comptes.get(top, 0) >= 0.85 * g["n"]:
+            g["nom"] = NOM_FAMILIA[top]           # la resta hi son de passada
         elif m:
             g["nom"] = NOM_MACRO[m]
         else:

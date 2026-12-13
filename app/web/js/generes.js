@@ -10,7 +10,7 @@ S.genLim = 300;
 
 VISTES.generes = async () => {
   const cl = S.ini.config.classificacio || {};
-  vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, ben repartida) i l'<b>energia</b> (+1 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "biblioteca") + `
+  vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, de gèneres ben diferents) i l'<b>energia</b> (+1 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "biblioteca") + `
     <div class="targeta mb" id="g-llista"></div>
     <div class="targeta mb" id="g-dj"></div>
     <div class="targeta mb"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("generes", ["noves"])}</div>
@@ -51,7 +51,7 @@ function pintaLlistaGeneres() {
   }
   if (!G.length) {
     c.innerHTML = `<div class="fila"><div><h2 style="margin:0">Primer: la teva llista de gèneres</h2>
-        <p class="suau petit" style="margin:4px 0 0">Miro de quin estil és la teva música (a internet: Spotify, MusicBrainz${(S.ini.config.classificacio || {}).lastfm_key_posat ? ", Last.fm" : ""}) i et proposo <b>8 a 10 gèneres</b> que no es trepitgin i amb un nombre de cançons semblant. Tu els reanomenes, ajuntes o treus. Els gèneres que tens ara no els faig servir.</p></div>
+        <p class="suau petit" style="margin:4px 0 0">Miro de quin estil és la teva música (a internet: Spotify, MusicBrainz${(S.ini.config.classificacio || {}).lastfm_key_posat ? ", Last.fm" : ""}) i et proposo <b>8 a 10 gèneres</b> tan diferents entre ells com es pugui: els que s'assemblen (Tech House i Deep House, per exemple) els ajunto en un de sol. Tu els reanomenes, ajuntes o treus. Els gèneres que tens ara no els faig servir.</p></div>
       <span class="espai"></span><button class="btn prim" id="g-prop-llista">${ico("estrella")}Proposa'm una llista</button></div>`;
   } else {
     c.innerHTML = `<div class="fila"><h2 style="margin:0">Els teus gèneres <span class="sec-n">${G.length}</span></h2><span class="espai"></span>

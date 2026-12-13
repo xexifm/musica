@@ -250,7 +250,10 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    llista de generes de l'usuari (`classificacio.generes`: [{nom, families}]) la
    proposa `proposa_generes` (etiquetes per artista de Spotify/MusicBrainz/Last.fm,
    memoria `generes_cau.json`) i l'usuari l'edita; els generes d'abans no es fan
-   servir. 2) `proposa`: genere = 0.65 internet + 0.35 so (veins entre les seves
+   servir. **Criteri de l'usuari: generes el MENYS SEMBLANTS possible entre ells,
+   NO de mida semblant** (`agrupa` ajunta sempre la parella mes propera segons
+   `distancia`: mateixa macro 1, macros veines 2, mateix bloc 3, res a veure 4;
+   les families de <1% van amb la mes semblant; el nombre de cancons nomes desempata). 2) `proposa`: genere = 0.65 internet + 0.35 so (veins entre les seves
    cancons amb un genere de la llista); energia = veins entre les que ja tenen
    energia (per defecte nomes a les que no en tenen). PUNTUACIO 0-10 = part dels
    vots; per sota de `classificacio.minim` (7.5) surt desmarcada. Cada fila porta

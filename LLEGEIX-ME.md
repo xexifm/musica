@@ -202,7 +202,8 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
 - **Gènere i energia**: primer et proposa **la teva llista de gèneres** (8 a 10,
-  ben repartits, a partir de les etiquetes d'estil que hi ha a internet dels teus
+  tan diferents entre ells com es pugui: els que s'assemblen, com Tech House i
+  Deep House, van junts; a partir de les etiquetes d'estil que hi ha a internet dels teus
   artistes); la reanomenes, ajuntes o treus i la deses. Després, per a cada
   cançó, et proposa el **gènere** (d'aquesta llista) i l'**energia** (+1 a +5,
   aprenent de les teves cançons que ja en tenen: com sonen). Cada proposta té una

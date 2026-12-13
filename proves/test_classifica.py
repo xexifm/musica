@@ -23,7 +23,7 @@ def test_families():
     assert f("seen live") is None and f("80s") is None and f("parapop") is None
 
 
-def test_agrupa_8_a_10_ben_repartits():
+def test_agrupa_8_a_10_ben_diferents():
     comptes = {"tech_house": 600, "deep_house": 150, "house": 300, "melodic": 120, "techno": 140,
                "reggaeton": 480, "latin": 90, "pop": 400, "catala": 210, "disco": 160, "rock": 120,
                "hiphop": 100, "rnb": 30, "afro": 25, "chill": 40, "trance": 10, "other": 8}
@@ -33,8 +33,15 @@ def test_agrupa_8_a_10_ben_repartits():
     assert len(set(noms)) == len(noms)
     tot = [k for x in g for k in x["families"]]
     assert sorted(tot) == sorted(comptes)                   # cap familia es perd
-    assert min(x["pct"] for x in g) >= 2.5                  # cap de minuscul
-    assert "Tech House" in noms                             # la gran queda sola
+    # els que es trepitgen van junts, encara que un sigui molt mes gran
+    house = next(x for x in g if "tech_house" in x["families"])
+    assert {"deep_house", "house"} <= set(house["families"]) and house["nom"] == "House"
+    # cap parella de generes de la mateixa familia gran
+    for i, a in enumerate(g):
+        for b in g[i + 1:]:
+            assert classifica._dist_grups(a, b) > 1, (a["nom"], b["nom"])
+    # el nombre de cancons no decideix: un genere petit pero diferent es queda sol
+    assert any(x["families"] == ["chill"] for x in g)
 
 
 def _mp3(path, origen, art, tit, energia="", genere=""):
