@@ -178,6 +178,11 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `opcions._substitueix` la posa al lloc de la teva amb les teves etiquetes i la
    teva va a la paperera). Es pot tornar a buscar diverses alhora: Qualitat
    ("Marca les de menys de X kHz") i Biblioteca (les marcades).
+   **No tornar a preguntar el mateix** (report de l'usuari): una canco amb opcions
+   esperant (`opcions.grups_pendents`) no es torna a buscar (baixar, Tornar a buscar,
+   Remixos; a Llistes surt "te opcions per triar" i no compta com a falta), i els
+   fitxers ja ensenyats d'un grup (rebutjats, "Cap" i el triat) es desen a
+   `opcions_vistes.json` i `busca(..., grup=)` no els torna a oferir.
    A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). El nom de cada fitxer baixat es lliga a la seva
    canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
 31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:

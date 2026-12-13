@@ -49,7 +49,7 @@ function pintaPortades() {
     ${vis.length ? "" : `<div class="targeta suau">Encara no tens cap llista preferida. Clica l'estrella d'una llista per marcar-la.</div>`}
     <div class="portades ${S.comparacio ? "compactes" : ""}">${vis.map((l) => {
       const c = comp[l.id];
-      const pend = c ? c.falten.filter((t) => !t.ignorada && !t.repetida).length : 0;
+      const pend = c ? c.falten.filter((t) => !t.ignorada && !t.repetida && !t.per_triar).length : 0;
       const img = l.liked ? `<div class="img cor">${ico("cor")}</div>` : l.imatge ? `<div class="img" style="background-image:url(&quot;${h(l.imatge)}&quot;)"></div>` : `<div class="img buida">${ico("llistes")}</div>`;
       return `<div class="portada ${S.seleccio.has(l.id) ? "on" : ""}" data-id="${h(l.id)}">${img}
         <button class="estrella ${S.preferides.has(l.id) ? "on" : ""}" data-estrella="${h(l.id)}" title="${S.preferides.has(l.id) ? "Treure de preferides" : "Marcar com a preferida"}">${ico(S.preferides.has(l.id) ? "estrella" : "estrella-buida")}</button>
@@ -100,7 +100,7 @@ async function compara() {
   S.triades = new Set();
   let vistes = 0;
   const posa = (r) => {
-    r.llistes.slice(vistes).forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida) S.triades.add(t.clau); }));
+    r.llistes.slice(vistes).forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida && !t.per_triar) S.triades.add(t.clau); }));
     vistes = r.llistes.length;
     S.comparacio = r;
     pintaPortades();
@@ -130,13 +130,13 @@ function pintaComparacio() {
   const totes = ll.flatMap(unica);
   const perClau = Object.fromEntries(totes.map((t) => [t.clau, t]));
   const clausVisibles = new Set(totes.filter((t) => !t.ignorada && passa(t)).map((t) => t.clau));
-  const disponibles = new Set(totes.filter((t) => !t.ignorada).map((t) => t.clau));
+  const disponibles = new Set(totes.filter((t) => !t.ignorada && !t.per_triar).map((t) => t.clau));
   [...S.triades].forEach((k) => { if (!disponibles.has(k)) S.triades.delete(k); });   // el filtre no desmarca res
-  const nFalten = totes.filter((t) => !t.ignorada).length;
+  const nFalten = totes.filter((t) => !t.ignorada && !t.per_triar).length;
   const lesTens = (l) => (l.les_tens || []).filter(passa);
   const filaTens = (t) => `<tr><td></td><td>${canco(t, ` · <span style="color:var(--ok)">ja la tens</span>: ${h(t.nom)}`)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td><td class="acc">${botonsFitxer(t.path, { track: t })}</td></tr>`;
-  const filaFalta = (t) => `<tr class="${t.ignorada ? "ignorada" : ""}"><td><input type="checkbox" data-clau="${h(t.clau)}" ${S.triades.has(t.clau) ? "checked" : ""} ${t.ignorada ? "disabled" : ""}></td>
-    <td>${canco(t)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
+  const filaFalta = (t) => `<tr class="${t.ignorada ? "ignorada" : ""}"><td><input type="checkbox" data-clau="${h(t.clau)}" ${S.triades.has(t.clau) && !t.per_triar ? "checked" : ""} ${t.ignorada || t.per_triar ? "disabled" : ""}></td>
+    <td>${canco(t, t.per_triar ? ` · <span style="color:var(--avis)" title="Ja la vaig trobar amb un nom més simple: tria-la a Activitat o a Inici › Per triar">té opcions per triar</span>` : "")}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
     <td class="acc">${botoSpotify(t)}<button class="ico" data-ign="${h(t.clau)}" title="${t.ignorada ? "Tornar-la a proposar" : "Ignorar-la: no me la tornis a proposar"}">${ico(t.ignorada ? "refresca" : "amaga")}</button></td></tr>`;
   $("#comparacio").innerHTML = ll.length ? `
     <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2>

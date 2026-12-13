@@ -114,9 +114,14 @@ def millors(f, paths, opcions=None):
     with Sockseek(f, cfg) as ss:
         f.say("== Tornant a buscar %d cancons ==" % len(paths))
         f.say("   Cerques de mes concreta a mes simple; fins a %d opcions per triar. La teva no es toca." % op.N)
+        espera = op.grups_pendents()
         for i, p in enumerate(paths, 1):
             f.comprova()
             if not os.path.isfile(p):
+                continue
+            if "m:" + os.path.normcase(os.path.abspath(p)) in espera:
+                f.say("   [%d/%d] %s: ja te opcions esperant que en triis una (Per triar)" % (
+                    i, len(paths), os.path.basename(p)))
                 continue
             t_vell = biblioteca.khz_de(p)
             if t_vell is None:
@@ -149,7 +154,7 @@ def millors(f, paths, opcions=None):
             # el control de la baixada, pero no pitjor que la teva
             b = types.SimpleNamespace(cfg=cfg, esp=esp, min_br=int(cfg["qualitat"]["kbps_minim"]),
                                       min_khz=max(min_khz, t_vell))
-            trobades = op.busca(f, ss, tandes(t), b, filtre=sembla)
+            trobades = op.busca(f, ss, tandes(t), b, filtre=sembla, grup="m:" + p_norm)
             mirades.append(p)
             if not trobades:
                 sense.append({"path": p, "nom": os.path.basename(p),

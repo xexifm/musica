@@ -254,6 +254,25 @@ def test_etiquetes_descartades_no_es_tornen_a_proposar(entorn):
     assert any("descartat" in x for x in f.log)
 
 
+def test_no_torna_a_preguntar_el_mateix(entorn):
+    """Report de l'usuari: la que ja te opcions per triar no es torna a buscar, i amb
+       "cap d'aquestes" els mateixos fitxers no es tornen a oferir."""
+    t = [{"title": "Una notrobada", "artists": ["Ningu"], "dur": 8, "llista": "DJ"}]
+    r = accions.baixar(Feina("baixar", "prova"), t, {"soundcloud": False})
+    assert len(r["per_triar"][0]["opcions"]) == 3
+    # encara no has triat: la segona vegada no la busca (ni dona opcions noves)
+    f = Feina("baixar", "prova")
+    r2 = accions.baixar(f, t, {"soundcloud": False})
+    assert r2["per_triar"] == [] and [len(g["opcions"]) for g in accions.per_triar()] == [3]
+    assert any("esperant que en triis" in x for x in f.log)
+    # "cap d'aquestes": la propera vegada es busca, pero els mateixos fitxers no surten
+    accions.descarta_opcions([o["path"] for o in accions.per_triar()[0]["opcions"]])
+    f = Feina("baixar", "prova")
+    r3 = accions.baixar(f, t, {"soundcloud": False})
+    assert r3["per_triar"] == [] and accions.per_triar() == [], "\n".join(f.log)
+    assert any("ja t'havia ensenyat" in x for x in f.log)
+
+
 def test_remixos_3_opcions_per_triar(entorn):
     """Remixos: no es busca amb el nom exacte; de cada canco surten fins a 3 remixos
        diferents per triar, el triat va a Remixos amb el prefix i els altres s'esborren."""

@@ -10,6 +10,7 @@ import threading
 import time
 
 from . import biblioteca, config, dades, etiquetes, opcions
+from . import opcions as opcions_mod      # dins de baixar(), 'opcions' es el parametre
 from .feines import escriu_report
 from .soulseek import Sockseek, fitxers_mp3
 from .text import art_tit_de_nom, atoks, clau_canco, keys_from, netexja, sa, titol_net
@@ -152,9 +153,17 @@ def baixar(f, tracks, opcions=None):
     for t in pendents:
         t.setdefault("clau", clau_canco(t["artists"], t["title"]))
         t["_ca"], t["_ct"] = consulta_csv(t)
+    # les que ja tenen opcions esperant que en triis una: no es tornen a buscar ni a preguntar
+    espera = opcions_mod.grups_pendents()
+    ja = [t for t in pendents if "b:" + t["clau"] in espera]
+    if ja:
+        f.say("   %d ja tenen opcions esperant que en triis una (Per triar): no les torno a buscar." % len(ja))
+        for t in ja:
+            f.say("      %s - %s" % (", ".join(t["artists"]), t["title"]))
+        pendents = [t for t in pendents if "b:" + t["clau"] not in espera]
     if not pendents:
         f.say("   No hi ha res a baixar.")
-        return {"fets": [], "fallats": [], "rebutjats": [], "gates": []}
+        return {"fets": [], "fallats": [], "rebutjats": [], "gates": [], "per_triar": []}
     usar_sc = opcions.get("soundcloud", cfg["fonts"].get("soundcloud", True))
     # el que ja s'ha baixat es veu a mesura; si s'atura, les que falten son "no baixades"
     f.parcial = lambda: {
@@ -428,7 +437,7 @@ def cerca_simple(f, b, ss, falten, per_triar):
             if atoks(" ".join(t["artists"])) & atoks(r.get("fitxer") or r.get("nom") or ""):
                 return True
             return bool(dur and dt and abs(dur - dt) <= 3)
-        trobades = opcions.busca(f, ss, tandes(t), b, filtre=sembla)
+        trobades = opcions.busca(f, ss, tandes(t), b, filtre=sembla, grup="b:" + t["clau"])
         if not trobades:
             continue
         for o in trobades:

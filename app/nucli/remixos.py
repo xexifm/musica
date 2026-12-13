@@ -64,9 +64,14 @@ def remixos(f, cancons, opcions=None):
     try:
         with Sockseek(f, cfg) as ss:
             f.say("== Buscant remixos de %d cancons (fins a %d opcions de cadascuna) ==" % (len(cancons), op.N))
+            espera = op.grups_pendents()
             for i, c in enumerate(cancons, 1):
                 f.comprova()
                 art, tit = c["artista"], c["titol"]
+                if "r:" + c["path"] in espera:
+                    f.say("   [%d/%d] %s - %s: ja te remixos esperant que en triis un (Per triar)" % (
+                        i, len(cancons), art, tit))
+                    continue
                 t = {"artists": [art], "title": tit}
                 net = titol_simple(tit)
                 consultes = [q + " remix" for q in tandes(t) if q.lower() != net.lower()]
@@ -78,7 +83,7 @@ def remixos(f, cancons, opcions=None):
                 def es_un_remix(r, net=net):
                     nom = os.path.splitext(r.get("nom") or "")[0]
                     return bool(_REMIX.search(nom)) and sa(net) in sa(nom.replace("_", " "))
-                trobades = op.busca(f, ss, consultes, b, filtre=es_un_remix)
+                trobades = op.busca(f, ss, consultes, b, filtre=es_un_remix, grup="r:" + c["path"])
                 if trobades:
                     g = {"grup": "r:" + c["path"], "tipus": "remix",
                          "objectiu": {"de": "%s - %s" % (art, tit), "artista": art, "titol": tit, "path": c["path"]},

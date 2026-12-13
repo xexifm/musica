@@ -14,6 +14,12 @@ Cada grup d'opcions te:
     objectiu  el que es buscava (la canco d'Spotify, o la canco de la qual es vol el remix)
     opcions   [{path, nom_original, cerca, usuari, khz, durada, semblanca?}]
 Es desa a <dades>/per_triar.json; els fitxers, a <base>/_per_confirmar (amagada).
+
+NO TORNAR A PREGUNTAR EL MATEIX (report de l'usuari): una canco que ja te opcions
+esperant no es torna a buscar (`grups_pendents`), i els fitxers que ja t'he ensenyat
+d'un grup (els que has dit que no, "cap", i el que has triat) es recorden a
+<dades>/opcions_vistes.json i no es tornen a oferir (`busca(..., grup=)`). Si surt un
+fitxer NOU, si que el pregunta.
 """
 import os
 import re
@@ -42,14 +48,18 @@ def dir_opcions(cfg=None):
     return d
 
 
-def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None):
+def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None):
     """Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
        'filtre(resultat)' i els baixa a la carpeta d'opcions, amb el control de
-       qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions."""
+       qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions.
+       Amb 'grup', no ofereix els fitxers que ja t'havia ensenyat d'aquell grup."""
     desti = dir_opcions(b.cfg)
     if not desti:
         return []
-    vistos, cands = set(), []
+    ja_vistes = vistes(grup) if grup else set()
+    if ja_vistes:
+        f.say("        (%d fitxers que ja t'havia ensenyat no te'ls torno a oferir)" % len(ja_vistes))
+    vistos, cands = set(ja_vistes), []
     for q in consultes:
         f.comprova()
         f.progres(text="Buscant: " + q)
@@ -137,13 +147,44 @@ def per_triar():
     return sorted(grups.values(), key=lambda g: -g["quan"])
 
 
+def grups_pendents():
+    """Els grups que tenen opcions esperant que en triis una (no es tornen a buscar)."""
+    return {g["grup"] for g in per_triar()}
+
+
+def _ruta_vistes():
+    return config.ruta_dades("opcions_vistes.json")
+
+
+def vistes(grup):
+    return set((config.llegeix_json(_ruta_vistes(), {}) or {}).get(grup, []))
+
+
+def _recorda_vistes(paths):
+    """Els fitxers d'aquestes opcions (per nom) ja t'han sortit: no es tornen a oferir."""
+    paths = set(paths)
+    d = config.llegeix_json(_ruta_vistes(), {}) or {}
+    canvi = False
+    for x in _llegeix():
+        o = x.get("opcio") or {}
+        if o.get("path") in paths and x.get("grup"):
+            k = nom_net(o.get("nom_original") or o.get("path"))
+            if k and k not in d.setdefault(x["grup"], []):
+                d[x["grup"]].append(k)
+                canvi = True
+    if canvi:
+        config.escriu_json(_ruta_vistes(), d)
+
+
 def _treu(paths):
     paths = set(paths)
     config.escriu_json(_ruta(), [x for x in _llegeix() if (x.get("opcio") or {}).get("path") not in paths])
 
 
 def descarta(paths):
-    """Aquestes opcions no: s'esborren (nomes de la carpeta d'opcions)."""
+    """Aquestes opcions no: s'esborren (nomes de la carpeta d'opcions) i es recorden
+       perque no es tornin a oferir ("cap d'aquestes" = descartar-les totes)."""
+    _recorda_vistes(paths or [])
     dir_c = os.path.normcase(config.carpetes().get("confirmar") or "\0")
     n = 0
     for p in paths or []:
@@ -180,6 +221,7 @@ def tria(f, path):
         b.a_nou(path, t, khz=next((o.get("khz") for o in g["opcions"] if o["path"] == path), None))
         desti = t.get("_path")
     altres = [o["path"] for o in g["opcions"] if o["path"] != path]
+    _recorda_vistes([path])
     descarta(altres)
     _treu([path])
     biblioteca.desa_cau()

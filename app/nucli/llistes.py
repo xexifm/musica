@@ -74,6 +74,8 @@ def compara(f, ids):
     f.say("")
     f.say("== Llegint les llistes d'Spotify ==")
     ign = ignorades()
+    from . import opcions
+    espera = opcions.grups_pendents()       # ja tenen opcions per triar: no es tornen a baixar
     out, vistos = [], set()
     total = [0]
     f.parcial = lambda: {"llistes": out, "total_falten": total[0]}
@@ -102,8 +104,9 @@ def compara(f, ids):
             t["ignorada"] = t["clau"] in ign
             t["repetida"] = t["clau"] in vistos
             vistos.add(t["clau"])
-            falten.append(track_publica(t) | {"repetida": t["repetida"]})
-        total[0] += sum(1 for t in falten if not t["ignorada"] and not t["repetida"])
+            falten.append(track_publica(t) | {"repetida": t["repetida"],
+                                              "per_triar": "b:" + t["clau"] in espera})
+        total[0] += sum(1 for t in falten if not t["ignorada"] and not t["repetida"] and not t["per_triar"])
         f.say("   %-24s %4d cancons, en falten %3d%s" % (nom[:24], len(tr), len(falten),
                                                          ("   [!] " + avis) if avis else ""))
         out.append({"id": pid, "nom": nom, "total": len(tr), "tens": tens,
