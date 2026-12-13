@@ -27,6 +27,7 @@ class SpotifyFals:
         return "tok"
 
     a_ma = {}             # nom de llista DJ -> cancons que l'usuari hi ha posat a ma
+    dur_local = 0
 
     def les_meves_llistes(self):
         return [{"id": "L1", "nom": "Barreja", "meva": True},
@@ -45,7 +46,7 @@ class SpotifyFals:
 
     def cerca(self, q, limit=10):
         if "Local" in q:
-            return [_t("sp-local", "Fisher", "Local", 0)]
+            return [_t("sp-local", "Fisher", "Local", SpotifyFals.dur_local)]
         return []
 
     def jo(self):
@@ -84,6 +85,8 @@ def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
     monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
     monkeypatch.setattr(llistes_dj, "Spotify", SpotifyFals)
     SpotifyFals.crides, SpotifyFals.llistes = [], {}
+    from nucli import biblioteca
+    SpotifyFals.dur_local = round((biblioteca.info(b) or {}).get("d") or 0)   # la mateixa durada: segur
 
     f = Feina("llistes_dj", "prova")
     r = llistes_dj.proposa(f, ["coleccio"])

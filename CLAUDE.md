@@ -283,7 +283,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    100 en 100; `/tracks` si `/items` dona 404). Cal el permis
    `spotify.SCOPES_LLISTES` (`connecta(scopes_necessaris=...)` torna a fer login).
    L'id d'una canco que nomes es en local es busca amb `dades._millor` i nomes si
-   `punts >= PUNTS_ID` (una llista amb cancons equivocades es pitjor que una que
+   `punts_10 >= PUNTS_ID` (7.5 de 10; una llista amb cancons equivocades es pitjor que una que
    falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
    Les llistes DJ del programa TAMBE es llegeixen (`en_dj`): el que l'usuari hi posa a
    ma a Spotify es reparteix com la resta; si es d'un altre genere canvia de llista

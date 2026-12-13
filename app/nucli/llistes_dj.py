@@ -22,11 +22,11 @@ from . import biblioteca, classifica, config
 from .comu import _arrels, fitxers_de
 from .feines import escriu_report
 from .spotify import LIKED, SCOPES_LLISTES, ErrorSpotify, Spotify
-from .text import artista_principal, clau_canco
+from .text import artista_principal, clau_canco, punts_10
 
 PREFIX = "DJ "
 SEGON = 0.35          # un segon genere amb aquest pes (o mes) tambe hi va
-PUNTS_ID = 7.0        # puntuacio minima per acceptar que un resultat d'Spotify es la teva canco
+PUNTS_ID = 7.5        # puntuacio minima (0-10, regla 46) per acceptar que un resultat d'Spotify es la teva canco
 
 
 def prefix(cfg=None):
@@ -224,7 +224,7 @@ def _busca_id(sp, c):
     if not res:
         return None
     m = dades._millor(res, c["artista"], c["titol"], c.get("dur") or 0, True)
-    return m.get("id") if m and m.get("punts", 0) >= PUNTS_ID else None
+    return m.get("id") if m and punts_10(m.get("punts", 0)) >= PUNTS_ID else None
 
 
 def _publica(c):
