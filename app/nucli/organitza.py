@@ -514,16 +514,16 @@ def exporta_rekordbox(f):
     if rb.get("per_genere", True):
         g = defaultdict(list)
         cl = cfg.get("classificacio") or {}
-        teus = [x["nom"] for x in cl.get("generes") or []]
+        from . import classifica
+        teus = classifica.estructura(cl.get("generes"))
         if teus:
-            # els mateixos noms que les llistes d'Spotify ("DJ + Genere", llistes_dj.py)
-            pref = cl.get("prefix_llistes")
-            pref = "DJ " if pref is None else pref
-            noms = {n.strip().lower(): n for n in teus}
+            # una llista per GENERE amb tots els seus subgeneres (Tech House, Deep House...
+            # -> "House"); els mateixos generes que les llistes "DJ ..." d'Spotify
+            mapa = classifica.mapa_etiquetes(teus)
             for p, e in items:
-                n = noms.get((e.get("g") or "").strip().lower())
-                g[pref + n if n else "(sense genere de la teva llista)"].append(p)
-            ordre = [pref + n for n in teus] + ["(sense genere de la teva llista)"]
+                gs = mapa.get((e.get("g") or "").strip().lower())
+                g[gs[0] if gs else "(sense genere de la teva llista)"].append(p)
+            ordre = [x["nom"] for x in teus] + ["(sense genere de la teva llista)"]
             carpeta("Llistes DJ", [(n, g[n]) for n in ordre])
         else:
             for p, e in items:

@@ -34,7 +34,7 @@ VISTES.etiquetes = async () => {
         if (!S.etiq || !S.etiq.buscant) return;
         S.etiq.feina_id = acum.feina_id;
         const nous = (acum.propostes || []).slice(S.etiq.propostes.length);
-        nous.forEach((p) => { S.etiqDec[p.path] = Object.fromEntries(Object.keys(p.canvis).map((k) => [k, true])); });
+        nous.forEach(decideixEtiq);
         S.etiq.propostes.push(...nous);
         if (S.vista === "etiquetes") afegeixPropostes(nous);
       },
@@ -45,7 +45,7 @@ VISTES.etiquetes = async () => {
     if (teResultat(e)) {
       S.etiq.feina_id = e.resultat.feina_id;
       const nous = e.resultat.propostes.slice(S.etiq.propostes.length);
-      nous.forEach((p) => { S.etiqDec[p.path] = Object.fromEntries(Object.keys(p.canvis).map((k) => [k, true])); });
+      nous.forEach(decideixEtiq);
       S.etiq.propostes.push(...nous);
     }
     if (S.vista === "etiquetes") pintaEtiquetes();
@@ -53,14 +53,25 @@ VISTES.etiquetes = async () => {
   if (S.etiq) pintaEtiquetes();
 };
 
+// PUNTUACIO 0-10 (la mateixa que a Gènere i energia; base.js): per sota del mínim, desmarcada
+const minimEtiq = () => +((S.ini.config.etiquetes || {}).minim ?? 7.5);
+function decideixEtiq(p) {
+  const m = minimEtiq();
+  S.etiqDec[p.path] = Object.fromEntries(Object.keys(p.canvis).map((k) => [k, passaMinim(p.canvis[k].punts, m)]));
+}
+const EXPLICA_DADES = `És <b>com de segur</b> estic que la cançó que he trobat (a Spotify o iTunes) és la teva. Sumo punts per: el <b>títol</b> exactament igual, les <b>paraules</b> del títol en comú, el mateix <b>artista</b> i, per al títol i l'artista, la mateixa <b>durada</b> (±3 s). Una <b>versió diferent</b> (remix, directe, edit...) en resta. <b>10</b> = segur que és la mateixa gravació · <b>7-9</b> = la mateixa cançó, però algun detall no lliga (la durada, un artista de més...) · <b>5-7</b> = dubtosa: escolta-la · per sota de 3,6 (títol) o 4,5 (any i caràtula) ni te la proposo. <b>—</b> = ve de MusicBrainz o Cover Art Archive, que no donen puntuació. La <b>brossa</b> no en té: sempre surt marcada.`;
+const fontPunts = (c) => `${etiquetaPunts(c.punts, minimEtiq(), c.font)}<span class="apagat petit">${h(c.font || "")}</span>`;
 function targetaProposta(p, i) {
+  const m = minimEtiq(), amaga = S.etiqAmaga;
+  const ves = (k) => p.canvis[k] && !(amaga && !passaMinim(p.canvis[k].punts, m));
+  if (!Object.keys(p.canvis).some(ves)) return "";
   const img = (m, t) => `<figure>${m && m.src ? `<img src="${m.src}">` : `<div class="buit">cap</div>`}<figcaption>${t}${m && m.w ? ` · ${m.w}×${m.h} · ${m.kb} KB` : ""}</figcaption></figure>`;
   const d = S.etiqDec[p.path] || {};
   return `<div class="targeta proposta" data-prop="${i}"><div class="fila"><b>${h(p.nom)}</b><span class="espai"></span>${botonsFitxer(p.path, { track: { artista: p.artista, titol: p.titol } })}<button class="ico" title="Descartar-ho: no m'ho tornis a proposar" data-descarta="${i}">${ico("x")}</button></div>
-      ${p.canvis.titol ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="titol" ${d.titol ? "checked" : ""}><span class="suau">Títol/artista</span><div class="de-a"><span class="vell">${h(p.canvis.titol.actual)}</span>→<span class="nou">${h(p.canvis.titol.proposat)}</span><span class="apagat petit">${h(p.canvis.titol.font)}</span></div></div>` : ""}
-      ${p.canvis.any ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="any" ${d.any ? "checked" : ""}><span class="suau">Any</span><div class="de-a"><span class="vell">${h(p.canvis.any.actual || "(buit)")}</span>→<span class="nou">${h(p.canvis.any.proposat)}</span><span class="apagat petit">${h(p.canvis.any.font)}</span></div></div>` : ""}
-      ${p.canvis.caratula ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="caratula" ${d.caratula ? "checked" : ""}><span class="suau">Caràtula</span><div class="caratules">${img(p.canvis.caratula.actual, "la teva")}<span class="suau">→</span>${img(p.canvis.caratula.proposat, "proposada")}</div></div>` : ""}
-      ${p.canvis.brossa ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="brossa" ${d.brossa ? "checked" : ""}><span class="suau">Brossa</span><div class="de-a"><span class="mono apagat">${h(p.canvis.brossa.camps.join(", "))}</span></div></div>` : ""}
+      ${ves("titol") ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="titol" ${d.titol ? "checked" : ""}><span class="suau">Títol/artista</span><div class="de-a"><span class="vell">${h(p.canvis.titol.actual)}</span>→<span class="nou">${h(p.canvis.titol.proposat)}</span>${fontPunts(p.canvis.titol)}</div></div>` : ""}
+      ${ves("any") ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="any" ${d.any ? "checked" : ""}><span class="suau">Any</span><div class="de-a"><span class="vell">${h(p.canvis.any.actual || "(buit)")}</span>→<span class="nou">${h(p.canvis.any.proposat)}</span>${fontPunts(p.canvis.any)}</div></div>` : ""}
+      ${ves("caratula") ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="caratula" ${d.caratula ? "checked" : ""}><span class="suau">Caràtula</span><div class="caratules">${img(p.canvis.caratula.actual, "la teva")}<span class="suau">→</span>${img(p.canvis.caratula.proposat, "proposada")}<span class="fila" style="gap:6px;align-self:center">${fontPunts(p.canvis.caratula)}</span></div></div>` : ""}
+      ${ves("brossa") ? `<div class="canvi"><input type="checkbox" data-i="${i}" data-k="brossa" ${d.brossa ? "checked" : ""}><span class="suau">Brossa</span><div class="de-a"><span class="mono apagat">${h(p.canvis.brossa.camps.join(", "))}</span></div></div>` : ""}
     </div>`;
 }
 const etiqPendents = () => S.etiq.propostes.filter((p) => !S.etiqFets.has(p.path));
@@ -105,10 +116,14 @@ function pintaEtiquetes() {
   const pend = P.map((p, i) => [p, i]).filter(([p]) => !S.etiqFets.has(p.path));
   $("#e-res").innerHTML = `
     <div class="fila mb" id="e-cap-fila"><div class="fila" id="e-cap">${etiqCapcalera()}</div><span class="espai"></span>${botonsMarca("etiq")}</div>
+    <div class="targeta mb">${filtrePunts("etiq", minimEtiq(), S.etiqAmaga, EXPLICA_DADES)}</div>
     <div id="e-llista">${pend.map(([p, i]) => targetaProposta(p, i)).join("")}</div>
     ${pend.length ? "" : `<div class="targeta suau" id="e-buit">${S.etiq.buscant ? "Encara no n'he trobat cap amb canvis. Van sortint aquí a mesura que les trobo." : "Res a proposar: tot està com toca."}</div>`}
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="e-n">${etiqNCanvis()}</b> canvis marcats</span><span class="espai"></span><button class="btn prim gran" id="e-aplica">${ico("check")}Aplicar els marcats</button></div>`;
   lligaTargetes($("#e-res"));
+  lligaFiltrePunts("etiq", {
+    desa: async (v) => { await api().desa_config({ etiquetes: { minim: v } }); S.ini.config.etiquetes = { ...(S.ini.config.etiquetes || {}), minim: v }; etiqPendents().forEach(decideixEtiq); },
+    amaga: (v) => { S.etiqAmaga = v; }, repinta: pintaEtiquetes });
   const totes = (v) => () => { etiqPendents().forEach((p) => Object.keys(p.canvis).forEach((k) => (S.etiqDec[p.path][k] = v))); pintaEtiquetes(); };
   $("[data-marca='etiq']").onclick = totes(true);
   $("[data-desmarca='etiq']").onclick = totes(false);

@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 from .spotify import ErrorSpotify, UA_WEB
-from .text import artista_principal, keys_from, puntua, titol_net
+from .text import artista_principal, keys_from, punts_10, puntua, titol_net
 
 UA_MB = "MusicaApp/2.0 (eina personal d'etiquetatge)"
 
@@ -110,7 +110,7 @@ def cerca_itunes(artist, title, dur=0, estricte=True):
 
 
 def identifica(sp, artist, title, dur=0, llindar=5.0, estricte=True, detall=None):
-    """(candidat, 'Font (punts)') o (None, '')."""
+    """(candidat, 'Font') o (None, ''). El candidat porta "punts10": la puntuacio 0-10."""
     opcions = []
     try:
         s = cerca_spotify(sp, artist, title, dur, estricte, detall)
@@ -140,7 +140,8 @@ def identifica(sp, artist, title, dur=0, llindar=5.0, estricte=True, detall=None
     punts, cand, font = opcions[0]
     if punts < llindar:
         return None, ""
-    return cand, "%s (%.1f punts)" % (font, punts)
+    cand["punts10"] = punts_10(punts, estricte)
+    return cand, font
 
 
 _mb_ultim = [0.0]
@@ -184,26 +185,32 @@ def caratula_coverart(rgid):
         return None
 
 
-def busca_dades(sp, artist, title, vol_any, vol_cover, dur=0, llindar=4.5):
-    """(any, bytes_caratula, font)."""
+def busca_dades(sp, artist, title, vol_any, vol_cover, dur=0, llindar=4.5, info=None):
+    """(any, bytes_caratula, font). Si es passa 'info' (dict), hi deixa la puntuacio 0-10 de
+       cada dada: info["any"], info["caratula"] (None si ve de MusicBrainz, que no puntua)."""
     any_, cover, fonts = "", None, []
+    info = {} if info is None else info
     cand, font = identifica(sp, artist, title, dur, llindar=llindar, estricte=False)
     if cand:
         if vol_any and cand.get("year"):
             any_ = cand["year"]
+            info["any"] = cand.get("punts10")
             fonts.append("any: " + font)
         if vol_cover and cand.get("cover"):
             cover = baixa_caratula(cand["cover"])
             if cover:
+                info["caratula"] = cand.get("punts10")
                 fonts.append("caratula: " + font)
     if (vol_any and not any_) or (vol_cover and not cover):
         mb = cerca_musicbrainz(artist, title)
         if mb:
             if vol_any and not any_ and mb["year"]:
                 any_ = mb["year"]
+                info["any"] = None
                 fonts.append("any: MusicBrainz")
             if vol_cover and not cover:
                 cover = caratula_coverart(mb.get("rgid"))
                 if cover:
+                    info["caratula"] = None
                     fonts.append("caratula: Cover Art Archive")
     return any_, cover, ", ".join(fonts)

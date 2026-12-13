@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from nucli.text import clau_canco, keys_from, kt, netexja, puntua, atoks, art_tit_de_nom, unic
+from nucli.text import clau_canco, keys_from, kt, netexja, puntua, punts_10, atoks, art_tit_de_nom, unic
 
 
 def test_kt_treu_versions_i_accents():
@@ -24,6 +24,14 @@ def test_puntua_diferencia_gravacions():
     altre = puntua("Losing It", ["Altra Gent"], 247, "Losing It", "Fisher", 248)
     assert bo > 5 > remix
     assert altre == -99
+
+
+def test_punts_sobre_10():
+    """La mateixa escala 0-10 que Genere i energia: 10 = la mateixa gravacio segur."""
+    bo = puntua("Losing It", ["Fisher"], 247, "Losing It", "Fisher", 248)
+    assert punts_10(bo) == 10.0
+    assert punts_10(puntua("Losing It", ["Fisher"], 0, "Losing It", "Fisher", 0)) == 7.1   # sense durada
+    assert punts_10(-99) == 0.0 and punts_10(12, estricte=False) == 10.0
 
 
 def test_noms_de_fitxer(tmp_path):

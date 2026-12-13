@@ -91,9 +91,17 @@ FAMILIES = [
 ]
 NOM_FAMILIA = {k: n for k, n, _m, _e in FAMILIES}
 MACRO = {k: m for k, _n, m, _e in FAMILIES}
-NOM_MACRO = {"house": "House", "techno": "Techno", "bass": "Bass", "dance": "EDM / Dance", "classics": "Disco / Funk",
-             "latin": "Llatí", "urban": "Urbà", "chill": "Chill", "rock": "Rock / Indie", "pop": "Pop",
+# Noms CURTS (una o dues paraules): son els que van a l'etiqueta Genere i el
+# rekordbox busca amb "Genere conte ..." (els subgeneres porten el nom del genere).
+NOM_MACRO = {"house": "House", "techno": "Techno", "bass": "Bass", "dance": "EDM", "classics": "Disco",
+             "latin": "Llatí", "urban": "Urbà", "chill": "Chill", "rock": "Rock", "pop": "Pop",
              "local": "Català", "other": "Altres"}
+NOM_CURT = {"catala": "Català", "tech_house": "Tech House", "deep_house": "Deep House", "afro_house": "Afro House",
+            "melodic": "Melodic", "bass": "Bass", "trance": "Trance", "techno": "Techno", "edm": "EDM",
+            "house": "House", "disco": "Disco", "reggaeton": "Reggaeton", "latin": "Llatí", "hiphop": "Hip Hop",
+            "rnb": "R&B", "afro": "Afrobeats", "chill": "Chill", "rock": "Rock", "pop": "Pop", "other": "Altres"}
+MAX_SUB = 3           # subgeneres per genere (com a molt)
+PART_SUB = 0.10       # una familia amb menys del 10% del genere no fa subgenere sola
 _EXACTES = {e: k for k, _n, _m, es in FAMILIES for e in es}
 
 
@@ -453,18 +461,95 @@ def agrupa(comptes, minim=8, maxim=10):
         m = macro_de(g)
         top = max(g["families"], key=lambda k: comptes.get(k, 0))
         if len(g["families"]) == 1 or comptes.get(top, 0) >= 0.85 * g["n"]:
-            g["nom"] = NOM_FAMILIA[top]           # la resta hi son de passada
+            g["nom"] = NOM_MACRO[MACRO[top]] if m else NOM_CURT[top]
         elif m:
             g["nom"] = NOM_MACRO[m]
         else:
-            g["nom"] = " / ".join(NOM_FAMILIA[k].split(" / ")[0] for k in sorted(g["families"], key=lambda k: -comptes.get(k, 0))[:2])
+            g["nom"] = NOM_CURT[top]
         g["n"] = int(round(g["n"]))
         g["pct"] = round(100.0 * g["n"] / total, 1)
     noms = Counter(g["nom"] for g in grups)          # sense noms repetits
     for g in grups:
         if noms[g["nom"]] > 1:
-            g["nom"] = NOM_FAMILIA[max(g["families"], key=lambda k: comptes.get(k, 0))]
+            g["nom"] = NOM_CURT[max(g["families"], key=lambda k: comptes.get(k, 0))]
+    for g in grups:
+        g["subgeneres"] = subdivideix(g, comptes)
     return grups
+
+
+def nom_sub(familia_, genere):
+    """El nom d'un subgenere: sempre amb el nom del genere dins (Tech House, Melodic
+       Techno...), perque la llista intel.ligent "Genere conte House" el reculli."""
+    base = NOM_CURT.get(familia_, familia_)
+    if genere.lower() in base.lower():
+        return base
+    if base.lower() in genere.lower():
+        return genere
+    return "%s %s" % (base, genere)
+
+
+def subdivideix(g, comptes):
+    """1-3 subgeneres d'un genere: les families amb mes pes (>=10%) i la resta amb
+       la que mes s'hi assembla. [{nom, families, n}]"""
+    fams = sorted(g["families"], key=lambda k: -comptes.get(k, 0))
+    tot = sum(comptes.get(k, 0) for k in fams) or 1
+    caps = [k for k in fams if comptes.get(k, 0) >= PART_SUB * tot][:MAX_SUB] or fams[:1]
+    subs = {k: [k] for k in caps}
+    for k in fams:
+        if k not in subs:
+            desti = min(caps, key=lambda c: (distancia(k, c), -comptes.get(c, 0)))
+            subs[desti].append(k)
+    out, vistos = [], set()
+    for k in caps:
+        nom = nom_sub(k, g["nom"])
+        if nom.lower() in vistos:                 # dues families amb el mateix nom: van juntes
+            next(x for x in out if x["nom"].lower() == nom.lower())["families"] += subs[k]
+            continue
+        vistos.add(nom.lower())
+        out.append({"nom": nom, "families": subs[k], "n": int(round(sum(comptes.get(x, 0) for x in subs[k])))})
+    return out
+
+
+# ---------------------------------------------------------------------------
+#  Estructura desada: [{nom, subgeneres: [{nom, families}]}] (+ "families" = totes)
+# ---------------------------------------------------------------------------
+def estructura(generes):
+    """La llista de l'usuari amb subgeneres (les velles, sense, en tenen un: el genere)."""
+    out = []
+    for g in generes or []:
+        subs = [x for x in (g.get("subgeneres") or []) if (x.get("nom") or "").strip()]
+        if not subs:
+            subs = [{"nom": g["nom"], "families": list(g.get("families") or [])}]
+        fams = [k for x in subs for k in x.get("families") or []]
+        out.append({"nom": g["nom"], "subgeneres": subs, "families": fams})
+    return out
+
+
+def mapa_etiquetes(generes):
+    """{etiqueta Genere en minuscules: (genere, subgenere)}. El nom del genere sol
+       tambe val (una canco que es House pero no de cap subgenere)."""
+    m = {}
+    for g in estructura(generes):
+        m[g["nom"].strip().lower()] = (g["nom"], g["nom"])
+        for x in g["subgeneres"]:
+            m.setdefault(x["nom"].strip().lower(), (g["nom"], x["nom"]))
+    return m
+
+
+def avisos_noms(generes):
+    """Subgeneres que la llista intel.ligent del rekordbox ("Genere conte X") no
+       recolliria be: sense el nom del seu genere, o amb el d'un altre genere."""
+    est = estructura(generes)
+    out = []
+    for g in est:
+        for x in g["subgeneres"]:
+            n = x["nom"].lower()
+            if g["nom"].lower() not in n:
+                out.append({"genere": g["nom"], "sub": x["nom"], "tipus": "falta"})
+            for h in est:
+                if h is not g and h["nom"].lower() in n and h["nom"].lower() not in g["nom"].lower():
+                    out.append({"genere": g["nom"], "sub": x["nom"], "tipus": "altre", "altre": h["nom"]})
+    return out
 
 
 def proposa_generes(f, quina=None):
@@ -513,14 +598,17 @@ def proposa_generes(f, quina=None):
     f.say("== Proposta: %d generes ==" % len(grups))
     for g in grups:
         f.say("   %-24s %5d cancons (%4.1f%%)   %s" % (g["nom"], g["n"], g["pct"], ", ".join(g["exemples"][:4])))
+        f.say("      %s" % " · ".join(x["nom"] for x in g["subgeneres"]))
     if sense[0]:
         f.say("   (%d cancons d'artistes sense cap etiqueta a internet)" % sense[0])
     escriu_report(f, "Proposta de generes", [("Cancons", len(fitxers)), ("Artistes", len(per_artista)),
                                             ("Generes", len(grups))],
-                  [("GENERES PROPOSATS", "Nom, cancons, families d'estil que hi entren i artistes d'exemple.",
-                    ["   %s  (%d, %.1f%%)\n        %s\n        %s" % (g["nom"], g["n"], g["pct"],
-                                                                     ", ".join(NOM_FAMILIA[k] for k in g["families"]),
-                                                                     ", ".join(g["exemples"])) for g in grups])])
+                  [("GENERES PROPOSATS", "Genere (cancons), subgeneres (el que va a l'etiqueta) i artistes d'exemple.",
+                    ["   %s  (%d, %.1f%%)\n        %s\n        %s" % (
+                        g["nom"], g["n"], g["pct"],
+                        " · ".join("%s [%s]" % (x["nom"], ", ".join(NOM_FAMILIA[k] for k in x["families"]))
+                                   for x in g["subgeneres"]),
+                        ", ".join(g["exemples"])) for g in grups])])
     return res
 
 
@@ -538,14 +626,29 @@ def _amb_exemples(grups, exemples, etiquetes):
 
 
 def desa_generes(generes):
-    """[{nom, families}] -> config. Torna la llista desada."""
-    net, vistos = [], set()
+    """[{nom, subgeneres: [{nom, families}]}] -> config. Torna la llista desada.
+       Una familia nomes pot ser a un subgenere; un nom (genere o subgenere) un sol cop."""
+    net, vistos, fams_vistes = [], set(), set()
     for g in generes or []:
         nom = (g.get("nom") or "").strip()
         if not nom or nom.lower() in vistos:
             continue
         vistos.add(nom.lower())
-        net.append({"nom": nom, "families": [k for k in g.get("families") or [] if k in NOM_FAMILIA]})
+        subs = g.get("subgeneres") or [{"nom": nom, "families": g.get("families") or []}]
+        subs_net = []
+        for x in subs:
+            ns = (x.get("nom") or "").strip()
+            fams = [k for k in x.get("families") or [] if k in NOM_FAMILIA and k not in fams_vistes]
+            fams_vistes.update(fams)
+            if not ns:
+                continue
+            if ns.lower() in vistos and ns.lower() != nom.lower():
+                continue
+            vistos.add(ns.lower())
+            subs_net.append({"nom": ns, "families": fams})
+        if not subs_net:
+            subs_net = [{"nom": nom, "families": []}]
+        net.append({"nom": nom, "subgeneres": subs_net, "families": [k for x in subs_net for k in x["families"]]})
     config.actualitza({"classificacio": {"generes": net}})
     return net
 
@@ -572,18 +675,44 @@ def descarta(claus):
 
 
 def _per_genere(rep, generes):
-    """Repartiment per families -> {nom del genere: pes}."""
+    """Repartiment per families -> {nom del genere: pes} (generes = estructura())."""
     out = Counter()
-    for g in generes:
+    for g in estructura(generes):
         for k in g["families"]:
             out[g["nom"]] += rep.get(k, 0.0)
     return out
 
 
+def _normalitza(d):
+    d = {k: v for k, v in d.items() if v > 0}
+    s = sum(d.values())
+    return {k: v / s for k, v in d.items()} if s else {}
+
+
+def tria_sub(G, rep_net, vots_so):
+    """El subgenere dins del genere G: (nom, pes 0-1). Si no esta clar (<0.4), el
+       nom del genere sol (la canco es d'aquest genere pero de cap subgenere)."""
+    subs = [x["nom"] for x in G["subgeneres"]]
+    if len(subs) == 1:
+        return subs[0], 1.0
+    p_net = _normalitza({x["nom"]: sum(rep_net.get(k, 0.0) for k in x["families"]) for x in G["subgeneres"]})
+    p_so = _normalitza({k: v for k, v in (vots_so or {}).items() if k in subs})
+    if p_net and p_so:
+        ps = Counter({k: 0.65 * v for k, v in p_net.items()}) + Counter({k: 0.35 * v for k, v in p_so.items()})
+    else:
+        ps = Counter(p_net or p_so)
+    if not ps:
+        return G["nom"], 0.0
+    sub, pes = ps.most_common(1)[0]
+    return (sub if pes >= 0.4 else G["nom"]), pes
+
+
 def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, minim=None):
     cfg = config.carrega()
     cl = cfg.get("classificacio") or {}
-    generes = cl.get("generes") or []
+    generes = estructura(cl.get("generes"))
+    mapa = mapa_etiquetes(generes)
+    per_nom = {g["nom"]: g for g in generes}
     minim = float(minim if minim is not None else cl.get("minim", MINIM_DEFECTE))
     vol_gen = "genere" in camps and bool(generes)
     vol_en = "energia" in camps
@@ -593,11 +722,10 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     fitxers = fitxers_de(arrels)
     k = _carpetes(cfg)
     base = [x for x in (k.get("noves"), k.get("coleccio")) if x and os.path.isdir(x)]
-    noms_gen = {g["nom"].lower(): g["nom"] for g in generes}
     desc = config.llegeix_json(_ruta_descarts(), {}) or {}
     propostes = []
     res = {"propostes": propostes, "minim": minim, "generes": [g["nom"] for g in generes], "feina_id": f.id,
-           "apresos": {}}
+           "apresos": {}, "arbre": [{"nom": g["nom"], "subs": [x["nom"] for x in g["subgeneres"]]} for g in generes]}
     f.parcial = res
     so = espectre.disponible()
 
@@ -605,10 +733,10 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     f.say("== Aprenent de les teves cancons ==")
     if not so:
         f.say("   (Sense ffmpeg/numpy no puc escoltar com sonen: l'energia no es pot proposar.)")
-    X_en, y_en, X_gen, y_gen, idx = [], [], [], [], {}
+    X_en, y_en, X_gen, y_gen, y_sub, idx = [], [], [], [], [], {}
     if so:
         totes = fitxers_de(base)
-        mostra_ = [p for p in totes if _te_classificacio(p, noms_gen)]
+        mostra_ = [p for p in totes if _te_classificacio(p, mapa)]
         noves = [p for p in mostra_ if not (biblioteca.info(p) or {}).get("ft")]
         if noves:
             f.say("   Escoltant %d cancons que encara no coneixia (nomes la primera vegada)..." % len(noves))
@@ -627,14 +755,16 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
                 idx.setdefault(os.path.normcase(p), {})["en"] = len(y_en)
                 X_en.append(ft)
                 y_en.append(en)
-            g = noms_gen.get((e.get("g") or "").strip().lower())
-            if g:
+            gs = mapa.get((e.get("g") or "").strip().lower())
+            if gs:
                 idx.setdefault(os.path.normcase(p), {})["gen"] = len(y_gen)
                 X_gen.append(ft)
-                y_gen.append(g)
+                y_gen.append(gs[0])
+                y_sub.append(gs[1])
         biblioteca.desa_cau()
     v_en = Veins(X_en, y_en) if len(y_en) >= 20 else None
     v_gen = Veins(X_gen, y_gen) if len(y_gen) >= 30 else None
+    v_sub = Veins(X_gen, y_sub) if len(y_gen) >= 30 else None
     res["apresos"] = {"energia": len(y_en), "genere": len(y_gen)}
     f.say("   %d cancons amb energia i %d amb un dels teus generes per comparar." % (len(y_en), len(y_gen)))
     if vol_en and v_en is None:
@@ -674,10 +804,13 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
                 pg = Counter({g: 0.8 * v for g, v in p_so.items()})
             if pg:
                 g, pes = pg.most_common(1)[0]
-                if g.lower() != (fila["genere_actual"] or "").strip().lower():
-                    clau = _clau_descart(p, "genere", g)
+                G = per_nom[g]
+                sub, psub = tria_sub(G, rep_net, v_sub.vota(ft, jo.get("gen")) if v_sub is not None and ft is not None else {})
+                if sub.lower() != (fila["genere_actual"] or "").strip().lower():
+                    clau = _clau_descart(p, "genere", sub)
                     if clau not in desc:
-                        fila["genere"] = {"proposat": g, "punts": round(10 * pes, 1), "descart": clau,
+                        fila["genere"] = {"proposat": sub, "genere": g, "punts": round(10 * pes, 1), "descart": clau,
+                                          "punts_sub": round(10 * psub, 1) if len(G["subgeneres"]) > 1 else None,
                                           "de_internet": round(10 * p_net.get(g, 0), 1) if p_net else None,
                                           "de_so": round(10 * p_so.get(g, 0), 1) if p_so else None,
                                           "altres": [x for x, _ in pg.most_common(3)[1:]]}
@@ -721,9 +854,9 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     return res
 
 
-def _te_classificacio(p, noms_gen):
+def _te_classificacio(p, mapa):
     e = biblioteca.info(p) or {}
-    return biblioteca.energia(e.get("al")) in ENERGIES or (e.get("g") or "").strip().lower() in noms_gen
+    return biblioteca.energia(e.get("al")) in ENERGIES or (e.get("g") or "").strip().lower() in mapa
 
 
 # ---------------------------------------------------------------------------

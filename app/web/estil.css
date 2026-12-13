@@ -683,8 +683,19 @@ th.ordena.on { color: var(--cia); }
 /* ---- Gènere i energia (ronda 12) ---- */
 .g-opcions { flex-wrap: wrap; gap: 12px; }
 .ge-llista { display: flex; flex-direction: column; gap: 6px; }
-.ge-fila { display: grid; grid-template-columns: 190px 150px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
-.ge-fila .ge-ex { flex-basis: 100%; }
+.ge-fila { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.ge-cap { display: flex; align-items: center; gap: 10px; }
+.ge-cap .ge-nom { width: 190px; }
+.ge-cap .ge-barra { width: 170px; }
+.ge-subs { display: flex; flex-direction: column; gap: 4px; padding-left: 22px; border-left: 2px solid var(--vora2); margin-left: 8px; }
+.ge-sub { display: grid; grid-template-columns: 210px 1fr auto; align-items: start; gap: 10px; }
+.ge-snom input { width: 100%; font-size: 13px; padding: 4px 8px; }
+.ge-snom input.avis { border-color: var(--avis); }
+.ge-avis { color: var(--avis); margin-top: 3px; line-height: 1.3; }
+.ge-nousub { align-self: flex-start; }
+.ge-resum { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 16px; }
+.ge-resum div { display: flex; flex-direction: column; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.ge-resum .suau { font-size: 13px; }
 .ge-nom { font-weight: 600; }
 .ge-barra { position: relative; height: 22px; border-radius: 6px; background: rgba(255, 255, 255, .05); overflow: hidden; }
 .ge-barra i { position: absolute; inset: 0 auto 0 0; background: var(--grad); opacity: .55; }
@@ -700,7 +711,7 @@ th.ordena.on { color: var(--cia); }
 .g-cel .vell { color: var(--apagat, #8a8399); text-decoration: line-through; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
 .g-cel select { padding: 3px 6px; font-size: 13px; max-width: 170px; }
 .g-taula td { vertical-align: middle; }
-@media (max-width: 1150px) { .ge-fila { grid-template-columns: 150px 110px 1fr auto auto; } }
+@media (max-width: 1150px) { .ge-sub { grid-template-columns: 170px 1fr auto; } .ge-cap .ge-barra { width: 120px; } }
 
 /* Assistent del primer cop (pas a pas) */
 .as-passos { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--apagat); }
@@ -713,3 +724,13 @@ th.ordena.on { color: var(--cia); }
 .as-op.on { border-color: var(--lila); background: rgba(155, 123, 255, .22); }
 .as-resum { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
 #as .passos { margin: 0; }
+
+/* Puntuació 0-10 (filtrePunts, estàndard) */
+.punts-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.punts-barra input[type=number] { width: 64px; }
+.punts-info summary { cursor: pointer; color: var(--suau); font-size: 13px; }
+.punts-info[open] { flex-basis: 100%; background: var(--sup2); border: 1px solid var(--vora); border-radius: 12px; padding: 10px 14px; }
+.punts-info[open] summary { margin-bottom: 8px; }
+.punts-escala { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; }
+.punts-escala .etiqueta:not(:first-child) { margin-left: 8px; }
+.etiqueta.punts { font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }

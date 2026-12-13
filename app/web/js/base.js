@@ -393,6 +393,29 @@ function capEina(titol, desc, seccio, accions = "") {
   return `<div class="cap"><div><h1>${titol}</h1><p>${desc}</p></div><div class="accions">${accions}
     ${seccio ? `<button class="ico cfg" title="Configuració de ${h(titol)}" data-cfg="${seccio}">${ico("config")}</button>` : ""}</div></div>`;
 }
+/* PUNTUACIO (0-10): la mateixa a totes les propostes (Gènere i energia, Dades d'Spotify).
+   Les de 'minim' o més surten marcades; la resta, desmarcades. filtrePunts() és la
+   barra estàndard: mínim (es desa), "només les de X o més" i què vol dir cada número. */
+const colorPunts = (pt, m) => (pt == null ? "" : pt >= m ? "ok" : pt >= m - 2 ? "avis" : "");
+const passaMinim = (pt, m) => pt == null || pt >= m;
+function etiquetaPunts(pt, m, detall = "") {
+  if (pt == null) return `<span class="etiqueta punts" title="Sense puntuació${detall ? ": " + h(detall) : ""}">—</span>`;
+  return `<span class="etiqueta punts ${colorPunts(pt, m)}" title="Puntuació ${pt.toFixed(1)} de 10${detall ? " · " + h(detall) : ""}">${pt.toFixed(1)}</span>`;
+}
+function filtrePunts(id, m, amaga, explicacio) {
+  return `<div class="punts-barra" id="${id}-punts">
+      <label class="fila petit suau" title="Les propostes amb menys punts surten desmarcades">Puntuació mínima <input type="number" id="${id}-minim" min="0" max="10" step="0.5" value="${m}"></label>
+      <label class="fila petit suau"><input type="checkbox" id="${id}-amaga" ${amaga ? "checked" : ""}>Amaga les de menys de ${m}</label>
+      <details class="punts-info"><summary>Què vol dir la puntuació?</summary>
+        <div class="punts-escala"><span class="etiqueta punts ok">10</span> segur <span class="etiqueta punts ok">${m}</span> el teu mínim: d'aquí amunt, marcades
+          <span class="etiqueta punts avis">${Math.max(0, m - 2)}</span> fins a 2 per sota: desmarcades, mira-les <span class="etiqueta punts">${Math.max(0, m - 2.5)}</span> desmarcades</div>
+        <div class="petit suau">${explicacio}</div></details></div>`;
+}
+function lligaFiltrePunts(id, { desa, repinta, amaga }) {
+  const i = $(`#${id}-minim`), a = $(`#${id}-amaga`);
+  if (i) i.onchange = async () => { const v = Math.max(0, Math.min(10, parseFloat(i.value) || 0)); await desa(v); repinta(); };
+  if (a) a.onchange = () => { amaga(a.checked); repinta(); };
+}
 function botonsMarca(id) {
   return `<button class="btn fantasma" data-marca="${id}">${ico("check")}Marca-les totes</button><button class="btn fantasma" data-desmarca="${id}">Desmarca-les totes</button>`;
 }

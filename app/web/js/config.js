@@ -100,9 +100,12 @@ VISTES.config = async (anar) => {
       grup("Etiquetes",
         fila("Prefix dels remixos", "Es posa davant de l'artista dels remixos que tries.", `<input type="text" data-k="etiquetes.prefix_remix" value="${v("etiquetes", "prefix_remix")}" style="width:160px">`) +
         fila("Mp3tag", "Opcional: les etiquetes ja es poden editar a Biblioteca. Si el tens, cada cançó té un botó per obrir-la amb el Mp3tag.", ruta("programes", "mp3tag", S.ini.programes.mp3tag || "no instal·lat (no cal)", true))) +
+      grup("Puntuació de les propostes (0 a 10)",
+        fila("Dades d'Spotify", "Les propostes amb menys punts surten desmarcades. 10 = segur que és la mateixa gravació; 7,5 = la mateixa cançó amb algun detall que no lliga. També es canvia a la mateixa pantalla.", num_("etiquetes.minim", c.etiquetes.minim ?? 7.5, 0.5, "de 10")) +
+        fila("Gènere i energia", "10 = totes les pistes diuen el mateix; 7,5 = tres de cada quatre.", num_("classificacio.minim", (c.classificacio || {}).minim ?? 7.5, 0.5, "de 10"))) +
       avancat(
-        fila("Exigència per proposar títol i artista", "Més alt = més segur ha d'estar abans de proposar un canvi a Dades d'Spotify.", num_("etiquetes.llindar_titol", c.etiquetes.llindar_titol, 0.5)) +
-        fila("Exigència per proposar any i caràtula", "", num_("etiquetes.llindar_dades", c.etiquetes.llindar_dades, 0.5))))}
+        fila("Mínim per proposar títol i artista", "Per sota d'aquí ni te'l proposo. Escala interna de 0 a 14 (5 = 3,6 sobre 10).", num_("etiquetes.llindar_titol", c.etiquetes.llindar_titol, 0.5)) +
+        fila("Mínim per proposar any i caràtula", "Escala de 0 a 10 (4,5 = 4,5 sobre 10).", num_("etiquetes.llindar_dades", c.etiquetes.llindar_dades, 0.5))))}
 
     ${sec("rekordbox", "rekordbox", "El programa escriu un rekordbox.xml amb la col·lecció i llistes fetes; el rekordbox l'importa i analitza les cançons.",
       grup("",

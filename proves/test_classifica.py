@@ -69,12 +69,14 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     base = tmp_path / "BASE"
     col, noves = base / "2 Música", base / "1 Noves"
     for i in range(12):
-        _mp3(str(col / ("fort%d.mp3" % i)), mp3_bo, "Fisher", "Fort %d" % i, "+5", "House")
+        _mp3(str(col / ("fort%d.mp3" % i)), mp3_bo, "Fisher", "Fort %d" % i, "+5", "Tech House")
         _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+1", "Català")
-    a = _mp3(str(noves / "a.mp3"), mp3_bo, "Fisher", "Nova", genere="Tech House")
+    a = _mp3(str(noves / "a.mp3"), mp3_bo, "Fisher", "Nova", genere="Deep House")
     b = _mp3(str(noves / "b.mp3"), to_greu, "Txarango", "Tranquil·la")
     config.actualitza({"carpetes": {"base": str(base)}, "classificacio": {"generes": [
-        {"nom": "House", "families": ["house", "tech_house", "deep_house"]},
+        {"nom": "House", "subgeneres": [{"nom": "Tech House", "families": ["tech_house"]},
+                                        {"nom": "Deep House", "families": ["deep_house"]},
+                                        {"nom": "House", "families": ["house"]}]},
         {"nom": "Català", "families": ["catala"]}]}})
     tags = {"Fisher": {"tech house": 3, "house": 1}, "Txarango": {"catalan": 2, "reggae": 1}}
     monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
@@ -84,15 +86,18 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     f = Feina("classifica", "prova")
     r = classifica.proposa(f, ["noves"])
     per = {os.path.basename(x["path"]): x for x in r["propostes"]}
-    assert r["apresos"] == {"energia": 24, "genere": 24}, "\n".join(f.log)
-    assert per["a.mp3"]["genere"]["proposat"] == "House" and per["a.mp3"]["energia"]["proposat"] == "+5"
+    assert r["apresos"] == {"energia": 24, "genere": 25}  # a.mp3 (Deep House) tambe compta, "\n".join(f.log)
+    # dos nivells: genere House (llistes) > subgenere Tech House (etiqueta)
+    assert per["a.mp3"]["genere"]["proposat"] == "Tech House" and per["a.mp3"]["genere"]["genere"] == "House"
+    assert per["a.mp3"]["genere"]["punts_sub"] >= 7.5 and per["a.mp3"]["energia"]["proposat"] == "+5"
+    assert r["arbre"][0] == {"nom": "House", "subs": ["Tech House", "Deep House", "House"]}
     assert per["b.mp3"]["genere"]["proposat"] == "Català" and per["b.mp3"]["energia"]["proposat"] == "+1"
     assert per["a.mp3"]["energia"]["punts"] >= 9 and per["b.mp3"]["genere"]["punts"] >= 7.5
     assert biblioteca.info(a).get("ft")                               # com sona, a la memoria
     # aplicar nomes el marcat; el descartat no es torna a proposar
-    classifica.aplica(Feina("x", "prova"), [{"path": a, "genere": "House", "energia": "+5"}],
+    classifica.aplica(Feina("x", "prova"), [{"path": a, "genere": "Tech House", "energia": "+5"}],
                       [per["b.mp3"]["genere"]["descart"]])
-    assert str(ID3(a)["TCON"]) == "House" and str(ID3(a)["TALB"]) == "+5"
+    assert str(ID3(a)["TCON"]) == "Tech House" and str(ID3(a)["TALB"]) == "+5"
     assert biblioteca.info(a).get("ft")                               # no es perd en reescriure
     r2 = classifica.proposa(Feina("classifica", "prova"), ["noves"])
     per2 = {os.path.basename(x["path"]): x for x in r2["propostes"]}
@@ -112,9 +117,25 @@ def test_proposa_generes(tmp_path, monkeypatch, mp3_bo):
     monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
     r = classifica.proposa_generes(Feina("g", "prova"), ["coleccio"])
     noms = [g["nom"] for g in r["grups"]]
-    assert noms[0] == "Tech House" and "Reggaeton" in noms and "Català" in noms
+    assert noms[0] == "House" and "Llatí" in noms and "Català" in noms
     assert r["grups"][0]["exemples"][:1] == ["A0"]
-    desat = classifica.desa_generes([{"nom": "House", "families": ["tech_house"]}, {"nom": "house", "families": []},
-                                     {"nom": "Urbà", "families": ["reggaeton", "inventada"]}])
-    assert desat == [{"nom": "House", "families": ["tech_house"]}, {"nom": "Urbà", "families": ["reggaeton"]}]
+    # el subgenere porta el nom del genere (llista intel.ligent "Genere conte House")
+    assert [x["nom"] for x in r["grups"][0]["subgeneres"]] == ["Tech House"]
+    assert [x["nom"] for x in next(g for g in r["grups"] if g["nom"] == "Llatí")["subgeneres"]] == ["Reggaeton Llatí"]
+    desat = classifica.desa_generes([
+        {"nom": "House", "subgeneres": [{"nom": "Tech House", "families": ["tech_house"]},
+                                        {"nom": "Deep House", "families": ["deep_house", "tech_house"]}]},
+        {"nom": "house", "families": []},
+        {"nom": "Urbà", "families": ["reggaeton", "inventada"]}])
+    assert desat == [{"nom": "House", "subgeneres": [{"nom": "Tech House", "families": ["tech_house"]},
+                                                     {"nom": "Deep House", "families": ["deep_house"]}],
+                      "families": ["tech_house", "deep_house"]},
+                     {"nom": "Urbà", "subgeneres": [{"nom": "Urbà", "families": ["reggaeton"]}],
+                      "families": ["reggaeton"]}]
     assert config.carrega()["classificacio"]["generes"] == desat
+    m = classifica.mapa_etiquetes(desat)
+    assert m["tech house"] == ("House", "Tech House") and m["house"] == ("House", "House")
+    av = classifica.avisos_noms([{"nom": "Techno", "subgeneres": [{"nom": "Trance", "families": []}]},
+                                 {"nom": "Pop", "subgeneres": [{"nom": "Pop", "families": []}]},
+                                 {"nom": "Rock", "subgeneres": [{"nom": "Pop Rock", "families": []}]}])
+    assert {(a["sub"], a["tipus"]) for a in av} == {("Trance", "falta"), ("Pop Rock", "altre")}

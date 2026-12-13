@@ -42,6 +42,14 @@ def _clau_descart(art, tit, camp, valor):
 # ---------------------------------------------------------------------------
 #  ETIQUETAR: proposar -> triar -> aplicar
 # ---------------------------------------------------------------------------
+def _font(fonts, camp):
+    """De 'any: Spotify, caratula: Cover Art Archive' treu la font d'aquell camp."""
+    for x in (fonts or "").split(", "):
+        if x.startswith(camp + ": "):
+            return x[len(camp) + 2:]
+    return fonts
+
+
 def etiquetar_proposa(f, quina, camps):
     """'quina': una carpeta o una llista (el selector de carpetes de la finestra)."""
     cfg = config.carrega()
@@ -72,7 +80,8 @@ def etiquetar_proposa(f, quina, camps):
             return
         dada["descart"] = clau
         canvis[camp] = dada
-    res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id}
+    res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id,
+           "minim": float(cfg["etiquetes"].get("minim", 7.5))}
     f.parcial = res                       # la finestra les va ensenyant a mesura que surten
     f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
     remixos_dir = os.path.normcase(k["remixos"]) if k["remixos"] else "\0"
@@ -96,17 +105,20 @@ def etiquetar_proposa(f, quina, camps):
                 if kt(pt) != kt(tit) or atoks(pa) != atoks(art):
                     nou(canvis, "titol", "%s - %s" % (pa, pt),
                         {"actual": "%s - %s" % (art, tit), "proposat": "%s - %s" % (pa, pt),
-                         "artista": pa, "titol": pt, "font": font})
+                         "artista": pa, "titol": pt, "font": font, "punts": cand.get("punts10")})
         cur_y, cur_c = etiquetes.any_i_caratula(p)
         if vol_any or vol_cover:
+            info = {}
             py, pc, font = dades.busca_dades(sp, art, tit, vol_any, vol_cover, dur,
-                                             float(cfg["etiquetes"]["llindar_dades"]))
+                                             float(cfg["etiquetes"]["llindar_dades"]), info=info)
             if vol_any and py and py != cur_y:
-                nou(canvis, "any", py, {"actual": cur_y, "proposat": py, "font": font})
+                nou(canvis, "any", py, {"actual": cur_y, "proposat": py, "font": _font(font, "any"),
+                                        "punts": info.get("any")})
             if vol_cover and pc and (not cur_c or not etiquetes.mateixa_imatge(cur_c, pc)):
                 cid = "c%d" % len(caratules)
                 nou(canvis, "caratula", pc, {"actual": etiquetes.miniatura(cur_c) if cur_c else None,
-                                             "proposat": etiquetes.miniatura(pc), "id": cid, "font": font})
+                                             "proposat": etiquetes.miniatura(pc), "id": cid,
+                                             "font": _font(font, "caratula"), "punts": info.get("caratula")})
                 if "caratula" in canvis:
                     caratules[cid] = pc
         if vol_bros:
@@ -116,7 +128,8 @@ def etiquetar_proposa(f, quina, camps):
         if canvis:
             propostes.append({"path": p, "nom": os.path.basename(p), "artista": art, "titol": tit,
                               "remix": remix, "es_nou": es_nou, "canvis": canvis})
-            f.say("   [%d/%d] %s - %s: %s" % (i, len(fitxers), art, tit, ", ".join(canvis)))
+            f.say("   [%d/%d] %s - %s: %s" % (i, len(fitxers), art, tit, ", ".join(
+                k + ("" if canvis[k].get("punts") is None else " %.1f" % canvis[k]["punts"]) for k in canvis)))
     f.progres(len(fitxers), len(fitxers), "")
     f.say("")
     f.say("   %d fitxers amb canvis proposats." % len(propostes))

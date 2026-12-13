@@ -139,6 +139,17 @@ def puntua(cand_tit, cand_arts, cand_dur, tit, art, dur, estricte=True):
     return p
 
 
+# Maxim que pot sumar puntua(): estricte = titol exacte 4 + paraules 3 + artista 3 + durada 4;
+# no estricte = 4 + 3 + 3. La finestra ensenya els punts sobre 10 (la mateixa escala que
+# Genere i energia).
+MAX_PUNTS = {True: 14.0, False: 10.0}
+
+
+def punts_10(punts, estricte=True):
+    """Els punts de puntua() en l'escala 0-10 de la finestra."""
+    return round(max(0.0, min(10.0, 10.0 * punts / MAX_PUNTS[bool(estricte)])), 1)
+
+
 def art_tit_de_nom(nom_fitxer):
     """Artista i titol a partir del nom 'Artista - Titol.mp3'."""
     stem = os.path.splitext(os.path.basename(nom_fitxer))[0]

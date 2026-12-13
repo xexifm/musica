@@ -205,6 +205,7 @@ DEFECTE = {
         "prefix_remix": "REMIX",
         "llindar_titol": 5.0,
         "llindar_dades": 4.5,
+        "minim": 7.5,           # puntuacio 0-10: per sota, la proposta surt desmarcada (com a Genere i energia)
     },
     "moure": {
         # que ha de tenir una canco per poder anar a la col.leccio

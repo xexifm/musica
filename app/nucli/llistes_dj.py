@@ -52,9 +52,9 @@ def llistes_fetes():
 #  1. PROPOSAR
 # ---------------------------------------------------------------------------
 def _generes_internet(et, generes, art, tit):
-    """[(genere, pes)] ordenats segons les etiquetes d'internet (pes 0-1)."""
+    """([(genere, pes)] ordenats segons les etiquetes d'internet (pes 0-1), repartiment per families)."""
     if not art:
-        return []
+        return [], {}
     de_art = et.artista(art)
     rep = classifica.repartiment(de_art)
     if tit and (not rep or max(rep.values()) < 0.6):
@@ -62,18 +62,21 @@ def _generes_internet(et, generes, art, tit):
     pg = classifica._per_genere(rep, generes)
     pg = {g: v for g, v in pg.items() if v > 0}
     s = sum(pg.values())
-    return sorted(((g, v / s) for g, v in pg.items()), key=lambda x: -x[1]) if s else []
+    return (sorted(((g, v / s) for g, v in pg.items()), key=lambda x: -x[1]) if s else []), rep
 
 
 def proposa(f, quina=None, de_spotify=True):
     cfg = config.carrega()
-    generes = (cfg.get("classificacio") or {}).get("generes") or []
+    generes = classifica.estructura((cfg.get("classificacio") or {}).get("generes"))
     if not generes:
         raise RuntimeError("Primer desa la teva llista de generes (a dalt, a Genere i energia).")
-    noms = {g["nom"].strip().lower(): g["nom"] for g in generes}
+    mapa = classifica.mapa_etiquetes(generes)          # etiqueta (subgenere o genere) -> (genere, subgenere)
+    per_nom = {g["nom"]: g for g in generes}
     pref = prefix(cfg)
     fetes = llistes_fetes()
-    ids_fets = {v.get("id") for v in fetes.values()}
+    # les llistes DJ que ja va fer el programa tambe es llegeixen: el que hi posis a ma
+    # (a Spotify) es reparteix com les altres i, si no es d'aquell genere, canvia de llista
+    gen_de_llista = {v.get("id"): g for g, v in fetes.items() if v.get("id")}
     cancons, per_clau = [], {}
     res = {"cancons": cancons, "generes": [g["nom"] for g in generes], "prefix": pref,
            "fetes": fetes, "feina_id": f.id}
@@ -107,7 +110,7 @@ def proposa(f, quina=None, de_spotify=True):
         f.say("")
         f.say("== Les cancons de les teves llistes d'Spotify ==")
         try:
-            llistes = [l for l in sp.les_meves_llistes() if l.get("meva") and l["id"] not in ids_fets]
+            llistes = [l for l in sp.les_meves_llistes() if l.get("meva")]
         except ErrorSpotify as e:
             raise RuntimeError("No puc llegir les teves llistes d'Spotify (%s). Mira Configuracio > Spotify." % e)
         llistes.insert(0, {"id": LIKED, "nom": "Cancons que m'agraden"})
@@ -120,6 +123,7 @@ def proposa(f, quina=None, de_spotify=True):
                 f.say("   [!] %s: %s" % (l["nom"], e))
                 continue
             nous = 0
+            dj = gen_de_llista.get(l["id"])
             for t in tr:
                 if not t.get("id") or not t.get("title"):
                     continue
@@ -137,9 +141,14 @@ def proposa(f, quina=None, de_spotify=True):
                     locals_.append(c)
                     nous += 1
                 c["id"] = c["id"] or t["id"]
-                if l["nom"] not in c["llistes"]:
+                if dj:
+                    c.setdefault("en_dj", [])
+                    if dj not in c["en_dj"]:
+                        c["en_dj"].append(dj)
+                elif l["nom"] not in c["llistes"]:
                     c["llistes"].append(l["nom"])
-            f.say("   %-28s %4d cancons (%d que no tens baixades)" % (l["nom"][:28], len(tr), nous))
+            f.say("   %-28s %4d cancons (%d que no tens baixades)%s" % (
+                l["nom"][:28], len(tr), nous, "  [llista del programa]" if dj else ""))
         f.progres(len(llistes), len(llistes), "")
 
     # --- 3. el genere de cada una i l'id d'Spotify de les que nomes tens en local ---
@@ -153,17 +162,27 @@ def proposa(f, quina=None, de_spotify=True):
         f.comprova()
         if i % 10 == 1:
             f.progres(i - 1, len(locals_), "%s - %s" % (c["artista"], c["titol"]))
-        g_et = noms.get((c["genere_etiqueta"] or "").strip().lower())
+        g_et = mapa.get((c["genere_etiqueta"] or "").strip().lower())
         if g_et:
-            c.update(generes=[g_et], de="etiqueta", punts=10.0, alternatives=[])
+            c.update(generes=[g_et[0]], subgenere=g_et[1], de="etiqueta", punts=10.0, alternatives=[])
         else:
-            gs = _generes_internet(et, generes, artista_principal(c["artista"]), c["titol"])
+            gs, rep = _generes_internet(et, generes, artista_principal(c["artista"]), c["titol"])
             if gs:
                 tria = [gs[0][0]] + [g for g, v in gs[1:2] if v >= SEGON]
-                c.update(generes=tria, de="internet", punts=round(10 * gs[0][1], 1),
+                sub, _p = classifica.tria_sub(per_nom[gs[0][0]], rep, {})
+                c.update(generes=tria, subgenere=sub, de="internet", punts=round(10 * gs[0][1], 1),
                          alternatives=[g for g, _v in gs[1:4]])
             else:
-                c.update(generes=[], de="", punts=0.0, alternatives=[])
+                c.update(generes=[], subgenere="", de="", punts=0.0, alternatives=[])
+        dj = [g for g in c.get("en_dj") or [] if g in per_nom]
+        if dj and not c["generes"]:
+            # no se'n sap res mes: es queda on l'has posada
+            c.update(generes=dj[:2], subgenere=dj[0], de="llista", punts=0.0)
+        c["mou_de"] = [g for g in dj if g not in c["generes"]]
+        if c["mou_de"]:
+            f.say("   %s - %s: era a %s, pero es %s -> canvia de llista" % (
+                c["artista"], c["titol"], ", ".join(pref + g for g in c["mou_de"]),
+                ", ".join(c["generes"]) or "(sense genere)"))
         if not c["id"] and c["path"]:
             if c["clau"] in ids:
                 c["id"] = ids[c["clau"]]
@@ -210,7 +229,19 @@ def _busca_id(sp, c):
 
 def _publica(c):
     return {k: c.get(k) for k in ("clau", "artista", "titol", "path", "nom", "id", "generes", "de",
-                                  "punts", "alternatives", "genere_etiqueta", "llistes")}
+                                  "punts", "alternatives", "genere_etiqueta", "llistes", "subgenere", "en_dj", "mou_de")}
+
+
+def recorda_id(artista, titol, sid):
+    """Quan el programa baixa una canco d'una llista d'Spotify, en desa l'id: aixi, a les
+       llistes DJ, va a la MATEIXA canco d'Spotify (no a una altra versio del mateix artista)."""
+    if not sid:
+        return
+    ids = config.llegeix_json(_ruta_ids(), {}) or {}
+    k = clau_canco([artista], titol)
+    if ids.get(k) != sid:
+        ids[k] = sid
+        config.escriu_json(_ruta_ids(), ids)
 
 
 # ---------------------------------------------------------------------------

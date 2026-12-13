@@ -27,7 +27,11 @@ def entorn(tmp_path, monkeypatch, mp3_bo, mp3_tallat):
                        "soulseek": {"usuari": "jo", "contrasenya": "secret", "sockseek": exe},
                        "fonts": {"soundcloud": False}})
     # sense Internet: l'any i la caratula "es troben" sols
-    monkeypatch.setattr(dades, "busca_dades", lambda *a, **k: ("2020", None, "prova"))
+    def busca_dades(*a, info=None, **k):
+        if info is not None:
+            info["any"] = 8.0
+        return "2020", None, "any: prova"
+    monkeypatch.setattr(dades, "busca_dades", busca_dades)
     return base
 
 
@@ -243,6 +247,7 @@ def test_etiquetes_descartades_no_es_tornen_a_proposar(entorn):
     r = accions.etiquetar_proposa(Feina("e", "prova"), "noves", ["any"])
     canvi = r["propostes"][0]["canvis"]["any"]
     assert canvi["proposat"] == "2020" and canvi["descart"]
+    assert 0 <= canvi["punts"] <= 10 and r["minim"] == 7.5    # puntuacio estandard 0-10
     accions.descarta_etiquetes([canvi["descart"]])
     f = Feina("e", "prova")
     assert accions.etiquetar_proposa(f, "noves", ["any"])["propostes"] == []

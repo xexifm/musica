@@ -123,6 +123,12 @@ class Baixada:
         t["_ok"] = True
         t["_path"] = desti
         self.fets.append(t)
+        if t.get("id") and not prefix:          # un remix ja no es aquella canco d'Spotify
+            try:
+                from .llistes_dj import recorda_id
+                recorda_id(artist, t["title"], t["id"])
+            except Exception:                     # noqa: BLE001 - nomes es una memoria
+                pass
         # els kHz: els que ja s'han mesurat en passar el control (abans es tornaven a mesurar
         # i, si fallava, sortia "sense mirar" encara que la canco s'hagues mirat)
         if khz is None and self.esp is not None:

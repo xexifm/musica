@@ -202,31 +202,49 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
 - **Gènere i energia**: primer et proposa **la teva llista de gèneres** (8 a 10,
-  tan diferents entre ells com es pugui: els que s'assemblen, com Tech House i
-  Deep House, van junts; a partir de les etiquetes d'estil que hi ha a internet dels teus
-  artistes); la reanomenes, ajuntes o treus i la deses. Després, per a cada
-  cançó, et proposa el **gènere** (d'aquesta llista) i l'**energia** (+1 a +5,
-  aprenent de les teves cançons que ja en tenen: com sonen). Cada proposta té una
-  **puntuació de 0 a 10** (com de segur n'està); per sota del mínim (7.5) surt
-  desmarcada. Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que
-  desmarques o descartes no te'l torna a proposar, i el que apliques li serveix
-  per encertar més la propera vegada. Opcional: una clau de Last.fm
-  (Configuració › Soulseek i Spotify) millora els gèneres.
+  tan diferents entre ells com es pugui, a partir de les etiquetes d'estil que hi
+  ha a internet dels teus artistes). Cada gènere té **1 a 3 subgèneres**: per
+  exemple *House* = *Tech House*, *Deep House* i *House*. El **gènere** és la
+  llista (al rekordbox *House*, a Spotify *DJ House*) i el **subgènere** és el
+  que va a l'**etiqueta Gènere** de la cançó. El nom del subgènere porta el del
+  gènere (Tech **House**, Melodic **Techno**, Reggaeton **Llatí**): així una
+  llista intel·ligent del rekordbox «Gènere conté House» les recull totes (si en
+  poses un que no, l'editor t'avisa). Si una cançó no encaixa en cap subgènere,
+  l'etiqueta és el gènere sol. La llista la reanomenes, ajuntes o treus i la
+  deses. Després, per a cada cançó, et proposa el **subgènere** i l'**energia**
+  (+1 a +5, aprenent de les teves cançons que ja en tenen: com sonen).
+  Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que desmarques
+  o descartes no te'l torna a proposar, i el que apliques li serveix per encertar
+  més la propera vegada. Opcional: una clau de Last.fm (Configuració › Soulseek i
+  Spotify) millora els gèneres.
+- **Puntuació de 0 a 10** (la mateixa a Gènere i energia i a Dades d'Spotify):
+  com de segur n'està el programa. Per sota del **mínim** (7.5, es canvia a la
+  mateixa pantalla) la proposta surt desmarcada, i pots amagar-les. A *Què vol
+  dir la puntuació?* hi ha l'explicació. A Gènere i energia és la part dels vots
+  (10 = tot diu el mateix, 7.5 = tres de cada quatre, 5 = dubte); a Dades
+  d'Spotify és com s'assembla el que ha trobat a la teva cançó (10 = la mateixa
+  gravació segur; 7-9 = la mateixa cançó amb algun detall diferent; 5-7 =
+  escolta-la).
 - **Llistes «DJ + gènere»** (a la mateixa pantalla): reparteix les teves
   cançons (les de les carpetes i les de les teves llistes d'Spotify, també les
-  que no tens baixades) en una llista per gènere: *DJ Tech House*, *DJ Català*...
+  que no tens baixades) en una llista per gènere: *DJ House*, *DJ Català*...
   El gènere surt de l'etiqueta si ja hi és; si no, d'internet (amb la puntuació),
   i una cançó pot anar a dues llistes. Ho pots canviar amb les fitxes (✕ la treu,
   «+» la posa a una altra). **Fer les llistes a Spotify** crea llistes **noves**
   (privades; les velles les esborres tu quan vulguis) i, si ho tornes a fer, omple
-  les mateixes. El `rekordbox.xml` té les mateixes llistes (carpeta *Llistes DJ*);
-  si marques *Posa el gènere a l'etiqueta*, les que tens baixades i no tenien
-  gènere també hi surten. La primera vegada Spotify et demana un permís nou
-  (modificar llistes).
+  les mateixes. Si a Spotify poses **a mà** una cançó en una llista DJ, la
+  propera vegada la llegeix: si és d'un altre gènere, la passa a la llista bona
+  (t'ho diu: «era a DJ House: canvia de llista»); si no en sap res, la deixa on
+  l'has posada. Les cançons que no són a Spotify (o que no troba amb prou
+  seguretat) només van al rekordbox. El `rekordbox.xml` té les mateixes llistes,
+  amb el nom del gènere sol (carpeta *Llistes DJ*); si marques *Posa el gènere a
+  l'etiqueta*, les que tens baixades i no tenien gènere també hi surten. La
+  primera vegada Spotify et demana un permís nou (modificar llistes).
 - **Dades d'Spotify** (abans *Etiquetes*): busca cada cançó a Spotify (o iTunes
   i MusicBrainz) i et proposa any, caràtula (les dues de costat), títol/artista i
-  treure brossa; tu tries quins canvis s'apliquen. El que desmarques (o
-  descartes amb la ✕) **no te'l torna a proposar**. Es pot desfer.
+  treure brossa, cada canvi amb la seva **puntuació**; tu tries quins
+  s'apliquen. El que desmarques (o descartes amb la ✕) **no te'l torna a
+  proposar**. Es pot desfer.
 - **Duplicats**: agrupa les còpies de la mateixa cançó i proposa quedar-se la
   de més qualitat (si empaten, la de `2 Música`). Pots triar **diverses carpetes**
   alhora (p. ex. `2 Música` i `1 Noves`, per trobar una cançó nova que ja tenies)
@@ -257,8 +275,8 @@ diu què fa; el que no cal tocar és a *Opcions avançades*.
 L'anàlisi (BPM, tonalitat, forma d'ona) només la pot fer el rekordbox. El que
 fa el programa és deixar-li un **`rekordbox.xml`** amb tota la col·lecció i
 llistes fetes **per gènere** (amb la teva llista de gèneres, la carpeta *Llistes
-DJ*, amb els mateixos noms que a Spotify), **per energia** i **per llista
-d'Spotify**, i
+DJ*: una llista per gènere, *House*, amb tots els seus subgèneres), **per
+energia** i **per llista d'Spotify**, i
 l'actualitza cada cop que mous cançons. Un sol cop, al rekordbox:
 
 1. *Preferències › Visualització › Disposició*: marca **rekordbox xml**.

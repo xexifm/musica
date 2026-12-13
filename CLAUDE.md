@@ -247,24 +247,37 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    finestra si hi ha safata. Config `segon_pla.{activa, amb_windows, avisat}`.
 
 43. **Genere i energia** (ronda 12, pantalla `generes`, "Gènere i energia"): 1) la
-   llista de generes de l'usuari (`classificacio.generes`: [{nom, families}]) la
+   llista de generes de l'usuari (`classificacio.generes`: [{nom, subgeneres:
+   [{nom, families}], families}]) la
    proposa `proposa_generes` (etiquetes per artista de Spotify/MusicBrainz/Last.fm,
    memoria `generes_cau.json`) i l'usuari l'edita; els generes d'abans no es fan
    servir. **Criteri de l'usuari: generes el MENYS SEMBLANTS possible entre ells,
    NO de mida semblant** (`agrupa` ajunta sempre la parella mes propera segons
    `distancia`: mateixa macro 1, macros veines 2, mateix bloc 3, res a veure 4;
-   les families de <1% van amb la mes semblant; el nombre de cancons nomes desempata). 2) `proposa`: genere = 0.65 internet + 0.35 so (veins entre les seves
+   les families de <1% van amb la mes semblant; el nombre de cancons nomes desempata).
+   **DOS NIVELLS** (decidit amb l'usuari): GENERE = la llista (rekordbox "House",
+   Spotify "DJ House"); SUBGENERE (1-3 per genere, `subdivideix`: families de >=10%
+   del genere) = el que va a l'ETIQUETA Genere (l'energia segueix a Album). El nom
+   del subgenere CONTE el del genere (`nom_sub`: "Tech House", "Melodic Techno",
+   "Reggaeton Llati") perque una llista intel.ligent "Genere conte House" les reculli;
+   `avisos_noms` avisa a l'editor si no (o si conte el d'un altre genere). El genere
+   sol tambe val com a etiqueta (si cap subgenere encaixa: `tria_sub` < 0.4).
+   `mapa_etiquetes` (etiqueta -> (genere, subgenere)) es el que fan servir les
+   llistes; `estructura` converteix les llistes velles (sense subgeneres).
+   2) `proposa`: genere = 0.65 internet + 0.35 so (veins entre les seves
    cancons amb un genere de la llista); energia = veins entre les que ja tenen
-   energia (per defecte nomes a les que no en tenen). PUNTUACIO 0-10 = part dels
-   vots; per sota de `classificacio.minim` (7.5) surt desmarcada. Cada fila porta
+   energia (per defecte nomes a les que no en tenen). El subgenere es tria igual dins
+   del genere (`v_sub`, `punts_sub`). PUNTUACIO 0-10 = part dels
+   vots; per sota de `classificacio.minim` (7.5) surt desmarcada (regla 46). Cada fila porta
    `botonsFitxer` (l'usuari HA de poder escoltar-la per decidir). Desmarcat a ma o
    X -> `classifica_descartades.json`. Les caracteristiques ("ft") no es perden en
    reescriure etiquetes (`biblioteca.oblida` les guarda si dura el mateix).
 
 44. **Llistes "DJ + Genere"** (ronda 12, targeta a `generes`): els noms son
-   `classificacio.prefix_llistes` ("DJ ") + cada genere de la llista de l'usuari,
-   IGUALS a Spotify i al rekordbox.xml (carpeta "Llistes DJ" a `exporta_rekordbox`,
-   per l'etiqueta Genere; sense llista de generes es queda "Per genere"). A Spotify
+   `classificacio.prefix_llistes` ("DJ ") + cada genere de la llista de l'usuari a
+   Spotify; al rekordbox.xml el genere SENSE prefix (carpeta "Llistes DJ" a
+   `exporta_rekordbox`, per l'etiqueta Genere via `mapa_etiquetes`: hi van tots els
+   subgeneres; sense llista de generes es queda "Per genere"). A Spotify
    es fan llistes NOVES i privades (les velles les esborra l'usuari: no les toquis);
    les que ja va fer el programa es reomplen (PUT/POST `/playlists/{id}/items`, de
    100 en 100; `/tracks` si `/items` dona 404). Cal el permis
@@ -272,6 +285,22 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    L'id d'una canco que nomes es en local es busca amb `dades._millor` i nomes si
    `punts >= PUNTS_ID` (una llista amb cancons equivocades es pitjor que una que
    falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
+   Les llistes DJ del programa TAMBE es llegeixen (`en_dj`): el que l'usuari hi posa a
+   ma a Spotify es reparteix com la resta; si es d'un altre genere canvia de llista
+   (`mou_de`, ho diu a la finestra i al registre) i si no se'n sap res es queda on era
+   (`de: "llista"`). En baixar una canco d'una llista d'Spotify, `baixar.a_nou` en desa
+   l'id (`llistes_dj.recorda_id` -> `spotify_ids.json`): aixi va a la MATEIXA canco
+   d'Spotify i no a una altra versio del mateix artista.
+
+46. **Puntuacio estandard 0-10** (totes les propostes; base.js `colorPunts`,
+   `passaMinim`, `etiquetaPunts`, `filtrePunts` + `lligaFiltrePunts`: minim que es
+   desa, "Amaga les de menys de X" i "Que vol dir la puntuacio?" amb una explicacio
+   propia de cada pantalla). Gènere i energia: part dels vots (`classificacio.minim`).
+   Dades d'Spotify: `text.punts_10` = `puntua()` / maxim (14 estricte, 10 no) ->
+   `dades.identifica` posa `punts10`, `busca_dades(info=)` el de l'any i la caratula
+   (None = MusicBrainz/Cover Art, que no puntuen: es "—" i surt marcada); minim
+   `etiquetes.minim`. Els `llindar_*` (avancades) son el terra per sota del qual ni es
+   proposa (escala interna). Una pantalla nova amb propostes: fes servir el mateix.
 
 45. **Primer cop = assistent pas a pas** (`assistent` a config.js, ronda 12, pensat
    per a un amic que no ho ha fet mai): sistema antic? -> carpeta -> Soulseek (si no
