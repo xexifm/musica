@@ -69,11 +69,12 @@ function pintaTauler(comp) {
   const f = Object.fromEntries(t.flux.map((x) => [x.clau, x]));
   const falten = comp ? comp.llistes.reduce((a, l) => a + (l.falten || 0), 0) : null;
   const dubt = t.col.dubtoses + t.nou.dubtoses, sense = t.col.sense_khz + t.nou.sense_khz;
-  const nomCamp = (c) => ({ titol: "títol", artista: "artista", energia: "energia", genere: "gènere", any: "any", caratula: "caràtula", qualitat: "qualitat" }[c] || c);
+  const nomCamp = (c) => ({ titol: "títol", artista: "artista", energia: "energia", genere: "gènere", genere_llista: "gènere fora de la llista", any: "any", caratula: "caràtula", qualitat: "qualitat" }[c] || c);
   const quefalta = (t.falten || []).slice(0, 3).map(([c, q]) => `${nomCamp(c)} ${num(q)}`).join(" · ");
   const rb = S.ini.rekordbox && S.ini.rekordbox.ultim;
   // el primer pas pendent queda destacat
-  const pendent = [falten > 0, dubt + sense > 0, t.n_pendents + t.n_llestes > 0].indexOf(true);
+  const genEn = t.n_gen_en || 0;
+  const pendent = [falten > 0, S.nTriar > 0, dubt + sense > 0, genEn > 0, t.n_pendents + t.n_llestes > 0].indexOf(true);
   const kpi = ({ pas, etiq, xifra, sub, anar, cls = "", carpeta = "", extra = "" }) =>
     `<div class="kpi2 ${cls} ${pas && pas - 1 === pendent ? "toca" : ""}" ${anar ? `data-anar="${anar}"` : ""} ${extra}>
       <div class="kpi2-cap">${pas ? `<span class="kpi2-pas">${pas}</span>` : ""}<span>${etiq}</span><span class="espai"></span>${carpeta ? `<button class="ico petit" title="Obrir la carpeta" data-carpeta="${carpeta}">${ico("carpeta")}</button>` : ""}</div>
@@ -91,13 +92,14 @@ function pintaTauler(comp) {
   $("#tauler").innerHTML = `
     <div class="kpis2">
       ${kpi({ pas: 1, etiq: "Et falten", xifra: falten == null ? "–" : num(falten), sub: comp ? `de les llistes · mirat ${haFet(comp.quan)}` : "encara no ho has mirat", anar: "llistes" })}
-      ${kpi({ pas: 2, etiq: "Qualitat dubtosa", xifra: num(dubt), sub: sense ? `${num(sense)} encara sense mirar` : "totes mirades", anar: "qualitat" })}
-      ${kpi({ pas: 3, etiq: "Per completar", xifra: num(t.n_pendents), sub: quefalta ? `falta ${quefalta}` : `a ${h(n.noves)}`, extra: `data-bib="completar"` })}
-      ${kpi({ etiq: "Llestes per moure", xifra: num(t.n_llestes), sub: `de ${h(n.noves)} a ${h(n.coleccio)}`, cls: t.n_llestes ? "ok" : "", extra: `data-bib="llestes"` })}
+      ${kpi({ pas: 2, etiq: "Per triar", xifra: num(S.nTriar || 0), sub: S.nTriar ? "escolta-les i tria la bona" : "cap opció esperant", extra: S.nTriar ? `data-tg-obre` : "" })}
+      ${kpi({ pas: 3, etiq: "Qualitat dubtosa", xifra: num(dubt), sub: sense ? `${num(sense)} encara sense mirar` : "totes mirades", anar: "qualitat" })}
+      ${kpi({ pas: 4, etiq: "Gènere i energia", xifra: num(genEn), sub: genEn ? `de ${h(n.noves)}: te'ls proposo` : "totes en tenen", anar: "generes" })}
+      ${kpi({ pas: 5, etiq: "Per completar", xifra: num(t.n_pendents), sub: quefalta ? `falta ${quefalta}` : `a ${h(n.noves)}`, extra: `data-bib="completar"` })}
+      ${kpi({ pas: 6, etiq: "Llestes per moure", xifra: num(t.n_llestes), sub: `a ${h(n.coleccio)} i al rekordbox.xml`, cls: t.n_llestes ? "ok" : "", extra: `data-bib="llestes"` })}
       ${kpi({ etiq: h(n.coleccio), xifra: num(base.total), sub: [base.sense_energia && `${num(base.sense_energia)} sense energia`, base.sense_genere && `${num(base.sense_genere)} sense gènere`].filter(Boolean).join(" · ") || "totes amb energia i gènere", carpeta: "coleccio", extra: `data-bib="coleccio"` })}
       ${kpi({ etiq: h(n.noves), xifra: num(f.noves ? f.noves.n : 0), sub: t.ultima_baixada ? `l'última baixada ${haFet(t.ultima_baixada)}` : "buida", carpeta: "noves", extra: `data-bib="noves"` })}
       ${kpi({ etiq: h(n.remixos), xifra: num(f.remixos ? f.remixos.n : 0), sub: "dins de " + h(n.noves), carpeta: "remixos", anar: "remixos" })}
-      ${S.nTriar ? kpi({ etiq: "Per triar", xifra: num(S.nTriar), sub: "cançons i remixos amb opcions", cls: "toca", extra: `data-tg-obre` }) : ""}
       ${kpi({ etiq: "rekordbox.xml", xifra: rb ? num(rb.n) : "–", sub: rb ? `actualitzat ${haFet(rb.quan)}` : "encara no s'ha escrit", extra: `data-cfg="rekordbox"` })}
     </div>
     <div class="fila mb mt"><h2 style="margin:0">Com és</h2><div class="segment">${[["noves", `${h(n.noves)} (${num(t.nou.total)})`], ["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>

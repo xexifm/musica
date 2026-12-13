@@ -5,7 +5,7 @@
 "use strict";
 
 /* ================================================================== MOURE */
-const CAMP_NOM = { titol: "títol", artista: "artista", energia: "energia", genere: "gènere", any: "any", caratula: "caràtula", qualitat: "qualitat" };
+const CAMP_NOM = { titol: "títol", artista: "artista", energia: "energia", genere: "gènere", genere_llista: "gènere que no és de la teva llista", any: "any", caratula: "caràtula", qualitat: "qualitat" };
 VISTES.moure = async () => {
   const n = S.ini.noms;
   vista().innerHTML = capEina("Biblioteca", `Totes les teves cançons. Escolta-les (també a Spotify, per veure que és la mateixa), corregeix-ne les etiquetes aquí mateix i mou a <b>${h(n.coleccio)}</b> les de <b>${h(n.noves)}</b> que ja estan llestes.`, "moure",
@@ -133,6 +133,7 @@ function pintaMoure() {
     const llestes = S.moure.files.filter((f) => esNova(f) && !f.falta.length && S.moureTriades.has(f.path)).map((f) => f.path);
     if (!llestes.length) return toast("No hi ha cap cançó llesta marcada. Completa'n les etiquetes primer.", "avis");
     if (!(await confirma("Moure a la col·lecció", `Mouré <b>${llestes.length}</b> cançons a <b>${h(S.ini.carpetes.coleccio)}</b>${S.ini.config.rekordbox.activa ? " i actualitzaré el rekordbox.xml" : ""}.`, "Moure"))) return;
+    deixaAnar(llestes);        // si n'hi ha una sonant, que no la tingui agafada en moure-la
     const e = await feina("moure", { paths: llestes, _titol: `Movent ${llestes.length} cançons` });
     if (teResultat(e)) { avisFet(`${e.resultat.moguts} cançons a la col·lecció.${e.resultat.rekordbox ? " rekordbox.xml actualitzat." : ""}`); S.tauler = null; carregaMoure(true); }
   };

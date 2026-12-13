@@ -315,6 +315,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `cancons_llista` llegeix la pagina publica (embed, max 100), `llistes_disponibles`
    nomes torna les manuals (`sense_spotify`), i no compta com a "falta configurar".
 
+47. **Auditoria ronda 13** (cami Spotify -> rekordbox): Inici te els passos numerats en
+   l'ordre del cami (Et falten, Per triar, Qualitat, Genere i energia `n_gen_en`, Per
+   completar, Llestes per moure). Amb llista de generes, un Genere que no hi es NO esta
+   llest (`biblioteca.generes_valids` -> falta `genere_llista`) i el desplegable de
+   Biblioteca nomes ofereix els subgeneres/generes de la llista (no hi hauria disparitat
+   amb les llistes DJ). `ultima_comparacio.json` es COMBINA amb l'anterior (les llistes
+   marcades que no s'han mirat ara no desapareixen del rekordbox.xml). Moure i aplicar
+   etiquetes fan `deixaAnar` i `mou_amb_paciencia` (regla 35).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

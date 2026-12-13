@@ -131,6 +131,7 @@ function pintaEtiquetes() {
     const decisions = etiqPendents().map((p) => ({ path: p.path, ...S.etiqDec[p.path] })).filter((d) => d.titol || d.any || d.caratula || d.brossa);
     if (!decisions.length) return toast("No hi ha cap canvi marcat.", "avis");
     if (!S.etiq.feina_id) return toast("Encara no hi ha cap proposta.", "avis");
+    deixaAnar(decisions.map((d) => d.path));     // es reescriuen (i potser es reanomenen)
     const e = await feina("etiquetar_aplica", { feina_id: S.etiq.feina_id, decisions, _titol: "Aplicant etiquetes" });
     if (teResultat(e)) {
       // el que has desmarcat d'aquestes, no es torna a proposar

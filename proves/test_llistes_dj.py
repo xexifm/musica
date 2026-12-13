@@ -158,3 +158,18 @@ def test_sense_app_d_spotify(monkeypatch):
     assert r["sense_spotify"] and [l["id"] for l in r["llistes"]] == ["PUB"]
     tr, _avis = spotify.Spotify(None, config.carrega()).cancons_llista("PUB")
     assert tr[0]["id"] == "e1"
+
+
+def test_genere_fora_de_la_llista_no_esta_llesta():
+    """Una canco amb un genere que no es de la llista de l'usuari no sortiria a les
+       llistes DJ (ni del rekordbox ni d'Spotify): no esta llesta per moure."""
+    from nucli import biblioteca
+    config.actualitza({"classificacio": {"generes": [
+        {"nom": "House", "subgeneres": [{"nom": "Tech House", "families": ["tech_house"]}]}]}})
+    gok = biblioteca.generes_valids()
+    e = {"t": "x", "a": "y", "al": "+3", "y": "2020", "g": "Tech House"}
+    assert biblioteca.camps_que_falten(e, ["genere", "energia"], None, gok) == []
+    assert biblioteca.camps_que_falten(dict(e, g="House"), ["genere"], None, gok) == []
+    assert biblioteca.camps_que_falten(dict(e, g="Garage"), ["genere"], None, gok) == ["genere_llista"]
+    config.actualitza({"classificacio": {"generes": []}})
+    assert biblioteca.generes_valids() is None

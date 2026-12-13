@@ -200,7 +200,7 @@ def _lloc(p, k):
     return ""
 
 
-def _fila(p, e, cfg, k):
+def _fila(p, e, cfg, k, gok=None):
     m = cfg["moure"]
     minim = cfg["qualitat"]["khz_minim"] if m.get("qualitat_ok") else None
     lloc = _lloc(p, k)
@@ -211,7 +211,7 @@ def _fila(p, e, cfg, k):
         "titol": e.get("t", ""), "artista": e.get("a", ""), "album": e.get("al", ""),
         "energia": biblioteca.energia(e.get("al")), "genere": e.get("g", ""), "any": e.get("y", ""),
         "khz": e.get("khz"), "br": e.get("br", 0), "caratula": bool(e.get("c")),
-        "falta": biblioteca.camps_que_falten(e, m["obligatoris"], minim),
+        "falta": biblioteca.camps_que_falten(e, m["obligatoris"], minim, gok),
     }
 
 
@@ -311,6 +311,7 @@ def per_moure(f, altres=None):
     if not cfg["moure"].get("inclou_remixos", True) and k["remixos"]:
         r = os.path.normcase(k["remixos"])
         items = [(p, e) for p, e in items if not os.path.normcase(p).startswith(r)]
+    gok = biblioteca.generes_valids(cfg)
     esp = _espectre() if cfg["moure"].get("qualitat_ok") else None
     if esp is not None:
         sense = [(p, e) for p, e in items if e.get("khz") is None and p.lower().endswith(".mp3")]
@@ -320,23 +321,29 @@ def per_moure(f, altres=None):
             f.progres(i - 1, len(sense), "Mirant la qualitat: " + os.path.basename(p))
             e["khz"] = esp.talla_khz(p)
         biblioteca.desa_cau()
-    files = [_fila(p, e, cfg, k) for p, e in sorted(items, key=lambda x: -x[1].get("m", 0))]
+    files = [_fila(p, e, cfg, k, gok) for p, e in sorted(items, key=lambda x: -x[1].get("m", 0))]
     col = biblioteca.escaneja([k["coleccio"]], f) if k["coleccio"] and os.path.isdir(k["coleccio"]) else []
     if _dins(k["noves"], k["coleccio"]):
         col = [(p, e) for p, e in col if not _dins(p, k["noves"])]
-    files += [_fila(p, e, cfg, k) for p, e in sorted(col, key=lambda x: (sa(x[1].get("a", "")), sa(x[1].get("t", ""))))]
+    files += [_fila(p, e, cfg, k, gok) for p, e in sorted(col, key=lambda x: (sa(x[1].get("a", "")), sa(x[1].get("t", ""))))]
     # altres carpetes de l'ordinador (el selector de carpetes): es poden editar i moure a 2 Musica
     extra = []
     for a in altres or []:
         if not a or not os.path.isdir(a) or _dins(a, k["noves"]) or _dins(a, k["coleccio"]):
             continue
         for p, e in biblioteca.escaneja([a], f):
-            fila = _fila(p, e, cfg, k)
+            fila = _fila(p, e, cfg, k, gok)
             fila.update({"lloc": "altra", "arrel": a,
                          "carpeta": os.path.relpath(os.path.dirname(p), os.path.dirname(a.rstrip("\\/")))})
             files.append(fila)
             extra.append((p, e))
-    generes = sorted({e.get("g") for _p, e in col + items + extra if e.get("g")}, key=sa)
+    from . import classifica
+    teus = classifica.estructura((cfg.get("classificacio") or {}).get("generes"))
+    if teus:      # nomes els de la teva llista: si no, la canco no surt a les llistes DJ
+        generes = list(dict.fromkeys(s["nom"] for g in teus for s in g["subgeneres"]))
+        generes += [g["nom"] for g in teus if g["nom"] not in generes]
+    else:
+        generes = sorted({e.get("g") for _p, e in col + items + extra if e.get("g")}, key=sa)
     return {"files": files, "generes": generes, "obligatoris": cfg["moure"]["obligatoris"],
             "repetits": noms_repetits([x["path"] for x in files]),
             "qualitat_ok": cfg["moure"].get("qualitat_ok", True), "carpeta": k["noves"],
@@ -349,6 +356,7 @@ def desa_etiquetes(canvis):
     from mutagen.id3 import ID3, ID3NoHeaderError, TALB, TCON, TDRC, TIT2, TPE1
     cfg = config.carrega()
     k = config.carpetes(cfg)
+    gok = biblioteca.generes_valids(cfg)
     out, errors = [], []
     for c in canvis:
         p = c.get("path")
@@ -375,7 +383,7 @@ def desa_etiquetes(canvis):
             e = biblioteca.info(p) or {}
             if khz is not None:
                 e["khz"] = khz
-            out.append(_fila(p, e, cfg, k))
+            out.append(_fila(p, e, cfg, k, gok))
         except Exception as e:
             errors.append("%s: %s" % (os.path.basename(p), e))
     biblioteca.desa_cau()
@@ -418,7 +426,8 @@ def mou(f, paths):
                     paperera.append(os.path.basename(p) + "  (ja hi era igual o millor)")
                     f.say("   == %s: ja hi era (igual o millor); la de 1 Noves a la paperera" % os.path.basename(p))
                     continue
-            shutil.move(p, desti)
+            from .baixar import mou_amb_paciencia
+            mou_amb_paciencia(p, desti)        # a Windows, un fitxer que acaba de sonar pot estar agafat
         except Exception as e:
             f.say("   !! %s: %s" % (os.path.basename(p), e))
             continue

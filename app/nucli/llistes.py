@@ -115,12 +115,18 @@ def compara(f, ids):
     f.progres(len(ids), len(ids), "")
     f.say("")
     f.say("   TOTAL QUE ET FALTA: %d" % total_falten)
+    # es combina amb l'anterior: si avui mires nomes una llista, les altres no desapareixen
+    # del rekordbox.xml ("Llistes Spotify") ni d'Inici (nomes les que encara tens marcades)
+    abans = config.llegeix_json(config.ruta_dades("ultima_comparacio.json"), {}) or {}
+    ara = {l["id"] for l in out}
+    marcades = set(cfg["llistes"].get("seleccionades") or [])
     config.escriu_json(config.ruta_dades("ultima_comparacio.json"), {
         "quan": time.time(),
         "llistes": [{"id": l["id"], "nom": l["nom"], "total": l["total"], "tens": l["tens"],
-                     "falten": len([t for t in l["falten"] if not t["ignorada"]]),
+                     "falten": len([t for t in l["falten"] if not t["ignorada"] and not t["per_triar"]]),
                      "cancons": [[t["artists"], t["title"]] for t in l["les_tens"] + l["falten"]]}
-                    for l in out]})
+                    for l in out] + [l for l in abans.get("llistes", [])
+                                     if l.get("id") not in ara and l.get("id") in marcades]})
     linies = []
     for l in out:
         for t in l["falten"]:

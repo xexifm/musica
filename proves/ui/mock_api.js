@@ -65,7 +65,7 @@
     pendents: [["Fisher", "Losing It"], ["Mau P", "Drugs From Amsterdam"], ["Rosalía", "Despechá"], ["Bad Bunny", "Tití Me Preguntó"], ["Alok, Ella Eyre", "Deep Down"]].map(([a, t], i) => ({ path: P + "_NOU\\" + a + " - " + t + ".mp3", nom: a + " - " + t + ".mp3", artista: a, titol: t, falta: i % 2 ? ["energia", "genere"] : ["genere"] })),
     n_pendents: 31,
     llestes: [["Dom Dolla", "Saving Up", "+3", "Tech House"], ["Chris Lake", "Turn Off The Lights", "+4", "Tech House"], ["Morat", "Besos en Guerra", "+1", "Pop"]].map(([a, t, e, g]) => ({ path: P + "_NOU\\" + a + " - " + t + ".mp3", nom: "", artista: a, titol: t, energia: e, genere: g })),
-    n_llestes: 15,
+    n_llestes: 15, n_gen_en: 38,
     ultimes: [["Fisher", "Losing It", 320, 20.1], ["Mau P", "Drugs From Amsterdam", 320, 19.8], ["Rosalía", "Despechá", 320, 16.2], ["Bad Bunny", "Tití Me Preguntó", 320, 20.0]].map(([a, t, br, k], i) => ({ path: P + "_NOU\\x.mp3", artista: a, titol: t, br, khz: k, quan: Date.now() / 1000 - i * 3600 })),
     khz_minim: 19,
     flux: [{ clau: "noves", nom: "1 Noves", n: 31 }, { clau: "remixos", nom: "Remixos", n: 15 }, { clau: "coleccio", nom: "2 Música", n: 3184 }],

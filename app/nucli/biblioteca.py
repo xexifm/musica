@@ -233,8 +233,18 @@ CAMPS = {"titol": "Titol", "artista": "Artista", "energia": "Energia (Album)", "
          "any": "Any", "caratula": "Caratula"}
 
 
-def camps_que_falten(e, obligatoris, khz_min=None):
-    """Que li falta a una canco per poder anar a la col.leccio."""
+def generes_valids(cfg=None):
+    """Les etiquetes Genere que valen (subgeneres i generes de la llista de l'usuari, en
+       minuscules), o None si encara no te llista (llavors val qualsevol)."""
+    from . import classifica
+    cfg = cfg or config.carrega()
+    g = classifica.estructura((cfg.get("classificacio") or {}).get("generes"))
+    return set(classifica.mapa_etiquetes(g)) if g else None
+
+
+def camps_que_falten(e, obligatoris, khz_min=None, generes_ok=None):
+    """Que li falta a una canco per poder anar a la col.leccio. Amb 'generes_ok', un
+       genere que no es de la llista de l'usuari no val: no sortiria a les llistes DJ."""
     falta = []
     for c in obligatoris:
         if c == "titol" and not e.get("t"):
@@ -245,6 +255,8 @@ def camps_que_falten(e, obligatoris, khz_min=None):
             falta.append(c)
         elif c == "genere" and not e.get("g"):
             falta.append(c)
+        elif c == "genere" and generes_ok is not None and e["g"].strip().lower() not in generes_ok:
+            falta.append("genere_llista")
         elif c == "any" and not (e.get("y") or "")[:4].isdigit():
             falta.append(c)
         elif c == "caratula" and not e.get("c"):
@@ -343,10 +355,11 @@ def estadistiques(feina=None):
         }
 
     m = cfg["moure"]
+    gok = generes_valids(cfg)
     pendents, llestes = [], []
     falten = Counter()                  # que falta a les noves per poder-les moure
     for p, e in nou:
-        falta = camps_que_falten(e, m["obligatoris"], khz_min if m.get("qualitat_ok") else None)
+        falta = camps_que_falten(e, m["obligatoris"], khz_min if m.get("qualitat_ok") else None, gok)
         falten.update(falta)
         fitxa = {"path": p, "nom": os.path.basename(p), "falta": falta,
                  "artista": e.get("a", ""), "titol": e.get("t", ""),
@@ -369,6 +382,8 @@ def estadistiques(feina=None):
         "n_pendents": len(pendents),
         "llestes": llestes[:300],
         "n_llestes": len(llestes),
+        # les que esperen Genere i energia (la pantalla que les proposa)
+        "n_gen_en": sum(1 for x in pendents if {"energia", "genere", "genere_llista"} & set(x["falta"])),
         "falten": falten.most_common(),
         "ultima_baixada": max((e.get("m", 0) for _p, e in nou), default=0),
         "khz_minim": khz_min,
