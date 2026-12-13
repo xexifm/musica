@@ -94,9 +94,9 @@ function pintaTauler(comp) {
       ${kpi({ pas: 1, etiq: "Et falten", xifra: falten == null ? "–" : num(falten), sub: comp ? `de les llistes · mirat ${haFet(comp.quan)}` : "encara no ho has mirat", anar: "llistes" })}
       ${kpi({ pas: 2, etiq: "Per triar", xifra: num(S.nTriar || 0), sub: S.nTriar ? "escolta-les i tria la bona" : "cap opció esperant", extra: S.nTriar ? `data-tg-obre` : "" })}
       ${kpi({ pas: 3, etiq: "Qualitat dubtosa", xifra: num(dubt), sub: sense ? `${num(sense)} encara sense mirar` : "totes mirades", anar: "qualitat" })}
-      ${kpi({ pas: 4, etiq: "Gènere i energia", xifra: num(genEn), sub: genEn ? `de ${h(n.noves)}: te'ls proposo` : "totes en tenen", anar: "generes" })}
+      ${kpi({ pas: 4, etiq: "Gènere i energia", xifra: num(genEn), sub: genEn ? `de ${h(n.noves)}: te'ls proposo` : "totes en tenen", anar: "noves" })}
       ${kpi({ pas: 5, etiq: "Per completar", xifra: num(t.n_pendents), sub: quefalta ? `falta ${quefalta}` : `a ${h(n.noves)}`, extra: `data-bib="completar"` })}
-      ${kpi({ pas: 6, etiq: "Llestes per moure", xifra: num(t.n_llestes), sub: `a ${h(n.coleccio)} i al rekordbox.xml`, cls: t.n_llestes ? "ok" : "", extra: `data-bib="llestes"` })}
+      ${kpi({ pas: 6, etiq: "Llestes per moure", xifra: num(t.n_llestes), sub: `a ${h(n.coleccio)} i al rekordbox.xml`, cls: t.n_llestes ? "ok" : "", anar: "noves" })}
       ${kpi({ etiq: h(n.coleccio), xifra: num(base.total), sub: [base.sense_energia && `${num(base.sense_energia)} sense energia`, base.sense_genere && `${num(base.sense_genere)} sense gènere`].filter(Boolean).join(" · ") || "totes amb energia i gènere", carpeta: "coleccio", extra: `data-bib="coleccio"` })}
       ${kpi({ etiq: h(n.noves), xifra: num(f.noves ? f.noves.n : 0), sub: t.ultima_baixada ? `l'última baixada ${haFet(t.ultima_baixada)}` : "buida", carpeta: "noves", extra: `data-bib="noves"` })}
       ${kpi({ etiq: h(n.remixos), xifra: num(f.remixos ? f.remixos.n : 0), sub: "dins de " + h(n.noves), carpeta: "remixos", anar: "remixos" })}

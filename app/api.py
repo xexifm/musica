@@ -11,7 +11,7 @@ import os
 import threading
 import time
 
-from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, llistes_dj, organitza, reproductor, sistema, spotify
+from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, llistes_dj, noves, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports
 
 _IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
@@ -35,6 +35,8 @@ FEINES = {
     "cerca_soulseek": ("Buscant a Soulseek", accions.cerca_soulseek, True),
     "baixa_resultat": ("Baixant un resultat", accions.baixa_resultat, True),
     "per_moure": ("Mirant que es pot moure", organitza.per_moure, False),
+    "noves": ("Revisant les noves", noves.revisa, False),
+    "noves_aplica": ("Aplicant i movent les noves", noves.aplica, True),
     "moure": ("Movent a la col.leccio", organitza.mou, True),
     "neteja_noms": ("Traient els (2) dels noms", organitza.neteja_noms, True),
     "reorganitza": ("Reorganitzant les carpetes", organitza.reorganitza, True),
@@ -645,7 +647,7 @@ def _per_reprendre(f, args, kw):
         if not falten:
             return None
         kw["paths"] = falten
-    elif f.tipus in ("etiquetar_aplica", "tria_opcio", "substitueix", "moure", "duplicats_aplica", "neteja_noms"):
+    elif f.tipus in ("etiquetar_aplica", "tria_opcio", "substitueix", "moure", "noves_aplica", "duplicats_aplica", "neteja_noms"):
         return None          # son rapides i les ha demanat l'usuari un cop: no es continuen soles
     return args, kw
 

@@ -734,3 +734,5 @@ th.ordena.on { color: var(--cia); }
 .punts-escala { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 13px; }
 .punts-escala .etiqueta:not(:first-child) { margin-left: 8px; }
 .etiqueta.punts { font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
+.nv-taula .khz { grid-template-columns: 70px 40px; }
+.nv-taula td.acc { white-space: nowrap; }

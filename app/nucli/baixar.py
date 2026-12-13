@@ -290,6 +290,9 @@ def baixar(f, tracks, opcions=None):
         f.say("   Per triar:              %d  (trobades amb un nom mes simple)" % len(per_triar))
     f.say("   No trobades:            %d" % len(fallats))
     f.say("   Rebutjades:             %d" % len(b.rebutjats))
+    if b.fets and not (opcions or {}).get("festa"):
+        from . import noves      # per a Revisar les noves: que les propostes ja hi siguin
+        noves.precalcula(f)
     escriu_report(
         f, "Baixar",
         [("Es buscaven", len(pendents)), ("Baixades i OK", len(b.fets)), ("NO trobades", len(fallats)),

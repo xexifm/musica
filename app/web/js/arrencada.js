@@ -7,6 +7,8 @@ function actualitzaXips() {
   $("#xip-config").hidden = !(S.ini.falta && S.ini.falta.length);
   const n = S.moure ? S.moure.files.filter((f) => f.lloc !== "coleccio" && !f.falta.length).length : S.tauler ? S.tauler.n_llestes : 0;
   $("#xip-moure").hidden = !n; $("#xip-moure").textContent = n;
+  const nn = S.nov && !S.nov.buscant ? S.nov.files.length : S.tauler ? (S.tauler.n_pendents || 0) + (S.tauler.n_llestes || 0) : 0;
+  $("#xip-noves").hidden = !nn; $("#xip-noves").textContent = nn;
 }
 async function bucleNovetats() {
   for (;;) {

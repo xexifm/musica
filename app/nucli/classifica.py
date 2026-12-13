@@ -707,7 +707,10 @@ def tria_sub(G, rep_net, vots_so):
     return (sub if pes >= 0.4 else G["nom"]), pes
 
 
-def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, minim=None):
+def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, minim=None,
+            paths=None, parcial=True, report=True):
+    """paths: nomes aquests fitxers (Revisar les noves); parcial/report a False quan
+       la crida una altra feina que ja fa el seu resultat i el seu report."""
     cfg = config.carrega()
     cl = cfg.get("classificacio") or {}
     generes = estructura(cl.get("generes"))
@@ -718,15 +721,20 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     vol_en = "energia" in camps
     if "genere" in camps and not generes:
         f.say("   Encara no has desat la teva llista de generes: nomes proposo l'energia.")
-    arrels = _arrels(cfg, quina or ["noves"])
-    fitxers = fitxers_de(arrels)
+    if paths is not None:
+        arrels = ["les noves"]
+        fitxers = [p for p in paths if os.path.isfile(p)]
+    else:
+        arrels = _arrels(cfg, quina or ["noves"])
+        fitxers = fitxers_de(arrels)
     k = _carpetes(cfg)
     base = [x for x in (k.get("noves"), k.get("coleccio")) if x and os.path.isdir(x)]
     desc = config.llegeix_json(_ruta_descarts(), {}) or {}
     propostes = []
     res = {"propostes": propostes, "minim": minim, "generes": [g["nom"] for g in generes], "feina_id": f.id,
            "apresos": {}, "arbre": [{"nom": g["nom"], "subs": [x["nom"] for x in g["subgeneres"]]} for g in generes]}
-    f.parcial = res
+    if parcial:
+        f.parcial = res
     so = espectre.disponible()
 
     # --- el que ja tens classificat ensenya el programa (veins) ---
@@ -841,6 +849,8 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     passen = [x for x in propostes if any((x.get(c) or {}).get("punts", 0) >= minim for c in ("genere", "energia"))]
     f.say("")
     f.say("   %d propostes (%d amb una puntuacio de %.1f o mes)." % (len(propostes), len(passen), minim))
+    if not report:
+        return res
     escriu_report(f, "Proposta de genere i energia", [
         ("Cancons mirades", len(fitxers)), ("Propostes", len(propostes)), ("Per sobre del minim", len(passen)),
         ("Apres de", "%d amb energia, %d amb genere" % (len(y_en), len(y_gen)))], [

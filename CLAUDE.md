@@ -37,7 +37,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
 | `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
-| `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (carpetes + llistes teves d'Spotify; genere de l'etiqueta o d'internet; ids d'Spotify a `spotify_ids.json`) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
+| `app/nucli/noves.py` | Revisar les noves: propostes preparades en acabar la baixada (`precalcula`), `revisa` i `aplica` (etiquetes + moure). |
+| `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (NOMES 2 Musica, genere de l'etiqueta; + el que hi ha a ma a les llistes DJ; id d'Spotify per fitxer, `sid`), `actualitza` (sola despres de moure) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
 | `app/nucli/safata.py` | Icona de la safata (pystray) per al segon pla. |
 | `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
 | `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
@@ -292,10 +293,17 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
    Les llistes DJ del programa TAMBE es llegeixen (`en_dj`): el que l'usuari hi posa a
    ma a Spotify es reparteix com la resta; si es d'un altre genere canvia de llista
-   (`mou_de`, ho diu a la finestra i al registre) i si no se'n sap res es queda on era
-   (`de: "llista"`). En baixar una canco d'una llista d'Spotify, `baixar.a_nou` en desa
-   l'id (`llistes_dj.recorda_id` -> `spotify_ids.json`): aixi va a la MATEIXA canco
-   d'Spotify i no a una altra versio del mateix artista.
+   (`mou_de`, ho diu a la finestra i al registre).
+   **Ronda 13 (decidit amb l'usuari): llista DJ = NOMES les de 2 Musica, per l'etiqueta**
+   (`proposa` llegeix nomes `coleccio`; Spotify = rekordbox). El que hi posa a ma i encara
+   no te baixat surt "esperant" (`de: "llista"`) i no es treu; el que no es de 2 Musica ni
+   d'una llista DJ s'ignora. Canviar de llista = posar el genere a l'etiqueta (`de: "teu"`).
+   `llistes_de` = ids de les que hi van. **Es posen al dia soles** (`actualitza`, despres de
+   `organitza.mou`, sense login ni internet; `classificacio.dj_auto`, per defecte si) si ja
+   s'havien fet. **Id d'Spotify per fitxer**: `biblioteca.desa_sid/sid_de` (clau `sid` de
+   la memoria, sobreviu a reescriure etiquetes i a moure); el desa `baixar.a_nou` (no als
+   remixos) i `proposa` quan el troba; `llistes.compara` tambe aparella per `sid`.
+   `spotify_ids.json` (per artista+titol) queda com a reserva.
 
 46. **Puntuacio estandard 0-10** (totes les propostes; base.js `colorPunts`,
    `passaMinim`, `etiquetaPunts`, `filtrePunts` + `lligaFiltrePunts`: minim que es
@@ -323,6 +331,18 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    amb les llistes DJ). `ultima_comparacio.json` es COMBINA amb l'anterior (les llistes
    marcades que no s'han mirat ara no desapareixen del rekordbox.xml). Moure i aplicar
    etiquetes fan `deixaAnar` i `mou_amb_paciencia` (regla 35).
+
+48. **Revisar les noves** (ronda 13, pantalla `noves`, `nucli/noves.py`): el cami curt
+   per a 1 Noves en una sola pantalla: a dalt Per triar (`pintaPerTriar`, sense els
+   "millor"), a sota cada canco amb kHz, el que falta i el subgenere/energia PROPOSATS
+   nomes si no en te (genere buit o fora de la llista; energia buida). "Aplicar i moure"
+   (`noves_aplica`): `classifica.aplica` + `organitza.mou` de les que queden llestes (i
+   aixo refa el rekordbox.xml i les llistes DJ). Res s'escriu sense marcar (regla 4).
+   Les propostes es fan en acabar `baixar()` (`noves.precalcula`, nomes si hi ha menys
+   de `MAX_PRECALCULA` cancons sense "ft"; mai fa fallar la baixada) i es desen a
+   `propostes_noves.json` (per fitxer, valides si m i s no canvien). `classifica.proposa`
+   accepta `paths=` (nomes aquests), `parcial=False` i `report=False`. Inici: passos 4 i 6
+   porten aqui.
 
 ## Coses externes que canvien
 

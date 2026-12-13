@@ -195,6 +195,14 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   teva amb les teves etiquetes, i la teva va a la paperera de Windows.
 
 ### 3 · Ordenar
+- **Revisar les noves** (el camí curt): totes les cançons de `1 Noves` en una
+  sola pantalla. A dalt, les que tens **per triar**. A sota, cada cançó amb la
+  qualitat, el que li falta i, si no en té, el **subgènere** i l'**energia** que
+  et proposo (amb la puntuació). Les escoltes, acceptes o canvies la proposta, i
+  **Aplicar i moure** ho escriu a les etiquetes i passa les llestes a
+  `2 Música` (i al `rekordbox.xml` i a les llistes DJ). Les propostes es preparen
+  en acabar cada baixada, i per això normalment ja hi són quan obres la pantalla.
+  Res s'escriu sense que ho marquis tu.
 - **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de
   `2 Música`, en una taula on pots **editar** títol, artista, energia (+1 a +5,
   camp Àlbum), gènere i any, una a una o a totes les marcades de cop, i buscar
@@ -225,21 +233,22 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   d'Spotify és com s'assembla el que ha trobat a la teva cançó (10 = la mateixa
   gravació segur; 7-9 = la mateixa cançó amb algun detall diferent; 5-7 =
   escolta-la).
-- **Llistes «DJ + gènere»** (a la mateixa pantalla): reparteix les teves
-  cançons (les de les carpetes i les de les teves llistes d'Spotify, també les
-  que no tens baixades) en una llista per gènere: *DJ House*, *DJ Català*...
-  El gènere surt de l'etiqueta si ja hi és; si no, d'internet (amb la puntuació),
-  i una cançó pot anar a dues llistes. Ho pots canviar amb les fitxes (✕ la treu,
-  «+» la posa a una altra). **Fer les llistes a Spotify** crea llistes **noves**
-  (privades; les velles les esborres tu quan vulguis) i, si ho tornes a fer, omple
-  les mateixes. Si a Spotify poses **a mà** una cançó en una llista DJ, la
-  propera vegada la llegeix: si és d'un altre gènere, la passa a la llista bona
-  (t'ho diu: «era a DJ House: canvia de llista»); si no en sap res, la deixa on
-  l'has posada. Les cançons que no són a Spotify (o que no troba amb prou
-  seguretat) només van al rekordbox. El `rekordbox.xml` té les mateixes llistes,
-  amb el nom del gènere sol (carpeta *Llistes DJ*); si marques *Posa el gènere a
-  l'etiqueta*, les que tens baixades i no tenien gènere també hi surten. La
-  primera vegada Spotify et demana un permís nou (modificar llistes).
+- **Llistes «DJ + gènere»** (a la mateixa pantalla): una llista per gènere
+  (*DJ House*, *DJ Català*...) amb **les cançons de `2 Música`**, pel gènere de
+  l'**etiqueta**. A Spotify i al `rekordbox.xml` (carpeta *Llistes DJ*, amb el
+  nom del gènere sol) hi ha **exactament les mateixes cançons**. Per canviar una
+  cançó de llista, tria'n una altra: se li posa aquest gènere a l'etiqueta. Les
+  noves hi entren quan les mous a `2 Música`, i llavors **les llistes d'Spotify es
+  posen al dia soles** (no cal tornar a clicar). La primera vegada, **Fer les
+  llistes a Spotify** crea llistes **noves** (privades; les velles les esborres tu
+  quan vulguis). Si a Spotify poses **a mà** una cançó en una llista DJ, la
+  propera vegada la llegeix: si ja la tens a `2 Música` i és d'un altre gènere, la
+  passa a la llista bona (t'ho diu); si encara no l'has baixada, hi surt com a
+  «esperant que arribi». El programa recorda **quina cançó d'Spotify és cada
+  fitxer** (la que vas baixar, encara que després li canviïs el títol): així a la
+  llista hi va la mateixa i no una altra versió. Les que no troba a Spotify amb
+  prou seguretat només van al rekordbox. La primera vegada Spotify et demana un
+  permís nou (modificar llistes).
 - **Dades d'Spotify** (abans *Etiquetes*): busca cada cançó a Spotify (o iTunes
   i MusicBrainz) i et proposa any, caràtula (les dues de costat), títol/artista i
   treure brossa, cada canvi amb la seva **puntuació**; tu tries quins
