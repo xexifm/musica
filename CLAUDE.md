@@ -312,3 +312,9 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
   toast, la pregunta en tancar (`events.closing` retornant False) i el mode
   festa amb sockseek i Spotify de debo estan escrits pero no executats. La ronda 1 l'usuari la va provar: la
   finestra funcionava pero a la barra sortia el Python.
+- **Base compartida amb Fotos** (xexifm/fotos): aparcada per l'usuari (13/12/2026).
+  Comparat: `feines.py` gairebe igual (Fotos no te les hores als reports), `instancia.py`
+  nomes canvia el port, mig `sistema.py` i la part comuna de la finestra (Activitat,
+  reports, toasts, configuracio, estil). Quan es reprengui cal: un repo nou per a la base
+  (el crea l'usuari), permis per fer commits a `fotos` i decidir privat/public (privat =
+  l'amic no pot instal.lar sense invitacio).
