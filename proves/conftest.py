@@ -14,8 +14,11 @@ sys.path.insert(0, os.path.join(ARREL, "app"))
 def dades_temporals(tmp_path, monkeypatch):
     """Cada prova te la seva carpeta de dades (no toca mai la configuracio real)."""
     monkeypatch.setenv("MUSICA_DADES", str(tmp_path / "dades"))
-    from nucli import biblioteca
+    from nucli import biblioteca, classifica
     biblioteca._cau = None
+    # sense xarxa: les fonts de generes de reserva no diuen res (les proves que en volen, les canvien)
+    monkeypatch.setitem(classifica.FONTS, "deezer_artista", lambda art: {})
+    monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
     yield tmp_path / "dades"
     biblioteca._cau = None
 

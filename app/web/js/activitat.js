@@ -295,8 +295,10 @@ function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
   $$("[data-tg-si]", c).forEach((b) => (b.onclick = async () => {
     const [gi, oi] = b.dataset.tgSi.split(":").map(Number);
     b.disabled = true;
-    if (await triaOpcio(G[gi], G[gi].opcions[oi])) {
-      toast(G[gi].tipus === "remix" ? `A ${h(S.ini.noms.remixos)}. Les altres, esborrades.` : G[gi].tipus === "millor" ? "Substituïda, amb les teves etiquetes. La teva és a la paperera de Windows." : `A ${h(S.ini.noms.noves)}, etiquetada amb les dades d'Spotify.`, "ok");
+    const r = await triaOpcio(G[gi], G[gi].opcions[oi]);
+    if (r) {
+      if (r.ja_hi_era) toast(`Ja la tenies a ${h(S.ini.noms.noves)} (igual o millor). Les opcions, esborrades.`, "ok");
+      else toast(G[gi].tipus === "remix" ? `A ${h(S.ini.noms.remixos)}. Les altres, esborrades.` : G[gi].tipus === "millor" ? "Substituïda, amb les teves etiquetes. La teva és a la paperera de Windows." : `A ${h(S.ini.noms.noves)}, etiquetada amb les dades d'Spotify.`, "ok");
       S.tauler = null; despres();
     }
     else b.disabled = false;
@@ -322,7 +324,7 @@ async function triaOpcio(g, x) {
     S.qualitat.cancons = S.qualitat.cancons.map((c) => (c.path === fet.de ? { ...c, path: fet.path, khz: fet.khz, dubtosa: fet.khz != null && fet.khz < S.ini.config.qualitat.khz_minim } : c));
     S.qualTriades.delete(fet.de);
   }
-  return true;
+  return fet || true;
 }
 async function triaLesClares(grups, despres) {
   const clares = (grups || []).filter((g) => !S.tgFets.has(g.grup) && g.tipus === "baixar" && g.opcions && g.opcions.length && g.opcions[0].semblanca === "alta");

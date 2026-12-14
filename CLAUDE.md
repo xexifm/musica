@@ -344,6 +344,23 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    accepta `paths=` (nomes aquests), `parcial=False` i `report=False`. Inici: passos 4 i 6
    porten aqui.
 
+49. **Reports del 14/12/2026** (el que es va trobar i com es va arreglar):
+   - Proposta de generes: MusicBrainz 503 des de la primera consulta i 10 min perduts
+     (una consulta per segon que fallava) -> 608 de 828 cancons "sense etiquetes" i,
+     pitjor, DESAT com a buit a `generes_cau.json`. Ara `Etiquetes._font` torna None
+     si falla i aleshores NO es desa (`no_mirats`, avis a la finestra i al report); una
+     font amb `SEGUITS_PER_PLEGAR` errors seguits es deixa estar; MusicBrainz reintenta
+     un 503; Deezer (`deezer_artista`, generes dels albums, sense clau) fa de reserva;
+     la memoria vella es neteja de buits (`cau["v"] = 2`). Spotify ja no dona `genres`
+     a moltes apps noves: no t'hi refiïs. Les proves NO surten a internet (conftest
+     posa `deezer*` a {}).
+   - Reintent de les tallades: un intent podia durar 420 s sense dir res. Ara
+     `soulseek.TEMPS_INTENT` (180 s) i `TEMPS_CANCO` (420 s per canco), la sortida del
+     sockseek surt al registre i una font que no envia es bandeja i se'n prova una altra.
+   - Per triar: triar una opcio de la qual ja tens una copia igual o millor a 1 Noves
+     sortia com a error; ara es "ja la tenies" (`t["_ja_hi_era"]`, `fet.ja_hi_era`).
+   - errors.log: la capcalera nomes s'escriu si arriba un error (`main._LogMandros`).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

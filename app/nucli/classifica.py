@@ -145,11 +145,19 @@ def _http_json(url, timeout=15):
 
 
 def _musicbrainz(url):
-    espera = 1.15 - (time.time() - _mb_ultim[0])      # MusicBrainz: una consulta per segon
-    if espera > 0:
-        time.sleep(espera)
-    _mb_ultim[0] = time.time()
-    return _http_json(url)
+    import urllib.error
+    for intent in range(2):
+        espera = 1.15 - (time.time() - _mb_ultim[0])      # MusicBrainz: una consulta per segon
+        if espera > 0:
+            time.sleep(espera)
+        _mb_ultim[0] = time.time()
+        try:
+            return _http_json(url)
+        except urllib.error.HTTPError as e:
+            # 503 = massa consultes (o el servidor ple): esperar una mica i tornar-ho a provar un cop
+            if e.code != 503 or intent:
+                raise
+            time.sleep(3)
 
 
 def _tags_spotify(sp, artista):
@@ -186,6 +194,28 @@ def _tags_lastfm(clau, artista, titol=None):
     return {t["name"]: 3.0 * int(t.get("count", 0) or 0) / 100.0 for t in tags if t.get("name")}
 
 
+def _tags_deezer_artista(artista):
+    """Reserva quan les altres fonts no diuen res: els generes dels albums de l'artista a
+       Deezer (sense clau). Son generes amplis (Dance, Rap/Hip Hop, Latin...), pero
+       per triar entre 8-10 generes ben diferents ja serveixen."""
+    q = 'artist:"%s"' % artista.replace('"', "")
+    d = _http_json("https://api.deezer.com/search?limit=5&q=" + urllib.parse.quote(q))
+    albs = []
+    for x in d.get("data") or []:
+        if sa((x.get("artist") or {}).get("name", "")) != sa(artista):
+            continue
+        a = (x.get("album") or {}).get("id")
+        if a and a not in albs:
+            albs.append(a)
+    tags = Counter()
+    for a in albs[:2]:
+        al = _http_json("https://api.deezer.com/album/%s" % a)
+        for g in ((al.get("genres") or {}).get("data") or []):
+            if g.get("name"):
+                tags[g["name"]] += 1.0
+    return dict(tags)
+
+
 def _tags_deezer(artista, titol):
     q = 'artist:"%s" track:"%s"' % (artista.replace('"', ""), re.sub(r'[\(\[].*$', '', titol).replace('"', ""))
     d = _http_json("https://api.deezer.com/search?limit=1&q=" + urllib.parse.quote(q))
@@ -200,7 +230,11 @@ def _tags_deezer(artista, titol):
 
 
 # Les fonts es poden canviar a les proves (sense xarxa)
-FONTS = {"spotify": _tags_spotify, "musicbrainz": _tags_musicbrainz, "lastfm": _tags_lastfm, "deezer": _tags_deezer}
+FONTS = {"spotify": _tags_spotify, "musicbrainz": _tags_musicbrainz, "lastfm": _tags_lastfm, "deezer": _tags_deezer,
+         "deezer_artista": _tags_deezer_artista}
+SEGUITS_PER_PLEGAR = 4      # errors seguits d'una font: la deixo estar fins a la propera vegada
+NOMS_FONT = {"spotify": "Spotify", "musicbrainz": "MusicBrainz", "lastfm": "Last.fm", "deezer": "Deezer",
+             "deezer_artista": "Deezer"}
 
 
 class Etiquetes:
@@ -213,16 +247,37 @@ class Etiquetes:
         self.cau = config.llegeix_json(self.ruta, {}) or {}
         self.cau.setdefault("a", {})
         self.cau.setdefault("c", {})
+        if self.cau.get("v") != 2:
+            # abans es desava "sense etiquetes" tambe quan la font no responia (report de
+            # l'usuari: MusicBrainz caigut i 608 de 828 cancons sense res): fora els buits
+            for k in ("a", "c"):
+                self.cau[k] = {x: v for x, v in self.cau[k].items() if v}
+            self.cau["v"] = 2
         self.errors = Counter()
+        self.seguits = Counter()
+        self.plegades = set()
+        self.no_mirats = 0            # artistes que no s'han pogut mirar del tot (no es desen)
         self._canvis = 0
 
     def _font(self, nom, *args):
+        """Les etiquetes d'una font; None si ha fallat (i llavors no es desa res)."""
+        if nom in self.plegades:
+            return None
         try:
-            return FONTS[nom](*args) or {}
+            r = FONTS[nom](*args) or {}
+            self.seguits[nom] = 0
+            return r
         except Exception as e:      # noqa: BLE001 - una font que falla no atura res
             self.errors[nom] += 1
-            if self.errors[nom] == 1 and self.f is not None:
-                self.f.say("   (%s no respon: %s)" % (nom, e))
+            self.seguits[nom] += 1
+            if self.f is not None and self.errors[nom] == 1:
+                self.f.say("   (%s no respon: %s)" % (NOMS_FONT.get(nom, nom), e))
+            if self.seguits[nom] >= SEGUITS_PER_PLEGAR:
+                self.plegades.add(nom)
+                if self.f is not None:
+                    self.f.say("   (%s ha fallat %d vegades seguides: la deixo estar per aquesta vegada)"
+                               % (NOMS_FONT.get(nom, nom), SEGUITS_PER_PLEGAR))
+            return None
             return {}
 
     def desa(self, forca=False):
@@ -237,10 +292,22 @@ class Etiquetes:
             return {}
         if k in self.cau["a"]:
             return self.cau["a"][k]
-        tags = Counter()
-        tags.update(self._font("spotify", self.sp, nom))
-        tags.update(self._font("musicbrainz", nom))
-        tags.update(self._font("lastfm", self.clau_lfm, nom))
+        tags, fallat = Counter(), False
+        for r in (self._font("spotify", self.sp, nom), self._font("musicbrainz", nom),
+                  self._font("lastfm", self.clau_lfm, nom)):
+            if r is None:
+                fallat = True
+            else:
+                tags.update(r)
+        if not repartiment(tags):
+            r = self._font("deezer_artista", nom)
+            if r is None:
+                fallat = True
+            else:
+                tags.update(r)
+        if fallat and not repartiment(tags):
+            self.no_mirats += 1       # no es desa: la propera vegada es torna a provar
+            return dict(tags)
         self.cau["a"][k] = dict(tags)
         self._canvis += 1
         self.desa()
@@ -251,11 +318,17 @@ class Etiquetes:
         k = sa(artista_principal(art or "")) + "|" + sa(re.sub(r'[\(\[].*$', '', tit or ""))
         if k in self.cau["c"]:
             return self.cau["c"][k]
-        tags = Counter()
+        tags, fallat = Counter(), False
         if self.clau_lfm:
-            tags.update(self._font("lastfm", self.clau_lfm, artista_principal(art), tit))
+            r = self._font("lastfm", self.clau_lfm, artista_principal(art), tit)
+            fallat |= r is None
+            tags.update(r or {})
         if not repartiment(de_artista) and not repartiment(tags):
-            tags.update(self._font("deezer", artista_principal(art), tit))
+            r = self._font("deezer", artista_principal(art), tit)
+            fallat |= r is None
+            tags.update(r or {})
+        if fallat and not repartiment(tags):
+            return dict(tags)
         self.cau["c"][k] = dict(tags)
         self._canvis += 1
         self.desa()
@@ -601,8 +674,15 @@ def proposa_generes(f, quina=None):
         f.say("      %s" % " · ".join(x["nom"] for x in g["subgeneres"]))
     if sense[0]:
         f.say("   (%d cancons d'artistes sense cap etiqueta a internet)" % sense[0])
+    res["no_mirats"] = et.no_mirats
+    if et.no_mirats:
+        f.say("")
+        f.say("   !! %d artistes no s'han pogut mirar perque les fonts no responien (%s). No ho he"
+              % (et.no_mirats, ", ".join(sorted(NOMS_FONT.get(x, x) for x in et.errors))))
+        f.say("      desat: torna a fer la proposta mes tard i es tornaran a mirar (la resta ja no).")
     escriu_report(f, "Proposta de generes", [("Cancons", len(fitxers)), ("Artistes", len(per_artista)),
-                                            ("Generes", len(grups))],
+                                            ("Generes", len(grups)),
+                                            ("Artistes que no s'han pogut mirar", et.no_mirats)],
                   [("GENERES PROPOSATS", "Genere (cancons), subgeneres (el que va a l'etiqueta) i artistes d'exemple.",
                     ["   %s  (%d, %.1f%%)\n        %s\n        %s" % (
                         g["nom"], g["n"], g["pct"],

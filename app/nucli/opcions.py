@@ -225,12 +225,19 @@ def tria(f, path):
     descarta(altres)
     _treu([path])
     biblioteca.desa_cau()
+    ja = False
+    if not desti and g["tipus"] != "remix" and t.get("_ja_hi_era") and os.path.isfile(t["_ja_hi_era"]):
+        # report de l'usuari: sortia com a error. Ja la tens a 1 Noves (igual o millor):
+        # la triada sobra i les opcions ja s'han esborrat
+        desti, ja = t["_ja_hi_era"], True
+        f.say("   Ja la tenies, igual o millor: %s (aquesta l'he esborrada)" % os.path.basename(desti))
     if not desti:
         motiu = "; ".join(r["motiu"] for r in b.rebutjats) or "no se per que"
         raise RuntimeError("No l'he pogut posar al seu lloc: %s" % motiu)
-    f.say("   %s" % os.path.basename(desti))
+    if not ja:
+        f.say("   %s" % os.path.basename(desti))
     o = next((o for o in g["opcions"] if o["path"] == path), {})
-    fet = {"path": desti, "nom": os.path.basename(desti), "khz": o.get("khz"), "grup": g["grup"]}
+    fet = {"path": desti, "nom": os.path.basename(desti), "khz": o.get("khz"), "grup": g["grup"], "ja_hi_era": ja}
     if g["tipus"] != "remix":
         fet.update({k: v for k, v in g["objectiu"].items() if k in ("title", "artists", "cover", "cover_petita", "clau", "dur", "id")})
     return {"fets": [fet], "descartades": len(altres)}

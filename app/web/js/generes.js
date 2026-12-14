@@ -73,6 +73,7 @@ async function proposaLlista() {
   if (teResultat(e) && e.resultat.grups.length) {
     S.genEdit = e.resultat.grups.map(ambSubs);
     S.genSense = e.resultat.sense;
+    S.genNoMirats = e.resultat.no_mirats || 0;
   } else if (teResultat(e)) toast("No he trobat etiquetes d'estil a internet per a cap artista. Comprova la connexió (o posa una clau de Last.fm a Configuració).", "avis");
   if (S.vista === "generes") pintaLlistaGeneres();
 }
@@ -86,6 +87,7 @@ function pintaEditorGeneres(c) {
   c.innerHTML = `<div class="fila mb"><h2 style="margin:0">La teva llista de gèneres <span class="sec-n">${E.length}</span></h2><span class="espai"></span>
       <button class="btn fantasma" id="ge-cancel">Cancel·lar</button><button class="btn prim" id="ge-desa">${ico("check")}Desar aquesta llista</button></div>
     <p class="suau petit">Cada <b>gènere</b> (8 a 10, ben diferents) és una llista; a dins, <b>1 a 3 subgèneres</b>: és el que va a l'etiqueta Gènere. Posa el nom del gènere dins del subgènere (Tech <b>House</b>, Melodic <b>Techno</b>) perquè la llista intel·ligent del rekordbox «Gènere conté House» les reculli totes. Les <b>famílies d'estil</b> són les etiquetes que posa la gent a internet: les pots moure.${total ? " La barra és quantes cançons teves hi entren." : ""}${S.genSense ? ` <span class="apagat">${num(S.genSense)} cançons són d'artistes sense etiquetes a internet: les proposaré per com sonen.</span>` : ""}</p>
+    ${S.genNoMirats ? `<div class="avis-caixa petit mb"><b>${num(S.genNoMirats)} artistes no s'han pogut mirar</b>: les fonts d'internet no responien (passa a vegades). Aquesta proposta és incompleta. Torna a clicar «Tornar a proposar» d'aquí una estona: els que ja s'han mirat no es tornen a buscar, i anirà molt més de pressa.</div>` : ""}
     <div class="ge-llista">${E.map((g, i) => `<div class="ge-fila">
         <div class="ge-cap"><input type="text" class="ge-nom" data-gi="${i}" value="${h(g.nom)}">
           ${total ? `<div class="ge-barra" title="${num(g.n)} cançons"><i style="width:${Math.max(2, (100 * (g.n || 0)) / maxN)}%"></i><span>${num(g.n || 0)}${g.pct != null ? ` · ${g.pct}%` : ""}</span></div>` : ""}

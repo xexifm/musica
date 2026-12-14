@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 
 from . import config, sistema
 from .text import unic
@@ -109,6 +110,9 @@ def parseja_resultats(text):
         })
     return out
 
+
+TEMPS_INTENT = 180      # s: un intent de "provar una altra font" (abans 7 min)
+TEMPS_CANCO = 420       # s: com a molt per canco, sumant tots els intents
 
 class Sockseek:
     def __init__(self, feina, c=None):
@@ -261,15 +265,33 @@ class Sockseek:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    def baixa_millor_font(self, query, outdir, min_khz, intents, espectre=None):
+    def baixa_millor_font(self, query, outdir, min_khz, intents, espectre=None,
+                          temps_intent=TEMPS_INTENT, temps_total=TEMPS_CANCO):
         """Prova fins a 'intents' fonts: si la que ve surt tallada (< min_khz),
-           bandeja aquell usuari i en prova una altra. (path, tall) o (None, millor_tall)."""
+           bandeja aquell usuari i en prova una altra. (path, tall) o (None, millor_tall).
+           Report de l'usuari: una sola canco hi va estar 7 min sense dir res (una font
+           que no envia). Ara cada intent te 'temps_intent' s, la canco 'temps_total' s,
+           i el que diu el sockseek surt al registre."""
         banned, millor_tall = [], -1.0
+        t0 = time.time()
         for _k in range(intents + 1):
             if self.feina:
                 self.feina.comprova()
-            f, sortida = self.baixa_cerca(query, outdir, banned)
+            queda = temps_total - (time.time() - t0)
+            if queda < 30:
+                if self.feina:
+                    self.feina.say("        (ja porto %d min amb aquesta: la deixo)" % ((time.time() - t0) // 60))
+                break
+            ti = time.time()
+            f, sortida = self.baixa_cerca(query, outdir, banned, timeout=min(temps_intent, queda), silenci=False)
             if not f:
+                u = usuari_font(sortida)
+                if time.time() - ti >= min(temps_intent, queda) - 2 and u and u not in banned:
+                    if self.feina:     # una font que no envia: se'n prova una altra
+                        self.feina.say("        (%d s i %s no acaba d'enviar-la: provo una altra font)"
+                                       % (time.time() - ti, u))
+                    banned.append(u)
+                    continue
                 break
             t = espectre.talla_khz(f) if espectre is not None else None
             if t is None or t >= min_khz:

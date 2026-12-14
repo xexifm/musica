@@ -108,6 +108,7 @@ class Baixada:
                     pass
                 self.f.say("   ~~  %s  (substitueixo la copia anterior, de menys qualitat)" % nom)
             else:
+                t["_ja_hi_era"] = desti       # (Per triar: no es un error, ja la tens)
                 return self.rebutja(fitxer, "duplicat: ja hi ha una copia igual o millor")
         try:
             mou_amb_paciencia(fitxer, desti)

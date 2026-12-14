@@ -55,6 +55,29 @@ def _esborra_pid():
         pass
 
 
+class _LogMandros:
+    """errors.log: la capcalera (hora i ordre) nomes s'escriu si de debo hi arriba un
+       error. Abans cada obertura del programa hi deixava una linia buida."""
+    def __init__(self, path):
+        self.path, self.fh = path, None
+
+    def write(self, text):
+        if not text:
+            return 0
+        if self.fh is None:
+            import time
+            self.fh = open(self.path, "a", encoding="utf-8", buffering=1)
+            self.fh.write("\n==== %s  %s\n" % (time.strftime("%d/%m/%Y %H:%M:%S"), " ".join(sys.argv)))
+        return self.fh.write(text)
+
+    def flush(self):
+        if self.fh is not None:
+            self.fh.flush()
+
+    def isatty(self):
+        return False
+
+
 def _registre_errors():
     """Amb pythonw no hi ha consola: els errors van a errors.log (carpeta de dades)."""
     if sys.stderr is not None and getattr(sys.stderr, "isatty", lambda: False)():
@@ -63,9 +86,7 @@ def _registre_errors():
         p = config.ruta_dades("errors.log")
         if os.path.exists(p) and os.path.getsize(p) > 512 * 1024:
             os.replace(p, p + ".vell")
-        fh = open(p, "a", encoding="utf-8", buffering=1)
-        import time
-        fh.write("\n==== %s  %s\n" % (time.strftime("%d/%m/%Y %H:%M:%S"), " ".join(sys.argv)))
+        fh = _LogMandros(p)
         sys.stderr = fh
         if sys.stdout is None:
             sys.stdout = fh
