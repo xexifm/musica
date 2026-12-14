@@ -25,6 +25,7 @@ GENERE I ENERGIA PROPOSATS (ronda 12). El programa proposa; l'usuari escolta i d
 Les caracteristiques del so es desen a la memoria de la biblioteca ("ft"): la
 primera vegada s'escolta tota la col.leccio (triga) i despres va de pressa.
 """
+import functools
 import json
 import math
 import os
@@ -44,8 +45,10 @@ MINIM_DEFECTE = 7.5
 K_VEINS = 12
 
 # ---------------------------------------------------------------------------
-#  Families d'estil: (clau, nom, macro, etiquetes). L'ORDRE importa: la primera
-#  que encaixa (les mes concretes primer: "tech house" abans que "house").
+#  Families d'estil: (clau, nom, macro, etiquetes). Una etiqueta que no hi es
+#  tal qual va a la familia de la paraula que surt MES AL FINAL (en angles el genere
+#  va al final: "Hardcore Hip-Hop" es hip hop, "Acid House" es house); les que aixo
+#  faria malament hi son tal qual ("Pop Rock" -> pop, "Euro House" -> EDM).
 # ---------------------------------------------------------------------------
 FAMILIES = [
     ("catala", "Català", "local", ["catalan", "català", "catala", "rumba catalana", "catalan pop", "catalan rock",
@@ -58,65 +61,88 @@ FAMILIES = [
     ("bass", "Bass / Garage / DnB", "bass", ["drum and bass", "drum & bass", "dnb", "jungle", "uk garage",
                                              "speed garage", "2-step", "2 step", "dubstep", "bass house",
                                              "bassline", "breakbeat", "breaks", "uk funky", "garage", "bass music"]),
-    ("trance", "Trance / Hard", "techno", ["trance", "psytrance", "psy-trance", "hard dance", "hardstyle",
-                                           "hardcore", "hard trance", "goa"]),
+    ("trance", "Trance / Hard", "trance", ["trance", "psytrance", "psy-trance", "hard dance", "hardstyle",
+                                           "hardcore", "hard trance", "goa", "makina", "happy hardcore",
+                                           "hard house", "jumpstyle", "gabber", "bumping", "mákina"]),
     ("techno", "Techno", "techno", ["techno", "hard techno", "peak time techno", "industrial techno",
                                     "minimal", "acid", "detroit techno"]),
     ("edm", "EDM / Dance", "dance", ["edm", "big room", "electro house", "future house", "tropical house",
                                      "slap house", "eurodance", "hands up", "dance", "electronic dance",
-                                     "progressive electro house", "complextro", "brazilian bass", "moombah"]),
+                                     "progressive electro house", "complextro", "brazilian bass", "moombah",
+                                     "euro house", "euro-house", "italodance", "italo dance", "italo house",
+                                     "eurobeat", "bubblegum dance", "euro dance"]),
     ("house", "House", "house", ["house", "jackin house", "disco house", "funky house", "french house",
                                  "chicago house", "piano house", "vocal house", "electronic", "electronica",
-                                 "club"]),
+                                 "club", "electro"]),
     ("disco", "Disco / Funk / Soul", "classics", ["nu disco", "nu-disco", "disco", "funk", "soul", "boogie",
-                                                  "motown", "italo disco", "italo", "philly soul", "p-funk"]),
+                                                  "motown", "italo disco", "italo", "philly soul", "p-funk",
+                                                  "hi nrg", "hi-nrg", "euro-disco", "euro disco"]),
     ("reggaeton", "Reggaeton", "latin", ["reggaeton", "reggaetón", "latin trap", "dembow", "perreo", "urbano latino",
                                          "urbano", "trap latino", "moombahton", "neoperreo"]),
     ("latin", "Llatí", "latin", ["salsa", "bachata", "merengue", "cumbia", "latin pop", "latin", "tropical",
-                                 "rumba", "flamenco", "flamenco pop", "latin house", "son cubano", "bossa nova"]),
+                                 "rumba", "flamenco", "flamenco pop", "latin house", "son cubano", "bossa nova",
+                                 "bolero", "ranchera", "copla", "nuevo flamenco", "latin music", "pop latino"]),
     ("hiphop", "Hip hop / Rap", "urban", ["hip hop", "hip-hop", "hiphop", "rap", "trap", "drill", "grime",
-                                          "boom bap", "spanish hip hop"]),
+                                          "boom bap", "spanish hip hop", "gangsta", "conscious",
+                                          "hardcore hip-hop", "hardcore hip hop"]),
     ("rnb", "R&B", "urban", ["r&b", "rnb", "r and b", "contemporary r&b", "neo soul", "neo-soul"]),
     ("afro", "Afrobeats / Dancehall", "urban", ["afrobeats", "afrobeat", "afropop", "afro pop", "dancehall",
-                                                "reggae", "ska", "afroswing", "soca"]),
+                                                "afroswing", "soca", "ragga"]),
+    ("reggae", "Reggae / Ska", "reggae", ["reggae", "ska", "dub", "roots reggae", "rocksteady", "lovers rock",
+                                          "reggae-pop", "reggae pop"]),
     ("chill", "Chill / Downtempo", "chill", ["chill", "chillout", "chill out", "downtempo", "lounge", "ambient",
                                              "lo-fi", "lofi", "trip hop", "trip-hop", "balearic", "chillwave"]),
     ("rock", "Rock / Indie", "rock", ["rock", "indie", "alternative", "punk", "metal", "grunge", "new wave",
-                                      "post-punk", "britpop", "garage rock", "pop rock", "indie rock", "rock and roll",
-                                      "hard rock", "indie pop"]),
+                                      "post-punk", "britpop", "garage rock", "indie rock", "rock and roll",
+                                      "hard rock", "alternative rock", "post-hardcore", "metalcore",
+                                      "melodic hardcore", "hardcore punk"]),
+    # "Pop Rock" i "Indie Pop" son pop (Discogs posa "Pop Rock" a Coldplay, Manel, Robbie Williams...)
     ("pop", "Pop", "pop", ["pop", "dance pop", "dance-pop", "synthpop", "synth-pop", "electropop", "k-pop",
-                           "teen pop", "europop", "spanish pop", "pop urbano", "power pop", "adult contemporary"]),
+                           "teen pop", "europop", "spanish pop", "pop urbano", "power pop", "adult contemporary",
+                           "pop rock", "pop-rock", "indie pop", "soft rock", "ballad", "vocal", "chanson",
+                           "schlager", "canzone", "euro pop"]),
     ("other", "Altres", "other", ["jazz", "classical", "folk", "country", "blues", "soundtrack",
-                                  "singer-songwriter", "cantautor", "world"]),
+                                  "singer-songwriter", "cantautor", "world", "films/games", "score",
+                                  "stage & screen", "children's", "kids", "religious", "spoken word",
+                                  "brass & military", "non-music"]),
 ]
 NOM_FAMILIA = {k: n for k, n, _m, _e in FAMILIES}
 MACRO = {k: m for k, _n, m, _e in FAMILIES}
 # Noms CURTS (una o dues paraules): son els que van a l'etiqueta Genere i el
 # rekordbox busca amb "Genere conte ..." (els subgeneres porten el nom del genere).
 NOM_MACRO = {"house": "House", "techno": "Techno", "bass": "Bass", "dance": "EDM", "classics": "Disco",
+             "trance": "Trance", "reggae": "Reggae",
              "latin": "Llatí", "urban": "Urbà", "chill": "Chill", "rock": "Rock", "pop": "Pop",
              "local": "Català", "other": "Altres"}
 NOM_CURT = {"catala": "Català", "tech_house": "Tech House", "deep_house": "Deep House", "afro_house": "Afro House",
             "melodic": "Melodic", "bass": "Bass", "trance": "Trance", "techno": "Techno", "edm": "EDM",
             "house": "House", "disco": "Disco", "reggaeton": "Reggaeton", "latin": "Llatí", "hiphop": "Hip Hop",
-            "rnb": "R&B", "afro": "Afrobeats", "chill": "Chill", "rock": "Rock", "pop": "Pop", "other": "Altres"}
+            "rnb": "R&B", "afro": "Afrobeats", "reggae": "Reggae", "chill": "Chill", "rock": "Rock", "pop": "Pop", "other": "Altres"}
 MAX_SUB = 3           # subgeneres per genere (com a molt)
 PART_SUB = 0.10       # una familia amb menys del 10% del genere no fa subgenere sola
 _EXACTES = {e: k for k, _n, _m, es in FAMILIES for e in es}
 
 
+_PATRONS = [(k, len(e), re.compile(r'(?<![a-z])' + re.escape(e) + r'(?![a-z])'))
+            for k, _n, _m, es in FAMILIES for e in es]
+
+
+@functools.lru_cache(maxsize=4096)
 def familia(tag):
-    """A quina familia cau una etiqueta d'internet ("tech house" -> tech_house). None si cap."""
+    """A quina familia cau una etiqueta d'internet ("tech house" -> tech_house). None si cap.
+       Tal qual a la llista; si no, la paraula que surt mes al final ("Hardcore Hip-Hop"
+       -> hip hop, no "hardcore" -> trance: report de l'usuari, SFDK sortia a Techno)."""
     t = re.sub(r'\s+', ' ', (tag or "").lower().replace("_", " ")).strip()
     if not t:
         return None
     if t in _EXACTES:
         return _EXACTES[t]
-    for k, _n, _m, es in FAMILIES:
-        for e in es:
-            if re.search(r'(?<![a-z])' + re.escape(e) + r'(?![a-z])', t):
-                return k
-    return None
+    millor = None
+    for k, n, pat in _PATRONS:
+        for m in pat.finditer(t):
+            if millor is None or (m.end(), n) > millor[0]:
+                millor = ((m.end(), n), k)
+    return millor[1] if millor else None
 
 
 def repartiment(tags):
@@ -223,15 +249,31 @@ def _artista_discogs(titol):
     return sa(re.sub(r'\s*\(\d+\)', '', a)).strip()
 
 
-def _estils_discogs(resultats, artista):
+_SEPARA = re.compile(r'\s*([&,/+]|and\b|feat\b|ft\b|featuring\b|vs\b|with\b|x\b|y\b|i\b|con\b|presents\b|pres\b)')
+
+
+def es_el_mateix(a, jo, complet=""):
+    """El disc de Discogs es d'aquest artista? 'Manel Fuentes' NO es 'Manel' (report de
+       l'usuari); 'KC & The Sunshine Band' si que es 'KC', i 'Fred again.. & X' es
+       'Fred again..' (col.laboracio)."""
+    jo, complet = sa(jo).strip(), sa(complet).strip()
+    if not a or not jo:
+        return False
+    if a == jo or (complet and a == complet):
+        return True
+    if complet and complet.startswith(a) and _SEPARA.match(complet[len(a):]):
+        return True
+    return a.startswith(jo) and bool(_SEPARA.match(a[len(jo):]))
+
+
+def _estils_discogs(resultats, artista, complet=""):
     """Estils (concrets: Tech House, Deep House...) dels discos d'aquell artista; els
        generes (amplis: Electronic, Latin...) nomes si no hi ha estils. Pes relatiu:
        l'estil que mes surt = 2.5."""
-    jo = sa(artista).strip()
     tags, amples, n = Counter(), Counter(), 0
     for r in resultats or []:
         a = _artista_discogs(r.get("title"))
-        if not a or not (a == jo or a.startswith(jo + " ") or jo.startswith(a + " ")):
+        if not es_el_mateix(a, artista, complet):
             continue
         n += 1
         for x in r.get("style") or []:
@@ -246,12 +288,12 @@ def _estils_discogs(resultats, artista):
     return {k: 2.5 * v / mx for k, v in tags.items()}
 
 
-def _tags_discogs(token, artista):
+def _tags_discogs(token, artista, complet=""):
     if not token:
         return {}
     d = _discogs("https://api.discogs.com/database/search?type=release&per_page=20&artist="
                  + urllib.parse.quote(artista), token)
-    return _estils_discogs(d.get("results"), artista)
+    return _estils_discogs(d.get("results"), artista, complet)
 
 
 def _tags_discogs_canco(token, artista, titol):
@@ -308,28 +350,50 @@ NOMS_FONT = {"spotify": "Spotify", "musicbrainz": "MusicBrainz", "lastfm": "Last
 
 
 class Etiquetes:
-    """Les etiquetes d'estil d'un artista i d'una canco, amb memoria a disc."""
+    """Les etiquetes d'estil d'un artista i d'una canco, amb memoria a disc
+       (generes_cau.json). Cada font es desa a part ("fa" artistes, "fc" cancons:
+       {font: {clau: etiquetes}}): una font que falla es torna a mirar la propera
+       vegada sense tornar a preguntar les altres, i si una font es corregeix
+       (Discogs, 14/12) se'n pot esborrar nomes el seu."""
+
+    V = 3
 
     def __init__(self, f, cfg, sp=None):
         self.f, self.cfg, self.sp = f, cfg, sp
         self.clau_lfm = (cfg.get("classificacio") or {}).get("lastfm_key", "")
         self.token_dg = (cfg.get("classificacio") or {}).get("discogs_token", "")
         self.ruta = config.ruta_dades("generes_cau.json")
-        self.cau = config.llegeix_json(self.ruta, {}) or {}
-        self.cau.setdefault("a", {})
-        self.cau.setdefault("c", {})
-        self.cau.setdefault("dg", {})       # el que ja s'ha mirat a Discogs (artistes i "c:" cancons)
-        if self.cau.get("v") != 2:
-            # abans es desava "sense etiquetes" tambe quan la font no responia (report de
-            # l'usuari: MusicBrainz caigut i 608 de 828 cancons sense res): fora els buits
-            for k in ("a", "c"):
-                self.cau[k] = {x: v for x, v in self.cau[k].items() if v}
-            self.cau["v"] = 2
+        self.cau = self._migra(config.llegeix_json(self.ruta, {}) or {})
+        # Spotify ja no dona estils a les apps noves: si l'ultima vegada no en va donar
+        # cap, no s'hi pregunta en 30 dies (cada consulta gasta del limit de l'app)
+        if self.sp is not None and time.time() - self.cau.get("sp_buit", 0) < 30 * 86400:
+            self.sp = None
         self.errors = Counter()
         self.seguits = Counter()
         self.plegades = set()
+        self.respostes = Counter()    # font -> quants artistes ha dit alguna cosa (per al report)
+        self._sp_mirats = 0
         self.no_mirats = 0            # artistes que no s'han pogut mirar del tot (no es desen)
         self._canvis = 0
+        self._ara = {}                # el que ja s'ha mirat en aquesta feina (no tornar a provar el que falla)
+
+    @classmethod
+    def _migra(cls, cau):
+        if cau.get("v") == cls.V:
+            for k in ("fa", "fc"):
+                cau.setdefault(k, {})
+            return cau
+        # v1/v2: tot barrejat a "a" i "c". El que es va mirar a Discogs el 14/12 porta
+        # estils d'altres artistes ("Manel Fuentes" a "Manel"): fora, es torna a mirar.
+        dg = cau.get("dg") or {}
+        nou = {"v": cls.V, "fa": {"antic": {}}, "fc": {"antic": {}}}
+        for k, v in (cau.get("a") or {}).items():
+            if v and k not in dg:
+                nou["fa"]["antic"][k] = v
+        for k, v in (cau.get("c") or {}).items():
+            if v and "c:" + k not in dg:
+                nou["fc"]["antic"][k] = v
+        return nou
 
     def _font(self, nom, *args):
         """Les etiquetes d'una font; None si ha fallat (i llavors no es desa res)."""
@@ -344,100 +408,115 @@ class Etiquetes:
             self.seguits[nom] += 1
             if self.f is not None and self.errors[nom] == 1:
                 self.f.say("   (%s no respon: %s)" % (NOMS_FONT.get(nom, nom), e))
-            if self.seguits[nom] >= SEGUITS_PER_PLEGAR:
-                self.plegades.add(nom)
-                if self.f is not None:
-                    self.f.say("   (%s ha fallat %d vegades seguides: la deixo estar per aquesta vegada)"
-                               % (NOMS_FONT.get(nom, nom), SEGUITS_PER_PLEGAR))
+            # Spotify amb 429: no insistir (el limit es de l'app i faria fallar la resta)
+            if self.seguits[nom] >= SEGUITS_PER_PLEGAR or (nom == "spotify" and "429" in str(e)):
+                self.plega(nom, "ha fallat %d vegades seguides" % self.seguits[nom]
+                           if nom != "spotify" or "429" not in str(e) else "diu que anem massa de pressa")
             return None
-            return {}
+
+    def plega(self, nom, perque):
+        if nom in self.plegades:
+            return
+        self.plegades.add(nom)
+        if self.f is not None:
+            self.f.say("   (%s %s: la deixo estar per aquesta vegada)" % (NOMS_FONT.get(nom, nom), perque))
 
     def desa(self, forca=False):
         if self._canvis and (forca or self._canvis >= 25):
             config.escriu_json(self.ruta, self.cau)
             self._canvis = 0
 
+    def _consulta(self, on, k, peticions):
+        """Pregunta (alhora, cada font te el seu limit) les fonts que encara no s'han mirat
+           per a k; desa el que responen. Torna True si alguna ha fallat."""
+        falten = [(n, a) for n, a in peticions if k not in self.cau[on].get(n, {}) and n not in self.plegades]
+        fallat = any(n in self.plegades and k not in self.cau[on].get(n, {}) for n, _a in peticions)
+        if not falten:
+            return fallat
+        if len(falten) == 1:
+            res = [self._font(falten[0][0], *falten[0][1])]
+        else:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=len(falten)) as ex:
+                res = list(ex.map(lambda x: self._font(x[0], *x[1]), falten))
+        for (n, _a), r in zip(falten, res):
+            if r is None:
+                fallat = True
+                continue
+            self.cau[on].setdefault(n, {})[k] = dict(r)
+            self._canvis += 1
+            if on == "fa" and r:
+                self.respostes[n] += 1
+            if n == "spotify":
+                self._spotify_util(bool(r))
+        return fallat
+
+    def _spotify_util(self, amb_estils):
+        """Si Spotify no dona estils a cap dels primers 20 artistes, no hi pregunto mes
+           (en 30 dies): nomes gasta el limit de consultes de l'app."""
+        self._sp_mirats += 1
+        if amb_estils:
+            self._sp_mirats = -10 ** 9
+        elif self._sp_mirats >= 20 and self.sp is not None:
+            self.cau["sp_buit"] = time.time()
+            self.sp = None            # no compta com a font que falla
+            if self.f is not None:
+                self.f.say("   (Spotify no dona estils a la teva app: no hi pregunto mes en 30 dies)")
+
+    def _junta(self, on, k):
+        tot = Counter()
+        for n, d in self.cau[on].items():
+            if k in d:
+                tot.update(d[k])
+        return dict(tot)
+
     def artista(self, art):
         nom = artista_principal(art or "")
         k = sa(nom)
         if not k:
             return {}
-        if k in self.cau["a"]:
-            if self.token_dg and k not in self.cau["dg"]:
-                return self._amb_discogs("a", k, k, lambda: self._font("discogs", self.token_dg, nom))
-            return self.cau["a"][k]
-        tags, fallat = Counter(), False
-        for r in (self._font("spotify", self.sp, nom), self._font("musicbrainz", nom),
-                  self._font("lastfm", self.clau_lfm, nom)):
-            if r is None:
-                fallat = True
-            else:
-                tags.update(r)
-        dg = None
+        if "a:" + k in self._ara:
+            return self._ara["a:" + k]
+        antic = k in self.cau["fa"].get("antic", {})      # ja te Spotify, MusicBrainz i Last.fm
+        pet = []
+        if not antic:
+            if self.sp is not None:
+                pet.append(("spotify", (self.sp, nom)))
+            pet.append(("musicbrainz", (nom,)))
+            if self.clau_lfm:
+                pet.append(("lastfm", (self.clau_lfm, nom)))
         if self.token_dg:
-            dg = self._font("discogs", self.token_dg, nom)
-            if dg is None:
-                fallat = True
-            else:
-                tags.update(dg)
-        if not repartiment(tags):
-            r = self._font("deezer_artista", nom)
-            if r is None:
-                fallat = True
-            else:
-                tags.update(r)
+            pet.append(("discogs", (self.token_dg, nom, art or "")))
+        fallat = self._consulta("fa", k, pet)
+        tags = self._junta("fa", k)
+        if not repartiment(tags) and not antic:
+            fallat = self._consulta("fa", k, [("deezer_artista", (nom,))]) or fallat
+            tags = self._junta("fa", k)
         if fallat and not repartiment(tags):
-            self.no_mirats += 1       # no es desa: la propera vegada es torna a provar
-            return dict(tags)
-        self.cau["a"][k] = dict(tags)
-        if dg is not None:
-            self.cau["dg"][k] = 1
-        self._canvis += 1
+            self.no_mirats += 1       # la propera vegada es torna a provar el que ha fallat
         self.desa()
-        return self.cau["a"][k]
-
-    def _amb_discogs(self, on, k, marca, consulta):
-        """Una entrada de la memoria feta abans de tenir el token de Discogs: s'hi afegeix
-           el que diu Discogs (un sol cop; si falla, es torna a provar la propera vegada)."""
-        r = consulta()
-        if r is None:
-            return self.cau[on][k]
-        self.cau[on][k] = dict(Counter(self.cau[on][k]) + Counter(r))
-        self.cau["dg"][marca] = 1
-        self._canvis += 1
-        self.desa()
-        return self.cau[on][k]
+        self._ara["a:" + k] = tags
+        return tags
 
     def canco(self, art, tit, de_artista):
-        """Etiquetes de la canco (Last.fm; Deezer si no hi ha res mes). Nomes quan cal."""
+        """Etiquetes de la canco (Last.fm, Discogs; Deezer si no hi ha res mes). Nomes quan cal."""
         k = sa(artista_principal(art or "")) + "|" + sa(re.sub(r'[\(\[].*$', '', tit or ""))
-        if k in self.cau["c"]:
-            if self.token_dg and "c:" + k not in self.cau["dg"]:
-                return self._amb_discogs("c", k, "c:" + k, lambda: self._font(
-                    "discogs_canco", self.token_dg, artista_principal(art), tit))
-            return self.cau["c"][k]
-        tags, fallat = Counter(), False
-        if self.clau_lfm:
-            r = self._font("lastfm", self.clau_lfm, artista_principal(art), tit)
-            fallat |= r is None
-            tags.update(r or {})
-        dg = None
+        if "c:" + k in self._ara:
+            return self._ara["c:" + k]
+        antic = k in self.cau["fc"].get("antic", {})
+        pet = []
+        if self.clau_lfm and not antic:
+            pet.append(("lastfm", (self.clau_lfm, artista_principal(art), tit)))
         if self.token_dg:
-            dg = self._font("discogs_canco", self.token_dg, artista_principal(art), tit)
-            fallat |= dg is None
-            tags.update(dg or {})
-        if not repartiment(de_artista) and not repartiment(tags):
-            r = self._font("deezer", artista_principal(art), tit)
-            fallat |= r is None
-            tags.update(r or {})
-        if fallat and not repartiment(tags):
-            return dict(tags)
-        self.cau["c"][k] = dict(tags)
-        if dg is not None:
-            self.cau["dg"]["c:" + k] = 1
-        self._canvis += 1
+            pet.append(("discogs_canco", (self.token_dg, artista_principal(art), tit)))
+        self._consulta("fc", k, pet)
+        tags = self._junta("fc", k)
+        if not antic and not repartiment(de_artista) and not repartiment(tags):
+            self._consulta("fc", k, [("deezer", (artista_principal(art), tit))])
+            tags = self._junta("fc", k)
         self.desa()
-        return self.cau["c"][k]
+        self._ara["c:" + k] = tags
+        return tags
 
 
 # ---------------------------------------------------------------------------
@@ -569,14 +648,21 @@ class Veins:
 #  1. Proposar la llista de generes
 # ---------------------------------------------------------------------------
 # Com s'assemblen les families (per ajuntar primer les que es trepitgen):
-#   mateixa macro 1 (Tech House ~ Deep House), macros veines 2 (House ~ Techno),
-#   mateix gran bloc 3 (electronica / ritmes / cancons), res a veure 4.
+#   mateixa macro 1 (Tech House ~ Deep House), macros veines 1.5-2.8 (com mes baix,
+#   mes s'assemblen: Catala ~ Pop, House ~ Techno...), mateix gran bloc 3
+#   (electronica / ritmes / cancons), res a veure 4.
 BLOC = {"house": "electronica", "techno": "electronica", "bass": "electronica", "dance": "electronica",
+        "trance": "electronica", "reggae": "ritmes",
         "chill": "electronica", "classics": "ritmes", "latin": "ritmes", "urban": "ritmes",
         "pop": "cancons", "rock": "cancons", "local": "cancons", "other": "cancons"}
-VEINES = {frozenset(x) for x in [("house", "techno"), ("house", "classics"), ("house", "bass"), ("house", "chill"),
-                                 ("house", "dance"), ("dance", "pop"), ("latin", "urban"), ("rock", "pop"),
-                                 ("local", "pop"), ("other", "pop"), ("classics", "pop"), ("techno", "bass")]}
+VEINES = {frozenset(k): d for k, d in [
+    (("local", "pop"), 1.5),          # el pop en catala es pop (Discogs no diu "catala")
+    (("techno", "trance"), 2.0), (("house", "techno"), 2.1), (("dance", "trance"), 2.2),
+    (("house", "dance"), 2.3), (("house", "bass"), 2.2), (("techno", "bass"), 2.4),
+    (("house", "classics"), 2.4), (("house", "chill"), 2.6), (("dance", "pop"), 2.6),
+    (("rock", "pop"), 2.3), (("local", "rock"), 2.4), (("classics", "pop"), 2.7), (("other", "pop"), 2.7),
+    (("other", "rock"), 2.8), (("reggae", "urban"), 2.4), (("reggae", "latin"), 2.5),
+    (("latin", "urban"), 2.8)]}
 PRESENCIA = 0.01      # una familia amb menys de l'1% de les cancons no fa genere sola
 
 
@@ -587,8 +673,9 @@ def distancia(a, b):
     ma, mb = MACRO[a], MACRO[b]
     if ma == mb:
         return 1
-    if frozenset((ma, mb)) in VEINES:
-        return 2
+    v = VEINES.get(frozenset((ma, mb)))
+    if v:
+        return v
     return 3 if BLOC[ma] == BLOC[mb] else 4
 
 
@@ -738,13 +825,15 @@ def proposa_generes(f, quina=None):
     et = Etiquetes(f, cfg, sp)
     f.say("== Mirant de quin estil es la teva musica (%d cancons) ==" % len(fitxers))
     f.say("   Fonts: %s (i Deezer de reserva)" % ", ".join(
-        x for x, si in (("Spotify", sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
+        x for x, si in (("Spotify", et.sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
                         ("Discogs", et.token_dg)) if si))
-    per_artista = Counter()
+    per_artista, complet = Counter(), {}
     for p in fitxers:
         art, _tit = biblioteca.art_tit(p)
         if art:
             per_artista[artista_principal(art)] += 1
+            complet.setdefault(artista_principal(art), art)     # "KC & The Sunshine Band" (per Discogs)
+    t0 = time.time()
     comptes, exemples, etiquetes = Counter(), {}, {}
     sense = [0]
     res = {"grups": [], "artistes": len(per_artista), "cancons": len(fitxers), "sense": 0}
@@ -752,7 +841,10 @@ def proposa_generes(f, quina=None):
     for i, (art, n) in enumerate(per_artista.most_common(), 1):
         f.comprova()
         f.progres(i - 1, len(per_artista), art)
-        rep = repartiment(et.artista(art))
+        tags_art = et.artista(complet.get(art, art))
+        rep = repartiment(tags_art)
+        if i % 50 == 0:
+            f.say("   %d de %d artistes mirats (%s)" % (i, len(per_artista), _durada(time.time() - t0)))
         if not rep:
             sense[0] += n
             continue
@@ -762,7 +854,7 @@ def proposa_generes(f, quina=None):
                 exemples.setdefault(k, [])
                 if len(exemples[k]) < 6:
                     exemples[k].append(art)
-        for t, w in et.artista(art).items():
+        for t, w in tags_art.items():
             k = familia(t)
             if k:
                 etiquetes.setdefault(k, Counter())[t.lower()] += w * n
@@ -770,6 +862,10 @@ def proposa_generes(f, quina=None):
             res.update(grups=_amb_exemples(agrupa(comptes), exemples, etiquetes), sense=sense[0])
     et.desa(forca=True)
     f.progres(len(per_artista), len(per_artista), "")
+    if et.respostes:
+        f.say("   Han dit l'estil: %s (de %d artistes; la resta ja era a la memoria o no en diuen res)"
+              % (", ".join("%s %d" % (NOMS_FONT.get(n, n), v) for n, v in et.respostes.most_common()),
+                 len(per_artista)))
     grups = _amb_exemples(agrupa(comptes), exemples, etiquetes)
     res.update(grups=grups, sense=sense[0], families=[{"clau": k, "nom": NOM_FAMILIA[k], "n": int(round(v))}
                                                      for k, v in comptes.most_common()])
@@ -796,6 +892,11 @@ def proposa_generes(f, quina=None):
                                    for x in g["subgeneres"]),
                         ", ".join(g["exemples"])) for g in grups])])
     return res
+
+
+def _durada(s):
+    s = int(s)
+    return "%d min %02d s" % (s // 60, s % 60) if s >= 60 else "%d s" % s
 
 
 def _amb_exemples(grups, exemples, etiquetes):

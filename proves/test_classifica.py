@@ -21,8 +21,17 @@ def test_families():
     assert f("latin trap") == "reggaeton" and f("trap") == "hiphop" and f("rap") == "hiphop"
     assert f("rumba catalana") == "catala" and f("catalan pop") == "catala"
     assert f("garage rock") == "rock" and f("uk garage") == "bass"
-    assert f("dance pop") == "pop" and f("dance") == "edm" and f("pop rock") == "rock"
+    assert f("dance pop") == "pop" and f("dance") == "edm"
     assert f("seen live") is None and f("80s") is None and f("parapop") is None
+    # report del 14/12 (estils de Discogs): SFDK a Techno, Coldplay i Manel a Rock,
+    # Vengaboys a House, Bob Marley a Urba
+    assert f("Hardcore Hip-Hop") == "hiphop" and f("Hardcore") == "trance" and f("Post-Hardcore") == "rock"
+    assert f("Pop Rock") == "pop" and f("Indie Pop") == "pop" and f("Ballad") == "pop"
+    assert f("Alternative Rock") == "rock" and f("Indie Rock") == "rock"
+    assert f("Euro House") == "edm" and f("Italodance") == "edm" and f("Makina") == "trance"
+    assert f("Acid House") == "house" and f("Dub Techno") == "techno" and f("Hi NRG") == "disco"
+    assert f("Reggae") == "reggae" and f("Ska") == "reggae" and f("Dancehall") == "afro"
+    assert f("Rap/Hip Hop") == "hiphop" and f("Funk / Soul") == "disco" and f("Folk, World, & Country") == "other"
 
 
 def test_agrupa_8_a_10_ben_diferents():
@@ -161,29 +170,50 @@ def test_font_que_falla_no_es_desa(monkeypatch):
     assert et.artista("Snap!") == {"Dance": 1.0}             # Deezer de reserva
     for a in ("Un", "Dos", "Tres", "Quatre", "Cinc"):
         assert et.artista(a) == {}
-    assert crides["mb"] == classifica.SEGUITS_PER_PLEGAR     # despres de 4 errors seguits, la deixa estar
-    assert et.no_mirats == 5 and "snap" in str(et.cau["a"]) and not any(k in et.cau["a"] for k in ("un", "dos"))
+    assert et.artista("Un") == {} and crides["mb"] == classifica.SEGUITS_PER_PLEGAR   # deixa estar MB
+    assert et.no_mirats == 5
+    assert "snap!" in et.cau["fa"]["deezer_artista"] and "un" not in et.cau["fa"].get("musicbrainz", {})
     et.desa(forca=True)
-    # una memoria vella amb buits desats per error: es tornen a mirar
-    config.escriu_json(et.ruta, {"a": {"vell": {}, "bo": {"house": 1}}, "c": {}})
+    # la propera vegada nomes es torna a preguntar el que havia fallat
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: {"house": 1.0})
+    monkeypatch.setitem(classifica.FONTS, "deezer_artista", lambda art: 1 / 0)
     et2 = classifica.Etiquetes(None, config.carrega())
-    assert et2.cau["a"] == {"bo": {"house": 1}} and et2.cau["v"] == 2
+    assert et2.artista("Snap!") == {"Dance": 1.0, "house": 1.0} and et2.artista("Un") == {"house": 1.0}
+
+
+def test_memoria_vella():
+    """La memoria d'abans (tot barrejat): el que no es de Discogs es guarda com a 'antic';
+       el que es va mirar a Discogs el 14/12 (amb estils d'altres artistes) es torna a mirar."""
+    ruta = config.ruta_dades("generes_cau.json")
+    config.escriu_json(ruta, {"v": 2, "a": {"vell": {}, "bo": {"house": 1}, "manel": {"Pop Rock": 2.5}},
+                              "c": {"bo|x": {"house": 1}}, "dg": {"manel": 1}})
+    et = classifica.Etiquetes(None, config.carrega())
+    assert et.cau["fa"]["antic"] == {"bo": {"house": 1}} and et.cau["fc"]["antic"] == {"bo|x": {"house": 1}}
+    assert et.cau["v"] == classifica.Etiquetes.V
 
 
 def test_discogs(monkeypatch):
     """Discogs: estils dels discos de l'artista (no dels d'un altre amb nom semblant) i,
-       amb el token posat despres, la memoria vella es completa un sol cop."""
+       amb el token posat despres, la memoria es completa un sol cop."""
     res = [{"title": "Fisher (3) - Losing It", "style": ["Tech House"], "genre": ["Electronic"]},
            {"title": "Fisher - Stop It", "style": ["Tech House", "House"], "genre": ["Electronic"]},
-           {"title": "Fisherspooner - Emerge", "style": ["Electroclash"], "genre": ["Electronic"]}]
+           {"title": "Fisherspooner - Emerge", "style": ["Electroclash"], "genre": ["Electronic"]},
+           {"title": "Fisher Fuentes - Una", "style": ["Flamenco"], "genre": ["Latin"]},
+           {"title": "Fisher & Chris Lake - Atmosphere", "style": ["Deep House"], "genre": ["Electronic"]}]
     tags = classifica._estils_discogs(res, "Fisher")
-    assert tags["Tech House"] == 2.5 and "Electroclash" not in tags
-    assert classifica.repartiment(tags).get("tech_house", 0) > 0.6
+    assert tags["Tech House"] == 2.5 and "Electroclash" not in tags and "Flamenco" not in tags
+    assert "Deep House" in tags                                  # col.laboracio: si
+    rep = classifica.repartiment(tags)
+    assert max(rep, key=rep.get) == "tech_house"
     assert classifica._artista_discogs("Fisher (3) - Losing It") == "fisher"
+    m = classifica.es_el_mateix
+    assert not m("manel fuentes", "Manel") and m("manel", "Manel")
+    assert m("kc & the sunshine band", "KC", "KC & The Sunshine Band")
+    assert m("earth, wind & fire", "Earth", "Earth, Wind & Fire")
 
     crides = Counter()
 
-    def dg(token, art):
+    def dg(token, art, complet=""):
         crides[art] += 1
         return {"Deep House": 2.5}
     monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
@@ -194,6 +224,38 @@ def test_discogs(monkeypatch):
     assert et.artista("Kerri Chandler") == {"house": 1.0}            # sense token: no hi va
     et.desa(forca=True)
     config.actualitza({"classificacio": {"discogs_token": "tok"}})
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: 1 / 0)   # ja no s'hi pregunta
     et2 = classifica.Etiquetes(None, config.carrega())
     assert et2.artista("Kerri Chandler") == {"house": 1.0, "Deep House": 2.5}   # completada
-    assert et2.artista("Kerri Chandler") and crides["Kerri Chandler"] == 1     # un sol cop
+    et2.desa(forca=True)
+    et3 = classifica.Etiquetes(None, config.carrega())
+    assert et3.artista("Kerri Chandler") and crides["Kerri Chandler"] == 1     # un sol cop
+
+
+def test_spotify_sense_estils(monkeypatch):
+    """Spotify ja no dona estils a les apps noves: despres de 20 artistes sense res, no s'hi
+       pregunta mes (ni la propera vegada); un 429 la deixa estar de seguida."""
+    crides = Counter()
+
+    def sp(s, art):
+        crides["sp"] += 1
+        return {}
+    monkeypatch.setitem(classifica.FONTS, "spotify", sp)
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: {"house": 1.0})
+    monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
+    et = classifica.Etiquetes(None, config.carrega(), sp=object())
+    for i in range(30):
+        et.artista("Artista %d" % i)
+    assert crides["sp"] == 20 and et.no_mirats == 0
+    et.desa(forca=True)
+    assert classifica.Etiquetes(None, config.carrega(), sp=object()).sp is None
+
+    def sp429(s, art):
+        crides["429"] += 1
+        raise OSError("Spotify HTTP 429 Too Many Requests")
+    monkeypatch.setitem(classifica.FONTS, "spotify", sp429)
+    config.escriu_json(config.ruta_dades("generes_cau.json"), {})
+    et = classifica.Etiquetes(None, config.carrega(), sp=object())
+    for i in range(5):
+        et.artista("Altre %d" % i)
+    assert crides["429"] == 1

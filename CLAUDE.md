@@ -36,7 +36,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 3: `carpetes.base` + derivades). Secrets DPAPI. Migracions v1 i v2 i importacio del sistema antic. |
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
-| `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
+| `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet (memoria per font) -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
 | `app/nucli/noves.py` | Revisar les noves: propostes preparades en acabar la baixada (`precalcula`), `revisa` i `aplica` (etiquetes + moure). |
 | `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (NOMES 2 Musica, genere de l'etiqueta; + el que hi ha a ma a les llistes DJ; id d'Spotify per fitxer, `sid`), `actualitza` (sola despres de moure) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
 | `app/nucli/safata.py` | Icona de la safata (pystray) per al segon pla. |
@@ -367,7 +367,26 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      discos d'aquell artista (no d'un de nom semblant; "(3)" de Discogs fora) i els generes
      amplis nomes si no hi ha cap estil. Una consulta per segon; 429 -> espera i un reintent.
      Entrades de la memoria fetes abans del token: es completen UN cop amb Discogs
-     (`cau["dg"]`, `_amb_discogs`).
+     (`cau["dg"]`, `_amb_discogs`; substituit a la regla 50).
+
+50. **Report de la proposta de generes del 14/12 18:07** (l'usuari: "no esta funcionant"):
+   - Artistes al genere equivocat per com es llegien els estils de Discogs: "Hardcore
+     Hip-Hop" anava a Trance (SFDK a Techno), "Pop Rock" a Rock (Coldplay, Manel, Robbie
+     Williams), "Euro House" a House (Vengaboys, Snap!), "Reggae" a Urba (Bob Marley).
+     Ara `familia`: tal qual a `FAMILIES` o, si no, la paraula MES AL FINAL (el genere va al
+     final en angles); excepcions tal qual ("Pop Rock" -> pop, "Euro House" -> EDM). Macros
+     noves `trance` (Makina, Hard Trance...) i `reggae`. Distancies entre macros fines
+     (`VEINES` amb valor: Catala~Pop 1.5 ... Llati~Urba 2.8): abans sortia "Hip Hop Llati".
+   - Discogs agafava discos d'altres artistes ("Manel Fuentes" per a "Manel"):
+     `es_el_mateix` (igual, o despres hi ve un separador: "KC & The Sunshine Band" si).
+   - **Memoria per font** (`Etiquetes`, `generes_cau.json` v3: `fa`/`fc` = {font: {clau:
+     etiquetes}}): una font que falla es torna a mirar sola; el que es va barrejar amb
+     Discogs el 14/12 es va esborrar en migrar (`_migra`); el d'abans queda com a "antic"
+     (= Spotify + MusicBrainz + Last.fm + Deezer). Les fonts d'un artista es pregunten
+     ALHORA (`_consulta`, fils: cada font te el seu limit), uns 10 min per 600 artistes.
+   - Spotify: 20 artistes sense estils -> no s'hi pregunta en 30 dies (`sp_buit`); un 429
+     la deixa estar de seguida (el limit es de l'app i faria fallar la resta del programa).
+   - El registre diu cada 50 artistes on es i, al final, quantes respostes ha donat cada font.
 
 ## Coses externes que canvien
 
