@@ -49,12 +49,12 @@ function pintaLlistaGeneres() {
   if (S.genEdit) return pintaEditorGeneres(c);
   const G = generesDesats();
   if (S.genProp && S.genProp.buscant) {
-    c.innerHTML = `<div class="fila"><div class="vinil petit gira"><span></span></div><div><b>Mirant de quin estil és la teva música...</b><div class="suau petit">Busco cada artista a Spotify, MusicBrainz${(S.ini.config.classificacio || {}).lastfm_key_posat ? " i Last.fm" : ""}. La primera vegada triga una estona (després ho recorda). Ho pots seguir a Activitat.</div></div></div>`;
+    c.innerHTML = `<div class="fila"><div class="vinil petit gira"><span></span></div><div><b>Mirant de quin estil és la teva música...</b><div class="suau petit">Busco cada artista a ${fontsGeneres()}. La primera vegada triga una estona (després ho recorda). Ho pots seguir a Activitat.</div></div></div>`;
     return;
   }
   if (!G.length) {
     c.innerHTML = `<div class="fila"><div><h2 style="margin:0">Primer: la teva llista de gèneres</h2>
-        <p class="suau petit" style="margin:4px 0 0">Miro de quin estil és la teva música (a internet: Spotify, MusicBrainz${(S.ini.config.classificacio || {}).lastfm_key_posat ? ", Last.fm" : ""}) i et proposo <b>8 a 10 gèneres</b> tan diferents entre ells com es pugui, cada un amb <b>1 a 3 subgèneres</b> (House: Tech House, Deep House...). El gènere és la llista; el subgènere, el que va a l'etiqueta. Tu els reanomenes, ajuntes o treus. Els gèneres que tens ara no els faig servir.</p></div>
+        <p class="suau petit" style="margin:4px 0 0">Miro de quin estil és la teva música (a internet: ${fontsGeneres()}) i et proposo <b>8 a 10 gèneres</b> tan diferents entre ells com es pugui, cada un amb <b>1 a 3 subgèneres</b> (House: Tech House, Deep House...). El gènere és la llista; el subgènere, el que va a l'etiqueta. Tu els reanomenes, ajuntes o treus. Els gèneres que tens ara no els faig servir.</p></div>
       <span class="espai"></span><button class="btn prim" id="g-prop-llista">${ico("estrella")}Proposa'm una llista</button></div>`;
   } else {
     c.innerHTML = `<div class="fila"><h2 style="margin:0">Els teus gèneres <span class="sec-n">${G.length}</span></h2><span class="espai"></span>
@@ -65,6 +65,11 @@ function pintaLlistaGeneres() {
   }
   $("#g-prop-llista").onclick = proposaLlista;
 }
+// les fonts d'internet que es fan servir (Last.fm i Discogs nomes si hi ha clau/token)
+function fontsGeneres() {
+  const c = S.ini.config.classificacio || {};
+  return ["Spotify", "MusicBrainz", c.lastfm_key_posat && "Last.fm", c.discogs_token_posat && "Discogs", "Deezer"].filter(Boolean).join(", ");
+}
 async function proposaLlista() {
   S.genProp = { buscant: true };
   pintaLlistaGeneres();
@@ -74,7 +79,7 @@ async function proposaLlista() {
     S.genEdit = e.resultat.grups.map(ambSubs);
     S.genSense = e.resultat.sense;
     S.genNoMirats = e.resultat.no_mirats || 0;
-  } else if (teResultat(e)) toast("No he trobat etiquetes d'estil a internet per a cap artista. Comprova la connexió (o posa una clau de Last.fm a Configuració).", "avis");
+  } else if (teResultat(e)) toast("No he trobat etiquetes d'estil a internet per a cap artista. Comprova la connexió (o posa un token de Discogs a Configuració, és gratis).", "avis");
   if (S.vista === "generes") pintaLlistaGeneres();
 }
 function pintaEditorGeneres(c) {

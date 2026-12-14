@@ -129,7 +129,7 @@ def desxifra(valor):
 
 
 SECRETS = (("soulseek", "contrasenya"), ("spotify", "client_secret"), ("spotify", "refresh_token"),
-           ("classificacio", "lastfm_key"))
+           ("classificacio", "lastfm_key"), ("classificacio", "discogs_token"))
 
 # ---------------------------------------------------------------------------
 #  Valors per defecte
@@ -239,6 +239,7 @@ DEFECTE = {
         "generes": [],           # la teva llista: [{nom, families}]
         "minim": 7.5,            # per sota d'aquesta puntuacio, la proposta surt desmarcada
         "lastfm_key": "",        # opcional: les etiquetes de Last.fm son les millors per a DJ
+        "discogs_token": "",     # opcional (gratis): els estils de Discogs (Tech House, Deep House...)
         "prefix_llistes": "DJ ", # llistes "DJ + Genere" a Spotify i al rekordbox (llistes_dj.py)
     },
     "segon_pla": {

@@ -194,6 +194,76 @@ def _tags_lastfm(clau, artista, titol=None):
     return {t["name"]: 3.0 * int(t.get("count", 0) or 0) / 100.0 for t in tags if t.get("name")}
 
 
+_dg_ultim = [0.0]
+
+
+def _discogs(url, token):
+    """Discogs: amb token, 60 consultes per minut (una per segon i prou)."""
+    import urllib.error
+    import urllib.request
+    for intent in range(2):
+        espera = 1.05 - (time.time() - _dg_ultim[0])
+        if espera > 0:
+            time.sleep(espera)
+        _dg_ultim[0] = time.time()
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json",
+                                                   "Authorization": "Discogs token=%s" % token})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return json.loads(r.read().decode("utf-8", "replace"))
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or intent:       # 429 = massa de pressa: esperar i tornar-hi un cop
+                raise
+            time.sleep(5)
+
+
+def _artista_discogs(titol):
+    """'Fisher (3) - Losing It' -> 'fisher' (Discogs numera els artistes amb el mateix nom)."""
+    a = (titol or "").split(" - ")[0]
+    return sa(re.sub(r'\s*\(\d+\)', '', a)).strip()
+
+
+def _estils_discogs(resultats, artista):
+    """Estils (concrets: Tech House, Deep House...) dels discos d'aquell artista; els
+       generes (amplis: Electronic, Latin...) nomes si no hi ha estils. Pes relatiu:
+       l'estil que mes surt = 2.5."""
+    jo = sa(artista).strip()
+    tags, amples, n = Counter(), Counter(), 0
+    for r in resultats or []:
+        a = _artista_discogs(r.get("title"))
+        if not a or not (a == jo or a.startswith(jo + " ") or jo.startswith(a + " ")):
+            continue
+        n += 1
+        for x in r.get("style") or []:
+            tags[x] += 1.0
+        for x in r.get("genre") or []:
+            amples[x] += 1.0
+    # els generes amplis ("Electronic" ho es tot) nomes si no hi ha cap estil
+    tags = tags or amples
+    if not n or not tags:
+        return {}
+    mx = max(tags.values())
+    return {k: 2.5 * v / mx for k, v in tags.items()}
+
+
+def _tags_discogs(token, artista):
+    if not token:
+        return {}
+    d = _discogs("https://api.discogs.com/database/search?type=release&per_page=20&artist="
+                 + urllib.parse.quote(artista), token)
+    return _estils_discogs(d.get("results"), artista)
+
+
+def _tags_discogs_canco(token, artista, titol):
+    """Els discos on surt AQUESTA canco: per triar el subgenere (Tech House o Deep House)."""
+    if not token:
+        return {}
+    t = re.sub(r'[\(\[].*$', '', titol or "").strip()
+    d = _discogs("https://api.discogs.com/database/search?type=release&per_page=10&artist=%s&track=%s"
+                 % (urllib.parse.quote(artista), urllib.parse.quote(t)), token)
+    return _estils_discogs(d.get("results"), artista)
+
+
 def _tags_deezer_artista(artista):
     """Reserva quan les altres fonts no diuen res: els generes dels albums de l'artista a
        Deezer (sense clau). Son generes amplis (Dance, Rap/Hip Hop, Latin...), pero
@@ -231,10 +301,10 @@ def _tags_deezer(artista, titol):
 
 # Les fonts es poden canviar a les proves (sense xarxa)
 FONTS = {"spotify": _tags_spotify, "musicbrainz": _tags_musicbrainz, "lastfm": _tags_lastfm, "deezer": _tags_deezer,
-         "deezer_artista": _tags_deezer_artista}
+         "deezer_artista": _tags_deezer_artista, "discogs": _tags_discogs, "discogs_canco": _tags_discogs_canco}
 SEGUITS_PER_PLEGAR = 4      # errors seguits d'una font: la deixo estar fins a la propera vegada
 NOMS_FONT = {"spotify": "Spotify", "musicbrainz": "MusicBrainz", "lastfm": "Last.fm", "deezer": "Deezer",
-             "deezer_artista": "Deezer"}
+             "deezer_artista": "Deezer", "discogs": "Discogs", "discogs_canco": "Discogs"}
 
 
 class Etiquetes:
@@ -243,10 +313,12 @@ class Etiquetes:
     def __init__(self, f, cfg, sp=None):
         self.f, self.cfg, self.sp = f, cfg, sp
         self.clau_lfm = (cfg.get("classificacio") or {}).get("lastfm_key", "")
+        self.token_dg = (cfg.get("classificacio") or {}).get("discogs_token", "")
         self.ruta = config.ruta_dades("generes_cau.json")
         self.cau = config.llegeix_json(self.ruta, {}) or {}
         self.cau.setdefault("a", {})
         self.cau.setdefault("c", {})
+        self.cau.setdefault("dg", {})       # el que ja s'ha mirat a Discogs (artistes i "c:" cancons)
         if self.cau.get("v") != 2:
             # abans es desava "sense etiquetes" tambe quan la font no responia (report de
             # l'usuari: MusicBrainz caigut i 608 de 828 cancons sense res): fora els buits
@@ -291,6 +363,8 @@ class Etiquetes:
         if not k:
             return {}
         if k in self.cau["a"]:
+            if self.token_dg and k not in self.cau["dg"]:
+                return self._amb_discogs("a", k, k, lambda: self._font("discogs", self.token_dg, nom))
             return self.cau["a"][k]
         tags, fallat = Counter(), False
         for r in (self._font("spotify", self.sp, nom), self._font("musicbrainz", nom),
@@ -299,6 +373,13 @@ class Etiquetes:
                 fallat = True
             else:
                 tags.update(r)
+        dg = None
+        if self.token_dg:
+            dg = self._font("discogs", self.token_dg, nom)
+            if dg is None:
+                fallat = True
+            else:
+                tags.update(dg)
         if not repartiment(tags):
             r = self._font("deezer_artista", nom)
             if r is None:
@@ -309,20 +390,42 @@ class Etiquetes:
             self.no_mirats += 1       # no es desa: la propera vegada es torna a provar
             return dict(tags)
         self.cau["a"][k] = dict(tags)
+        if dg is not None:
+            self.cau["dg"][k] = 1
         self._canvis += 1
         self.desa()
         return self.cau["a"][k]
+
+    def _amb_discogs(self, on, k, marca, consulta):
+        """Una entrada de la memoria feta abans de tenir el token de Discogs: s'hi afegeix
+           el que diu Discogs (un sol cop; si falla, es torna a provar la propera vegada)."""
+        r = consulta()
+        if r is None:
+            return self.cau[on][k]
+        self.cau[on][k] = dict(Counter(self.cau[on][k]) + Counter(r))
+        self.cau["dg"][marca] = 1
+        self._canvis += 1
+        self.desa()
+        return self.cau[on][k]
 
     def canco(self, art, tit, de_artista):
         """Etiquetes de la canco (Last.fm; Deezer si no hi ha res mes). Nomes quan cal."""
         k = sa(artista_principal(art or "")) + "|" + sa(re.sub(r'[\(\[].*$', '', tit or ""))
         if k in self.cau["c"]:
+            if self.token_dg and "c:" + k not in self.cau["dg"]:
+                return self._amb_discogs("c", k, "c:" + k, lambda: self._font(
+                    "discogs_canco", self.token_dg, artista_principal(art), tit))
             return self.cau["c"][k]
         tags, fallat = Counter(), False
         if self.clau_lfm:
             r = self._font("lastfm", self.clau_lfm, artista_principal(art), tit)
             fallat |= r is None
             tags.update(r or {})
+        dg = None
+        if self.token_dg:
+            dg = self._font("discogs_canco", self.token_dg, artista_principal(art), tit)
+            fallat |= dg is None
+            tags.update(dg or {})
         if not repartiment(de_artista) and not repartiment(tags):
             r = self._font("deezer", artista_principal(art), tit)
             fallat |= r is None
@@ -330,6 +433,8 @@ class Etiquetes:
         if fallat and not repartiment(tags):
             return dict(tags)
         self.cau["c"][k] = dict(tags)
+        if dg is not None:
+            self.cau["dg"]["c:" + k] = 1
         self._canvis += 1
         self.desa()
         return self.cau["c"][k]
@@ -632,8 +737,9 @@ def proposa_generes(f, quina=None):
     sp = _spotify_si_pot(f, cfg)
     et = Etiquetes(f, cfg, sp)
     f.say("== Mirant de quin estil es la teva musica (%d cancons) ==" % len(fitxers))
-    f.say("   Fonts: %s" % ", ".join(x for x, si in (("Spotify", sp), ("MusicBrainz", True),
-                                                    ("Last.fm", et.clau_lfm)) if si))
+    f.say("   Fonts: %s (i Deezer de reserva)" % ", ".join(
+        x for x, si in (("Spotify", sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
+                        ("Discogs", et.token_dg)) if si))
     per_artista = Counter()
     for p in fitxers:
         art, _tit = biblioteca.art_tit(p)

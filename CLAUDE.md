@@ -360,6 +360,14 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Per triar: triar una opcio de la qual ja tens una copia igual o millor a 1 Noves
      sortia com a error; ara es "ja la tenies" (`t["_ja_hi_era"]`, `fet.ja_hi_era`).
    - errors.log: la capcalera nomes s'escriu si arriba un error (`main._LogMandros`).
+   - **Discogs** (demanat per l'usuari: Last.fm ara demana subscripcio per fer una app):
+     `classificacio.discogs_token` (secret, opcional; token personal gratuit a
+     discogs.com/settings/developers). `discogs` (per artista, a `Etiquetes.artista`) i
+     `discogs_canco` (artista+track, a `canco`): `_estils_discogs` compta els ESTILS dels
+     discos d'aquell artista (no d'un de nom semblant; "(3)" de Discogs fora) i els generes
+     amplis nomes si no hi ha cap estil. Una consulta per segon; 429 -> espera i un reintent.
+     Entrades de la memoria fetes abans del token: es completen UN cop amb Discogs
+     (`cau["dg"]`, `_amb_discogs`).
 
 ## Coses externes que canvien
 

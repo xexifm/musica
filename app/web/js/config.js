@@ -78,7 +78,13 @@ VISTES.config = async (anar) => {
         `<details class="desplegable cf-nota"><summary>Com aconseguir-la (gratis, 2 minuts)</summary><ol class="passos mt">
           <li><div>Fes-te un compte a <a href="#" data-url="https://www.last.fm/join">last.fm</a> (si no en tens).</div></li>
           <li><div>Ves a <a href="#" data-url="https://www.last.fm/api/account/create">last.fm/api/account/create</a>: posa-hi un nom qualsevol (p. ex. «Musica») i desa.</div></li>
-          <li><div>Copia l'<b>API key</b> i enganxa-la aquí. (El «shared secret» no cal.)</div></li></ol></details>`))}
+          <li><div>Copia l'<b>API key</b> i enganxa-la aquí. (El «shared secret» no cal.)</div></li></ol></details>`) +
+      grup(`Discogs ${estat(!!(c.classificacio || {}).discogs_token_posat, "posat", "opcional")}`,
+        fila("Token personal", `Opcional i gratis. Per proposar el <b>gènere</b> i, sobretot, el <b>subgènere</b>: Discogs té l'estil de cada disc (Tech House, Deep House, Afro House, Melodic Techno...). ${(c.classificacio || {}).discogs_token_posat ? "Desat i xifrat." : ""}`, `<input type="password" data-k="classificacio.discogs_token" placeholder="${(c.classificacio || {}).discogs_token_posat ? "••••••••" : "enganxa'l aquí"}">`) +
+        `<details class="desplegable cf-nota"><summary>Com aconseguir-lo (gratis, 2 minuts, sense crear cap app)</summary><ol class="passos mt">
+          <li><div>Fes-te un compte a <a href="#" data-url="https://accounts.discogs.com/register">discogs.com</a> (si no en tens) i confirma el correu.</div></li>
+          <li><div>Ves a <a href="#" data-url="https://www.discogs.com/settings/developers">discogs.com/settings/developers</a> i clica <b>Generate new token</b>.</div></li>
+          <li><div>Copia el token i enganxa'l aquí. Després, a <b>Gènere i energia</b>, clica <b>Tornar a proposar</b>: el que ja s'havia mirat es completa amb Discogs.</div></li></ol></details>`))}
 
     ${sec("baixades", "Baixades i qualitat", "Com es busquen les cançons i què es considera prou bo. Es comprova cada cançó en baixar-la.",
       grup("Qualitat mínima",

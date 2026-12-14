@@ -223,8 +223,10 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   (+1 a +5, aprenent de les teves cançons que ja en tenen: com sonen).
   Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que desmarques
   o descartes no te'l torna a proposar, i el que apliques li serveix per encertar
-  més la propera vegada. Opcional: una clau de Last.fm (Configuració › Soulseek i
-  Spotify) millora els gèneres.
+  més la propera vegada. Opcional: un **token de Discogs** (gratis; Configuració › Soulseek i
+  Spotify, on hi ha els passos) millora molt els gèneres i sobretot els subgèneres
+  (Discogs té l'estil de cada disc: Tech House, Deep House, Afro House...). Una
+  clau de Last.fm també ajuda, però ara Last.fm demana subscripció per fer-ne.
 - **Puntuació de 0 a 10** (la mateixa a Gènere i energia i a Dades d'Spotify):
   com de segur n'està el programa. Per sota del **mínim** (7.5, es canvia a la
   mateixa pantalla) la proposta surt desmarcada, i pots amagar-les. A *Què vol

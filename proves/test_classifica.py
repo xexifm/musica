@@ -168,3 +168,32 @@ def test_font_que_falla_no_es_desa(monkeypatch):
     config.escriu_json(et.ruta, {"a": {"vell": {}, "bo": {"house": 1}}, "c": {}})
     et2 = classifica.Etiquetes(None, config.carrega())
     assert et2.cau["a"] == {"bo": {"house": 1}} and et2.cau["v"] == 2
+
+
+def test_discogs(monkeypatch):
+    """Discogs: estils dels discos de l'artista (no dels d'un altre amb nom semblant) i,
+       amb el token posat despres, la memoria vella es completa un sol cop."""
+    res = [{"title": "Fisher (3) - Losing It", "style": ["Tech House"], "genre": ["Electronic"]},
+           {"title": "Fisher - Stop It", "style": ["Tech House", "House"], "genre": ["Electronic"]},
+           {"title": "Fisherspooner - Emerge", "style": ["Electroclash"], "genre": ["Electronic"]}]
+    tags = classifica._estils_discogs(res, "Fisher")
+    assert tags["Tech House"] == 2.5 and "Electroclash" not in tags
+    assert classifica.repartiment(tags).get("tech_house", 0) > 0.6
+    assert classifica._artista_discogs("Fisher (3) - Losing It") == "fisher"
+
+    crides = Counter()
+
+    def dg(token, art):
+        crides[art] += 1
+        return {"Deep House": 2.5}
+    monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: {"house": 1.0})
+    monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
+    monkeypatch.setitem(classifica.FONTS, "discogs", dg)
+    et = classifica.Etiquetes(None, config.carrega())
+    assert et.artista("Kerri Chandler") == {"house": 1.0}            # sense token: no hi va
+    et.desa(forca=True)
+    config.actualitza({"classificacio": {"discogs_token": "tok"}})
+    et2 = classifica.Etiquetes(None, config.carrega())
+    assert et2.artista("Kerri Chandler") == {"house": 1.0, "Deep House": 2.5}   # completada
+    assert et2.artista("Kerri Chandler") and crides["Kerri Chandler"] == 1     # un sol cop
