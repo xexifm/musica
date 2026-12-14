@@ -736,3 +736,7 @@ th.ordena.on { color: var(--cia); }
 .etiqueta.punts { font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
 .nv-taula .khz { grid-template-columns: 70px 40px; }
 .nv-taula td.acc { white-space: nowrap; }
+.tg-cov { flex: none; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: rgba(255, 255, 255, .05); }
+.tg-cov img { display: block; width: 40px; height: 40px; object-fit: cover; }
+.tg-cov .sense { width: 40px; height: 40px; display: grid; place-items: center; color: var(--apagat); }
+.tg-art { font-weight: 400; color: var(--suau); }

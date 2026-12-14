@@ -263,6 +263,7 @@ function pintaResultat(e) {
    seu lloc i les altres s'esborren. Tambe pots dir "cap d'aquestes". */
 S.tgFets = new Set();
 S.tgTriades = new Map();      // grup -> la canco ja posada al seu lloc (surt a "Baixades")
+const LLETRES = "ABCDEFGHIJKLMNOP";
 const SEMBLA = { alta: ["ok", "sembla la mateixa"], mitjana: ["avis", "potser"], baixa: ["err", "dubtosa"] };
 function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
   const G = (grups || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
@@ -282,8 +283,9 @@ function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
         : `<div class="tg-que">${canco(o)}</div>`;
       return `<div class="tg-grup"><div class="fila tg-cap">${cap}<span class="espai"></span>${(g.tipus === "remix" || millor) && o.path ? botonsFitxer(o.path, { rebusca: false, mp3tag: false, carpeta: false, espectre: millor, track: millor ? { artista: o.artista, titol: o.titol } : null, spotify: millor }) : ""}
           <button class="btn petit" data-tg-cap="${gi}" title="${millor ? "Cap d'aquestes: em quedo la meva (les opcions s'esborren)" : "Cap d'aquestes: s'esborren totes"}">${ico("x")}${millor ? "Em quedo la meva" : "Cap"}</button></div>
-        ${g.opcions.map((x, oi) => `<div class="fila tg-op"><span class="tg-lletra">${"ABC"[oi] || oi + 1}</span>
-          <div class="tg-nom"><b>${h(x.nom_original)}</b><small>cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${g.tipus !== "remix" && o.dur ? ` (${millor ? "la teva" : "Spotify"} ${mmss(o.dur)})` : ""}${x.br ? ` · ${x.br} kbps` : ""}${x.usuari ? " · " + h(x.usuari) : ""}</small></div>
+        ${g.opcions.map((x, oi) => `<div class="fila tg-op"><span class="tg-lletra">${LLETRES[oi] || oi + 1}</span>
+          <span class="tg-cov">${cover(x.tag_caratula, 40)}</span>
+          <div class="tg-nom">${x.tag_titol ? `<b>${h(x.tag_titol)}<span class="tg-art"> · ${h(x.tag_artista || "sense artista")}</span></b><small>${h(x.nom_original)}</small>` : `<b>${h(x.nom_original)}</b><small class="apagat">el fitxer no porta títol ni artista</small>`}<small>cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${g.tipus !== "remix" && o.dur ? ` (${millor ? "la teva" : "Spotify"} ${mmss(o.dur)})` : ""}${x.br ? ` · ${x.br} kbps` : ""}${x.usuari ? " · " + h(x.usuari) : ""}</small></div>
           ${millor ? `<span class="etiqueta ${x.millor ? "ok" : ""}">${x.millor ? "millor" : "semblant"}</span>` : ""}
           ${x.semblanca ? `<span class="etiqueta ${(SEMBLA[x.semblanca] || SEMBLA.baixa)[0]}">${(SEMBLA[x.semblanca] || SEMBLA.baixa)[1]}</span>` : ""}
           ${khzBarra(x.khz, minim, x.path)}

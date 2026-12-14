@@ -360,8 +360,23 @@ class Api:
         return biblioteca.cancons_grup(on, camp, valor)[:2000]
 
     def per_triar(self):
-        """Les opcions (fins a 3 per canco o remix) que esperen que en triis una."""
-        return accions.per_triar()
+        """Les opcions (fins a 3 per canco o remix) que esperen que en triis una, amb
+           el titol, l'artista i la caratula de les etiquetes de cada fitxer (per poder
+           triar sense haver-les de fer sonar una a una)."""
+        grups = accions.per_triar()
+        for g in grups:
+            for o in g["opcions"]:
+                e = biblioteca.info(o.get("path", "")) or {}
+                o["tag_titol"], o["tag_artista"] = e.get("t", ""), e.get("a", "")
+                o["tag_caratula"] = self.caratula_petita(o.get("path", ""))
+        return grups
+
+    def caratula_petita(self, path):
+        try:
+            c = etiquetes.caratula_de(path, 96)
+            return c.get("src") if isinstance(c, dict) else c
+        except Exception:
+            return None
 
     def descarta_opcions(self, paths):
         return accions.descarta_opcions(paths or [])

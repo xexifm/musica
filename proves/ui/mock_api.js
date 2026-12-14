@@ -51,7 +51,7 @@
   const op = (nom, cerca, khz, durada, semblanca, u) => ({ path: P + "_per_confirmar\\" + nom, nom_original: nom, cerca, khz, durada, semblanca, usuari: u });
   const PERTRIAR = [
     { grup: "b:1", tipus: "baixar", objectiu: tr(["Kase.O", "SFDK"], "Ringui Dingui - con SFDK", "2021", 205, 2), opcions: [
-      op("01 Ringui Dingui (Con SFDK).mp3", "Kase.O Ringui Dingui", 19.9, 205, "alta", "aajzugi"), op("Kase-O - Ringui Dingui (directe).mp3", "Kase.O Ringui Dingui", 19.6, 248, "mitjana", "morfeo"), op("Ringui Dingui (Instrumental).mp3", "Ringui Dingui", 20.1, 203, "baixa", "beats")] },
+      Object.assign(op("01 Ringui Dingui (Con SFDK).mp3", "Kase.O Ringui Dingui", 19.9, 205, "alta", "aajzugi"), { tag_titol: "Ringui Dingui", tag_artista: "Kase.O, SFDK", tag_caratula: C(2) }), Object.assign(op("Kase-O - Ringui Dingui (directe).mp3", "Kase.O Ringui Dingui", 19.6, 248, "mitjana", "morfeo"), { tag_titol: "Ringui Dingui (En directe)", tag_artista: "Kase.O" }), op("Ringui Dingui (Instrumental).mp3", "Ringui Dingui", 20.1, 203, "baixa", "beats")] },
     { grup: "r:2", tipus: "remix", objectiu: { de: "Dua Lipa - Levitating", artista: "Dua Lipa", titol: "Levitating", path: P + "2 Música\\Dua Lipa - Levitating.mp3" }, opcions: [
       op("Dua Lipa - Levitating (Purple Disco Machine Remix).mp3", "Dua Lipa Levitating remix", 20.2, 312, null, "housefan"), op("Levitating (Blessed Madonna Remix).mp3", "Dua Lipa Levitating remix", 19.8, 355, null, "djmaster"), op("Levitating (Kungs Remix).mp3", "Levitating remix", 19.6, 190, null, "anna")] },
     { grup: "m:3", tipus: "millor", objectiu: { path: P + "2 Música\\Nada - Amore Disperato.mp3", nom: "Nada - Amore Disperato", artista: "Nada", titol: "Amore Disperato", khz: 15.9, dur: 236, br: 320 }, opcions: [

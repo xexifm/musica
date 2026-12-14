@@ -184,7 +184,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    Remixos; a Llistes surt "te opcions per triar" i no compta com a falta), i els
    fitxers ja ensenyats d'un grup (rebutjats, "Cap" i el triat) es desen a
    `opcions_vistes.json` i `busca(..., grup=)` no els torna a oferir.
-   A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). El nom de cada fitxer baixat es lliga a la seva
+   A la finestra: `pintaPerTriar` (Activitat, i Inici > "Per triar"). Cada opcio ensenya el titol, l'artista i la caratula DE LES ETIQUETES del fitxer (`api.per_triar` hi posa `tag_titol/tag_artista/tag_caratula`; demanat per l'usuari: abans nomes sortien en fer-la sonar) i es numeren A, B, C, D... (un grup pot tenir mes de 3 si es va buscar dues vegades abans del "no tornar a preguntar"). El nom de cada fitxer baixat es lliga a la seva
    canco amb la linia "succeeded:" del sockseek (`Baixada.mapa`).
 31. Reports es dins d'Activitat (llista amb cercador, tambe dins el text:
    `api.cerca_reports`). "Seleccionar" (Anteriors) -> `api.reports_zip`: els
