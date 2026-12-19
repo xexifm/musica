@@ -172,7 +172,7 @@ def _http_json(url, timeout=15):
 
 def _musicbrainz(url):
     import urllib.error
-    for intent in range(2):
+    for intent in range(4):
         espera = 1.15 - (time.time() - _mb_ultim[0])      # MusicBrainz: una consulta per segon
         if espera > 0:
             time.sleep(espera)
@@ -181,9 +181,9 @@ def _musicbrainz(url):
             return _http_json(url)
         except urllib.error.HTTPError as e:
             # 503 = massa consultes (o el servidor ple): esperar una mica i tornar-ho a provar un cop
-            if e.code != 503 or intent:
+            if e.code != 503 or intent == 3:
                 raise
-            time.sleep(3)
+            time.sleep((3, 10, 30)[intent])
 
 
 def _tags_spotify(sp, artista):
@@ -344,7 +344,8 @@ def _tags_deezer(artista, titol):
 # Les fonts es poden canviar a les proves (sense xarxa)
 FONTS = {"spotify": _tags_spotify, "musicbrainz": _tags_musicbrainz, "lastfm": _tags_lastfm, "deezer": _tags_deezer,
          "deezer_artista": _tags_deezer_artista, "discogs": _tags_discogs, "discogs_canco": _tags_discogs_canco}
-SEGUITS_PER_PLEGAR = 4      # errors seguits d'una font: la deixo estar fins a la propera vegada
+SEGUITS_PER_PLEGAR = 4      # errors seguits d'una font: la deixo estar fins a la passada seguent
+ESPERES_REINTENT = (60, 180, 600)   # passades al final per als artistes que han fallat (segons d'espera)
 NOMS_FONT = {"spotify": "Spotify", "musicbrainz": "MusicBrainz", "lastfm": "Last.fm", "deezer": "Deezer",
              "deezer_artista": "Deezer", "discogs": "Discogs", "discogs_canco": "Discogs"}
 
@@ -376,6 +377,7 @@ class Etiquetes:
         self.no_mirats = 0            # artistes que no s'han pogut mirar del tot (no es desen)
         self._canvis = 0
         self._ara = {}                # el que ja s'ha mirat en aquesta feina (no tornar a provar el que falla)
+        self.fallats = set()          # artistes amb alguna font que ha fallat (es tornen a provar al final)
 
     @classmethod
     def _migra(cls, cau):
@@ -413,6 +415,18 @@ class Etiquetes:
                 self.plega(nom, "ha fallat %d vegades seguides" % self.seguits[nom]
                            if nom != "spotify" or "429" not in str(e) else "diu que anem massa de pressa")
             return None
+
+    def torna_a_provar(self):
+        """Per a una nova passada: les fonts plegades (menys Spotify) tornen a estar
+           actives i els artistes que havien fallat es tornen a preguntar."""
+        arts = sorted(self.fallats)
+        self.plegades = {x for x in self.plegades if x == "spotify"}
+        self.seguits.clear()
+        for a in arts:
+            self._ara.pop("a:" + sa(artista_principal(a)), None)
+        self.fallats.clear()
+        self.no_mirats = 0
+        return arts
 
     def plega(self, nom, perque):
         if nom in self.plegades:
@@ -492,6 +506,8 @@ class Etiquetes:
         if not repartiment(tags) and not antic:
             fallat = self._consulta("fa", k, [("deezer_artista", (nom,))]) or fallat
             tags = self._junta("fa", k)
+        if fallat:
+            self.fallats.add(art)
         if fallat and not repartiment(tags):
             self.no_mirats += 1       # la propera vegada es torna a provar el que ha fallat
         self.desa()
@@ -834,38 +850,68 @@ def proposa_generes(f, quina=None):
             per_artista[artista_principal(art)] += 1
             complet.setdefault(artista_principal(art), art)     # "KC & The Sunshine Band" (per Discogs)
     t0 = time.time()
-    comptes, exemples, etiquetes = Counter(), {}, {}
-    sense = [0]
     res = {"grups": [], "artistes": len(per_artista), "cancons": len(fitxers), "sense": 0}
     f.parcial = lambda: res
+    de_art = {}
+
+    def suma():
+        comptes, exemples, etiquetes, sense = Counter(), {}, {}, 0
+        for art, n in per_artista.most_common():
+            if art not in de_art:
+                continue
+            tags_art = de_art[art]
+            rep = repartiment(tags_art)
+            if not rep:
+                sense += n
+                continue
+            for k, w in rep.items():
+                comptes[k] += w * n
+                if w >= 0.3:
+                    exemples.setdefault(k, [])
+                    if len(exemples[k]) < 6:
+                        exemples[k].append(art)
+            for t, w in tags_art.items():
+                k = familia(t)
+                if k:
+                    etiquetes.setdefault(k, Counter())[t.lower()] += w * n
+        return comptes, exemples, etiquetes, sense
+
     for i, (art, n) in enumerate(per_artista.most_common(), 1):
         f.comprova()
         f.progres(i - 1, len(per_artista), art)
-        tags_art = et.artista(complet.get(art, art))
-        rep = repartiment(tags_art)
+        de_art[art] = et.artista(complet.get(art, art))
         if i % 50 == 0:
             f.say("   %d de %d artistes mirats (%s)" % (i, len(per_artista), _durada(time.time() - t0)))
-        if not rep:
-            sense[0] += n
-            continue
-        for k, w in rep.items():
-            comptes[k] += w * n
-            if w >= 0.3:
-                exemples.setdefault(k, [])
-                if len(exemples[k]) < 6:
-                    exemples[k].append(art)
-        for t, w in tags_art.items():
-            k = familia(t)
-            if k:
-                etiquetes.setdefault(k, Counter())[t.lower()] += w * n
         if i % 40 == 0:
-            res.update(grups=_amb_exemples(agrupa(comptes), exemples, etiquetes), sense=sense[0])
+            c, e, t, sn = suma()
+            res.update(grups=_amb_exemples(agrupa(c), e, t), sense=sn)
     et.desa(forca=True)
+    # Els que han fallat (MusicBrainz saturat, Discogs que diu prou...) es tornen a
+    # provar al final, amb paciencia: l'usuari prefereix esperar a uns generes mal fets.
+    for passada, espera in enumerate(ESPERES_REINTENT, 1):
+        if not et.fallats:
+            break
+        torna = et.torna_a_provar()
+        f.say("")
+        f.say("== Torno a provar %d artistes que no s'han pogut mirar del tot (passada %d de %d, "
+              "espero %s) ==" % (len(torna), passada, len(ESPERES_REINTENT), _durada(espera)))
+        fi = time.time() + espera
+        while time.time() < fi:
+            f.comprova()
+            time.sleep(min(1.0, max(0.0, fi - time.time())))
+        for j, a in enumerate(torna, 1):
+            f.comprova()
+            f.progres(j - 1, len(torna), a)
+            de_art[artista_principal(a)] = et.artista(a)
+        et.desa(forca=True)
+        f.say("   Encara en falten %d" % len(et.fallats))
     f.progres(len(per_artista), len(per_artista), "")
     if et.respostes:
         f.say("   Han dit l'estil: %s (de %d artistes; la resta ja era a la memoria o no en diuen res)"
               % (", ".join("%s %d" % (NOMS_FONT.get(n, n), v) for n, v in et.respostes.most_common()),
                  len(per_artista)))
+    comptes, exemples, etiquetes, sn = suma()
+    sense = [sn]
     grups = _amb_exemples(agrupa(comptes), exemples, etiquetes)
     res.update(grups=grups, sense=sense[0], families=[{"clau": k, "nom": NOM_FAMILIA[k], "n": int(round(v))}
                                                      for k, v in comptes.most_common()])

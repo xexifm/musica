@@ -387,6 +387,13 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Spotify: 20 artistes sense estils -> no s'hi pregunta en 30 dies (`sp_buit`); un 429
      la deixa estar de seguida (el limit es de l'app i faria fallar la resta del programa).
    - El registre diu cada 50 artistes on es i, al final, quantes respostes ha donat cada font.
+   - **Paciencia** (l'usuari, 19/12: "que surtin be encara que trigui mes"): els artistes amb
+     alguna font que ha fallat (`et.fallats`) es tornen a provar al final de `proposa_generes`
+     en passades amb espera (`ESPERES_REINTENT` 1, 3 i 10 min; les fonts plegades es
+     reactiven, menys Spotify); MusicBrainz reintenta un 503 tres cops (3, 10, 30 s).
+   - Els filtres de "Cancons que m'agraden" de l'app d'Spotify (Pop-rock, Club, Ska...) NO son
+     a l'API publica: nomes a l'API interna del reproductor web (amb la sessio de l'usuari,
+     contra les condicions d'Spotify). No es fa servir.
 
 ## Coses externes que canvien
 

@@ -259,3 +259,27 @@ def test_spotify_sense_estils(monkeypatch):
     for i in range(5):
         et.artista("Altre %d" % i)
     assert crides["429"] == 1
+
+
+def test_reintenta_els_que_fallen(tmp_path, monkeypatch, mp3_bo):
+    """L'usuari prefereix esperar: els artistes que han fallat (MusicBrainz saturat) es
+       tornen a provar al final, i nomes ells."""
+    base = tmp_path / "BASE"
+    for art in ("A", "B", "C"):
+        _mp3(str(base / "2 Música" / (art + ".mp3")), mp3_bo, art, "X")
+    config.actualitza({"carpetes": {"base": str(base)}})
+    crides = Counter()
+
+    def mb(art):
+        crides[art] += 1
+        if art == "B" and crides[art] < 3:
+            raise OSError("HTTP Error 503")
+        return {"techno": 2}
+    monkeypatch.setattr(classifica, "ESPERES_REINTENT", (0, 0, 0))
+    monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
+    monkeypatch.setitem(classifica.FONTS, "musicbrainz", mb)
+    monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
+    f = Feina("g", "prova")
+    r = classifica.proposa_generes(f, ["coleccio"])
+    assert crides == {"A": 1, "B": 3, "C": 1} and r["no_mirats"] == 0 and r["sense"] == 0
+    assert any("Torno a provar 1 artistes" in x for x in f.log)
