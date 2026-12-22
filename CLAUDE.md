@@ -395,6 +395,13 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      a l'API publica: nomes a l'API interna del reproductor web (amb la sessio de l'usuari,
      contra les condicions d'Spotify). No es fa servir.
 
+51. **Report de la baixada del 22/12** (63 cancons, aturada a ma): l'ultima canco pendent
+   del lot ("Transfer rejected: Overwhelmed with requests") no va acabar mai i el sockseek
+   va estar 59 min sense dir res. Ara `Sockseek.corre(quiet_max=)`: el lot (`baixa_llista`)
+   es para si en `soulseek.SILENCI_LOT` (8 min) no diu cap linia, ho diu al registre i la
+   baixada continua (reintents, cerca simple). Les esperes normals ("Search rate limit
+   reached, resuming in 140s") son mes curtes. Prova: `fals_sockseek` amb "penja" al titol.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

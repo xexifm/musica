@@ -48,6 +48,10 @@ if entrada.lower().endswith(".csv"):
             if "notrobada" in r["Title"].lower():
                 print("Not found: %s - %s" % (r["Artist"], r["Title"]))
                 continue
+            if "penja" in r["Title"].lower():          # una baixada que no acaba mai (report 22/12)
+                print("[058] SongJob: downloading: %s - %s: usuari_lent\\x.mp3" % (r["Artist"], r["Title"]), flush=True)
+                import time
+                time.sleep(3600)
             orig = tallat if "fake" in r["Title"].lower() else bo
             print("Downloading: %s - %s from 'usuari_%s'" % (r["Artist"], r["Title"], "dolent" if orig == tallat else "bo"))
             # 'nomestrany': el fitxer es diu d'una altra manera (com "03.-Amante bandido.mp3");

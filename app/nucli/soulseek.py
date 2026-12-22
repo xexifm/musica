@@ -112,7 +112,11 @@ def parseja_resultats(text):
 
 
 TEMPS_INTENT = 180      # s: un intent de "provar una altra font" (abans 7 min)
-TEMPS_CANCO = 420       # s: com a molt per canco, sumant tots els intents
+TEMPS_CANCO = 420        # s: com a molt per canco, sumant tots els intents
+# Report del 22/12: l'ultima canco del lot ("Overwhelmed with requests") no va acabar mai
+# i el sockseek va estar 59 min sense dir res fins que l'usuari ho va aturar. Les esperes
+# normals (limit de cerques de Soulseek) son de 2-3 min.
+SILENCI_LOT = 8 * 60     # s sense cap linia del sockseek en un lot: encallat, el paro
 
 class Sockseek:
     def __init__(self, feina, c=None):
@@ -164,8 +168,9 @@ class Sockseek:
         return self.exe, ["-c", self._conf] + extra
 
     # --- executar -----------------------------------------------------------------
-    def corre(self, args, en_linia=None, silenci=False, timeout=None):
-        """Executa sockseek amb 'args'. Torna (codi, sortida_sencera)."""
+    def corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None):
+        """Executa sockseek amb 'args'. Torna (codi, sortida_sencera).
+           quiet_max: si en tants segons no diu res, s'ha encallat: el paro."""
         exe, base = self._base()
         cmd = [exe] + args + base
         try:
@@ -183,8 +188,20 @@ class Sockseek:
         if timeout:
             temporitzador = threading.Timer(timeout, lambda: p.kill())
             temporitzador.start()
+        darrera = [time.time()]
+        encallat = []
+        if quiet_max:
+            def vigila():
+                while p.poll() is None:
+                    if time.time() - darrera[0] > quiet_max:
+                        encallat.append(1)
+                        p.kill()
+                        return
+                    time.sleep(min(5, quiet_max / 4))
+            threading.Thread(target=vigila, daemon=True).start()
         try:
             for line in p.stdout:
+                darrera[0] = time.time()
                 line = line.rstrip()
                 linies.append(line)
                 if line and not es_soroll(line):
@@ -198,6 +215,9 @@ class Sockseek:
                 temporitzador.cancel()
             if self.feina:
                 self.feina.oblida_proces(p)
+        if encallat and self.feina:
+            self.feina.say("   !! El sockseek s'ha quedat encallat %d min sense dir res (una baixada que no "
+                           "acaba mai): l'he parat i continuo amb les que falten." % (quiet_max // 60))
         return p.returncode, "\n".join(linies)
 
     def args_qualitat(self, minim=None):
@@ -216,7 +236,8 @@ class Sockseek:
                 w.writerow([t.get("_ca") or ", ".join(t["artists"]), t.get("_ct") or t["title"], "",
                             t.get("dur") or ""])
         try:
-            return self.corre([tmpcsv, "-o", outdir] + self.args_qualitat(), en_linia=en_linia)
+            return self.corre([tmpcsv, "-o", outdir] + self.args_qualitat(), en_linia=en_linia,
+                              quiet_max=SILENCI_LOT)
         finally:
             try:
                 os.remove(tmpcsv)

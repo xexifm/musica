@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """El circuit sencer de baixada amb un sockseek fals."""
 import os
+import time
 import sys
 
 import pytest
@@ -323,3 +324,18 @@ def test_reproductor_no_deixa_el_fitxer_obert(tmp_path):
     os.replace(str(f), str(nou))                   # (a Windows fallaria si estigues obert)
     r.close()
     assert nou.exists()
+
+
+def test_sockseek_encallat_es_para(entorn, monkeypatch):
+    """Report del 22/12: l'ultima canco del lot no acabava mai i el sockseek va estar 59 min
+       sense dir res. Ara, si un lot no diu res en SILENCI_LOT s, es para i es continua."""
+    from nucli import soulseek
+    monkeypatch.setattr(soulseek, "SILENCI_LOT", 3)
+    tracks = [{"title": "Losing It", "artists": ["Fisher"], "dur": 8, "llista": "DJ"},
+              {"title": "Una penja", "artists": ["Lent"], "dur": 8, "llista": "DJ"}]
+    f = Feina("baixar", "prova")
+    t0 = time.time()
+    r = accions.baixar(f, tracks, {"soundcloud": False, "cerca_simple": False})
+    assert time.time() - t0 < 120
+    assert [os.path.basename(t["path"]) for t in r["fets"]] == ["Fisher - Losing It.mp3"]
+    assert any("encallat" in x for x in f.log), "\n".join(f.log)
