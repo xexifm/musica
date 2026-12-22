@@ -198,7 +198,10 @@ input[type=radio] { accent-color: var(--cia); width: 16px; height: 16px; cursor:
 .canco img, .canco .sense { width: 42px; height: 42px; border-radius: 7px; object-fit: cover; flex: none; background: var(--sup3); }
 .canco .sense { display: grid; place-items: center; color: var(--apagat); }
 .canco .sense svg { width: 18px; height: 18px; }
-.canco .txt { min-width: 0; }
+.canco .txt { min-width: 0; flex: 1; }
+/* un titol llarg no eixampla la taula (report de l'usuari: els botons sortien de la targeta):
+   la columna de la canco agafa el que queda i talla amb "..." */
+.taula td:has(> .canco) { max-width: 0; width: 100%; }
 .canco .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .canco .a { color: var(--suau); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 tr.ignorada td { opacity: .45; }

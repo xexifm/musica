@@ -125,13 +125,17 @@ async function segueixFeina(r, tipus, params = {}, { silenci = false, enParcial 
         if (principal && veig()) pintaResultat({ tipus, estat: "corrent", resultat: acum, params });
       }
     }
-    if (principal && e.estat === "corrent") { pintaActivitat(e); if (S.vista === "activitat") pintaLlistaFeines(); }
+    // la finestreta del menu ensenya UNA feina (abans saltava d'una a l'altra si n'hi havia dues)
+    if (principal && e.estat === "corrent") { if (S.feinaAct === R) pintaActivitat(e); if (S.vista === "activitat") pintaLlistaFeines(); }
     if (veig() && e.estat === "corrent") pintaConsola(log, e);
     if (!["corrent", "en_cua", "pausada"].includes(e.estat)) {
       e.logComplet = log;
       R.estat = e.estat;
       if (principal) {
-        if (S.feinaAct === R) acabaActivitat(e);
+        if (S.feinaAct === R) {
+          const altra = S.ordreFeines.map((x) => S.feines[x]).find((x) => x && x !== R && x.estat === "corrent");
+          if (altra) { comencaActivitat(altra); if (altra.e) pintaActivitat(altra.e); } else acabaActivitat(e);
+        }
         pintaWidget();
         repinta(veig());
       }
@@ -157,7 +161,8 @@ function comencaActivitat(R) {
 }
 function pintaActivitat(e) {
   const pct = e.total ? Math.min(100, (100 * e.fet) / e.total) : null;
-  $("#act-det").textContent = `${e.titol}${pct != null ? ` · ${Math.round(pct)}%` : ""}`;
+  const altres = S.ordreFeines.filter((x) => S.feines[x] && S.feines[x] !== S.feinaAct && S.feines[x].estat === "corrent").length;
+  $("#act-det").textContent = `${e.titol}${pct != null ? ` · ${Math.round(pct)}%` : ""}${altres ? ` (+${altres} en marxa)` : ""}`;
   $("#act-det").title = e.text || "";
   $("#act-barra-p").classList.toggle("indet", pct == null);
   if (pct != null) $("#act-barra").style.width = pct + "%";
@@ -368,7 +373,7 @@ function cover(src, mida = 42) {
   return src ? `<img loading="lazy" src="${h(src)}" width="${mida}" height="${mida}" alt="">` : `<div class="sense">${ico("play")}</div>`;
 }
 function canco(t, extra = "") {
-  return `<div class="canco">${cover(t.cover_petita || t.cover)}<div class="txt"><div class="t">${h(t.title)}</div><div class="a">${h((t.artists || []).join(", "))}${extra}</div></div></div>`;
+  return `<div class="canco" title="${h(t.title)} · ${h((t.artists || []).join(", "))}">${cover(t.cover_petita || t.cover)}<div class="txt"><div class="t">${h(t.title)}</div><div class="a">${h((t.artists || []).join(", "))}${extra}</div></div></div>`;
 }
 /* BOTONS (iguals a totes les pantalles):
    - a cada fila, nomes icones i sempre en aquest ordre:
