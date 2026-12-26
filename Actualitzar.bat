@@ -41,6 +41,11 @@ REM  seus i amb /T ens matariem a nosaltres mateixos.
 set "PIDFILE=%LOCALAPPDATA%\Musica\running.pid"
 set "PID="
 if exist "%PIDFILE%" set /p PID=<"%PIDFILE%"
+REM  El fitxer pot ser d'un dia que es va apagar l'ordinador de cop, i ara aquell
+REM  numero ser d'un altre programa: nomes es tanca si es el Python.
+if defined PID (
+  tasklist /FI "PID eq %PID%" /NH 2>nul | find /i "python" >nul || set "PID="
+)
 if defined PID (
   echo  Tancant el programa...
   taskkill /PID %PID% /F >nul 2>&1

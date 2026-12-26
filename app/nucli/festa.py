@@ -77,14 +77,10 @@ def nova_o_continua(cfg, llista_id, nom_llista, nova=False):
 
 
 def _etiqueta(path, t, genere):
-    from mutagen.id3 import ID3, TCON
     cover = dades.baixa_caratula(t.get("cover") or "")
     etiquetes.escriu_nova(path, ", ".join(t["artists"]), t["title"], t.get("year"), cover)
     if genere:
-        tags = ID3(path)
-        tags.delall("TCON")
-        tags.add(TCON(encoding=3, text=genere))
-        tags.save(path, v2_version=3)
+        etiquetes.escriu_camps(path, {"genere": genere})
 
 
 def paths_festa(e=None):
@@ -189,7 +185,8 @@ def _ronda(f, sp, ss, e, tmp, minim, genere, max_intents):
         p = {"title": t["title"], "artists": t["artists"], "year": t.get("year", ""), "cover": t.get("cover", ""),
              "cover_petita": t.get("cover_petita") or t.get("cover", ""), "id": t.get("id", ""),
              "dur": t.get("dur", 0), "estat": PENDENT, "intents": 0, "quan": time.time(), "path": ""}
-        ja = idx.te(t["artists"], t["title"]) if idx else None
+        ja, mateixa = idx.busca(t["artists"], t["title"]) if idx else (None, True)
+        ja = ja if mateixa else None           # si demanen el remix i tens l'original, es baixa
         if ja:
             p["estat"], p["path"] = JA, ja
             canvis = True
@@ -231,6 +228,10 @@ def _ronda(f, sp, ss, e, tmp, minim, genere, max_intents):
             _etiqueta(desti, p, genere)
         except Exception as ex:
             f.say("   !! %s: %s" % (os.path.basename(desti), ex))
+            if not os.path.isfile(desti):      # no s'ha pogut deixar al seu lloc: no es "llesta"
+                p["estat"] = NO_TROBADA
+                _desa(e)
+                continue
         p["estat"], p["path"], p["llesta"] = LLESTA, desti, time.time()
         canvis = True
         f.say("   OK  %s" % os.path.basename(desti))

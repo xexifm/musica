@@ -11,7 +11,7 @@ engegar, el que ja s'havia passat no es torna a sumar.
 import os
 import re
 
-from . import biblioteca, config
+from . import biblioteca, config, etiquetes
 from .feines import escriu_report
 from .text import EXT_AUDIO
 
@@ -58,7 +58,7 @@ def _escriu_album(p, obj, valor):
         from mutagen.id3 import TALB
         obj.delall("TALB")
         obj.add(TALB(encoding=3, text=valor))
-        obj.save(p, v2_version=3)
+        etiquetes.desa(obj, p)
     else:
         obj.tags["album"] = [valor]
         obj.save()

@@ -1334,12 +1334,11 @@ def _clau_descart(p, camp, valor):
 
 
 def descarta(claus):
-    d = config.llegeix_json(_ruta_descarts(), {}) or {}
-    for c in claus or []:
-        if c:
-            d[c] = time.strftime("%Y-%m-%d")
-    config.escriu_json(_ruta_descarts(), d)
-    return len(d)
+    with config.canvia_json(_ruta_descarts(), {}) as d:
+        for c in claus or []:
+            if c:
+                d[c] = time.strftime("%Y-%m-%d")
+        return len(d)
 
 
 def _per_genere(rep, generes):
@@ -1408,6 +1407,64 @@ def _escolta(f, p):
         f.say("   (no he pogut escoltar %s: %s)" % (os.path.basename(p), e))
 
 
+def decideix_energia(vots):
+    """(energia, part dels vots, mitjana) a partir dels vots dels veins."""
+    en, pes = max(vots.items(), key=lambda kv: kv[1])
+    # l'energia mitjana dels veins (mes estable quan els vots es reparteixen)
+    mitjana = sum(int(x[1]) * w for x, w in vots.items())
+    if pes < 0.5:
+        en = "+%d" % max(1, min(5, int(round(mitjana))))
+        pes = vots.get(en, pes)
+    return en, pes, mitjana
+
+
+class VeinsEnergia:
+    """L'energia segons les teves cancons mes semblants. "Semblants" es pot mesurar de tres maneres
+       (les 9 mesures del so, el model que escolta, o totes dues): es proven amb LES TEVES cancons
+       que ja tenen energia, amagant-ne una cada cop, i es fa servir la que encerta mes."""
+    MOSTRA = 500          # com a molt, amb quantes es prova
+    NOMS = {"ft": "volum, ritme i brillantor", "em": "el model que escolta", "tot": "el model i les mesures del so"}
+
+    def __init__(self, ft, y, em=None, minim=MINIM_DEFECTE):
+        self.y = y
+        self.v = {"ft": Veins(ft, y)}
+        em = em or [None] * len(y)
+        self.amb_em = [i for i, x in enumerate(em) if x is not None]
+        self.pos_em = {i: j for j, i in enumerate(self.amb_em)}
+        if len(self.amb_em) >= 0.9 * len(y):
+            self.v["em"] = Veins([em[i] for i in self.amb_em], [y[i] for i in self.amb_em], cosinus=True)
+        self.com, self.encert = "ft", None
+        self._prova(ft, em, minim)
+
+    def vota(self, ft, em, exclou=None, com=None):
+        com = com or self.com
+        a = self.v["ft"].vota(ft, exclou) if com != "em" else {}
+        b = self.v["em"].vota(em, self.pos_em.get(exclou)) if com != "ft" and em is not None and "em" in self.v else {}
+        if a and b:
+            return {k: (a.get(k, 0) + b.get(k, 0)) / 2 for k in set(a) | set(b)}
+        return a or b or self.v["ft"].vota(ft, exclou)
+
+    def _prova(self, ft, em, minim):
+        """De cada manera: quantes n'encerta (exacte, i amb un grau de marge)."""
+        n = len(self.y)
+        quins = range(n) if n <= self.MOSTRA else [int(i * n / self.MOSTRA) for i in range(self.MOSTRA)]
+        millor = None
+        for com in ["ft"] + (["em", "tot"] if "em" in self.v else []):
+            err, segures = [], []
+            for i in quins:
+                en, pes, _m = decideix_energia(self.vota(ft[i], em[i], i, com))
+                e = abs(int(en[1]) - int(self.y[i][1]))
+                err.append(e)
+                if 10 * pes >= minim:
+                    segures.append(e)
+            mitja = sum(err) / len(err)
+            if millor is None or mitja < millor - 0.01:        # (si empaten, la mes senzilla)
+                millor, self.com = mitja, com
+                pct = lambda x, lim: int(round(100.0 * sum(1 for e in x if e <= lim) / len(x))) if x else None  # noqa: E731
+                self.encert = {"exacte": pct(err, 0), "un": pct(err, 1), "n": len(err), "com": self.NOMS[com],
+                               "segures": len(segures), "segures_exacte": pct(segures, 0), "segures_un": pct(segures, 1)}
+
+
 def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, minim=None,
             paths=None, parcial=True, report=True):
     """paths: nomes aquests fitxers (Revisar les noves); parcial/report a False quan
@@ -1461,6 +1518,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
     if not so:
         f.say("   (Sense ffmpeg/numpy no puc escoltar com sonen: l'energia no es pot proposar.)")
     X_en, y_en, X_gen, y_gen, y_sub, idx = [], [], [], [], [], {}
+    em_en = []
     X_em, y_em, y_em_sub = [], [], []
     if so:
         totes = fitxers_de(base)
@@ -1488,6 +1546,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                 idx.setdefault(os.path.normcase(p), {})["en"] = len(y_en)
                 X_en.append(ft)
                 y_en.append(en)
+                em_en.append(estils.vector(p) if model else None)
             gs = mapa.get((e.get("g") or "").strip().lower())
             if gs:
                 idx.setdefault(os.path.normcase(p), {})["gen"] = len(y_gen)
@@ -1501,7 +1560,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                     y_em.append(gs[0])
                     y_em_sub.append(gs[1])
         biblioteca.desa_cau()
-    v_en = Veins(X_en, y_en) if len(y_en) >= 20 else None
+    v_en = VeinsEnergia(X_en, y_en, em_en, minim) if vol_en and len(y_en) >= 20 else None
     amb_em = len(y_em) >= 30           # com sona segons el model: molt millor que les 9 mesures
     if amb_em:
         v_gen, v_sub = Veins(X_em, y_em, cosinus=True), Veins(X_em, y_em_sub, cosinus=True)
@@ -1511,6 +1570,13 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
         v_sub = Veins(X_gen, y_sub) if len(y_gen) >= 30 else None
     res["apresos"] = {"energia": len(y_en), "genere": len(y_gen)}
     f.say("   %d cancons amb energia i %d amb un dels teus generes per comparar." % (len(y_en), len(y_gen)))
+    if v_en is not None:
+        x = res["encert_energia"] = v_en.encert
+        f.say("   Energia: comparo %s. Provat amb %d cancons teves (amagant-ne l'energia): n'encerto el %d%% "
+              "exactes i el %d%% amb un grau de marge." % (x["com"], x["n"], x["exacte"], x["un"]))
+        if x["segures"]:
+            f.say("   De les que tenen %.1f punts o mes (%d): %d%% exactes, %d%% amb un grau de marge." % (
+                minim, x["segures"], x["segures_exacte"], x["segures_un"]))
     if vol_en and v_en is None:
         f.say("   Per proposar l'energia em calen almenys 20 cancons teves que ja en tinguin.")
 
@@ -1562,14 +1628,9 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                                           "altres": [x for x, _ in pg.most_common(3)[1:]]}
                         hi_ha = True
         if vol_en and v_en is not None and ft is not None and (totes_energia or not fila["energia_actual"]):
-            vots = v_en.vota(ft, jo.get("en"))
+            vots = v_en.vota(ft, estils.vector(p) if model else None, jo.get("en"))
             if vots:
-                en, pes = max(vots.items(), key=lambda kv: kv[1])
-                # l'energia mitjana dels veins (mes estable quan els vots es reparteixen)
-                mitjana = sum(int(x[1]) * w for x, w in vots.items())
-                if pes < 0.5:
-                    en = "+%d" % max(1, min(5, int(round(mitjana))))
-                    pes = vots.get(en, pes)
+                en, pes, mitjana = decideix_energia(vots)
                 if en != fila["energia_actual"]:
                     clau = _clau_descart(p, "energia", en)
                     if clau not in desc:

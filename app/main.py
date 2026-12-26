@@ -109,9 +109,7 @@ def main(argv):
     if "--auto" in args:
         if instancia.envia({"accio": "auto"}):
             return 0
-        from api import mode_automatic
-        f = mode_automatic()
-        return 0 if f.estat != "error" else 1
+        return baixada_programada()
 
     amagat = "--amagat" in args          # en engegar Windows: nomes la icona de la safata
     if amagat and instancia.envia({"accio": "res"}):
@@ -124,7 +122,43 @@ def main(argv):
 _SORTINT = [False]     # True quan es surt del tot (des de la safata): no s'amaga, es tanca
 
 
-def obre_finestra(debug=False, amagat=False):
+def baixada_programada():
+    """La baixada programada amb el programa tancat. Escolta com la finestra: si mentrestant obres
+       el programa, la finestra s'obre aqui mateix i veus la baixada en marxa. Abans s'obria un
+       segon programa a sobre: dues connexions amb el mateix usuari de Soulseek (s'expulsen l'una
+       a l'altra) i la carpeta temporal compartida."""
+    import threading
+    from api import avisa_automatica
+    from nucli import accions
+    from nucli.feines import GESTOR
+    obre, amagada = threading.Event(), []
+
+    def rep(msg):
+        if msg.get("accio") != "auto":
+            if msg.get("accio") == "res":      # l'inici de Windows (--amagat): nomes la safata
+                amagada.append(1)
+            obre.set()
+    servidor = instancia.Servidor(rep)
+    # (si el port es ocupat pero ningu del programa no respon, es fa igualment: abans plegava sense dir res)
+    if not servidor.comenca() and instancia.envia({"accio": "auto"}):
+        return 0
+    _desa_pid()
+    f = GESTOR.comenca("al_dia", "Baixada programada", accions.automatic,
+                       soundcloud=config.carrega()["programada"].get("inclou_soundcloud", True), sense_finestra=True)
+    try:
+        while f.estat == "corrent":
+            if obre.wait(0.5):
+                break
+        else:
+            avisa_automatica(f)
+        if obre.is_set():                 # (tambe si l'has obert just quan acabava)
+            return obre_finestra(amagat=bool(amagada), servidor=servidor)
+        return 0 if f.estat != "error" else 1
+    finally:
+        _esborra_pid()
+
+
+def obre_finestra(debug=False, amagat=False, servidor=None):
     # el reproductor d'Spotify de la finestra ha de poder comencar a sonar sol
     args = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "")
     if "--autoplay-policy" not in args:
@@ -137,11 +171,10 @@ def obre_finestra(debug=False, amagat=False):
         return 1
     from api import Api
     api = Api()
-    servidor = instancia.Servidor(api.rep_missatge)
-    if not servidor.comenca():
-        # algu se'ns ha avancat: li passem el missatge
-        instancia.envia({"accio": "mostra"})
-        return 0
+    if servidor is not None:              # la baixada programada ja escoltava: ara respon la finestra
+        servidor.en_missatge = api.rep_missatge
+    elif not instancia.Servidor(api.rep_missatge).comenca() and instancia.envia({"accio": "mostra"}):
+        return 0                          # algu se'ns ha avancat: ja la ensenya ell
     _desa_pid()
     safata = _engega_safata(api)
     index = os.path.join(AQUI, "web", "index.html")
@@ -159,13 +192,14 @@ def obre_finestra(debug=False, amagat=False):
         finestra.events.closing += lambda: _en_tancar(finestra, safata)
     except Exception:
         pass
-    _neteja_temporals()
+    from nucli.feines import GESTOR
+    if not GESTOR.ocupat():               # (el .conf de la baixada que ja corre es seu)
+        _neteja_temporals()
     magatzem = config.ruta_dades("webview", "x").rsplit(os.sep, 1)[0]
     _neteja_cau_web(magatzem)
     try:
         webview.start(debug=debug, http_server=True, private_mode=False, storage_path=magatzem)
     finally:
-        from nucli.feines import GESTOR
         if safata:
             safata.atura()
         GESTOR.atura_tot()

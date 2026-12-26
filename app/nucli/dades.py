@@ -12,7 +12,7 @@ import urllib.parse
 import urllib.request
 
 from .spotify import ErrorSpotify, UA_WEB
-from .text import artista_principal, keys_from, punts_10, puntua, titol_net
+from .text import artista_principal, keys_from, keys_titol, punts_10, puntua, titol_net
 
 UA_MB = "MusicaApp/2.0 (eina personal d'etiquetatge)"
 
@@ -159,7 +159,7 @@ def cerca_musicbrainz(artist, title):
                              + urllib.parse.quote(q), ua=UA_MB, timeout=15))
     except Exception:
         return None
-    tk = keys_from(title)
+    tk = keys_titol(title)
     anys, rgid = [], None
     for rec in d.get("recordings", []):
         if not (keys_from(rec.get("title", "")) & tk):

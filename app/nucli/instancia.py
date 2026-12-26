@@ -38,6 +38,8 @@ class Servidor:
         try:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            else:                    # Linux (proves): tornar a obrir de seguida despres de tancar
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             s.bind(("127.0.0.1", self.port))
         except OSError:
             s.close()

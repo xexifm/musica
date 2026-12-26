@@ -16,13 +16,16 @@ Per a les proves (o per tenir dues configuracions) es pot canviar la carpeta
 amb la variable d'entorn MUSICA_DADES.
 """
 import base64
+import contextlib
 import copy
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import threading
+import time
 
 # ---------------------------------------------------------------------------
 #  On viu cada cosa
@@ -52,12 +55,47 @@ def ruta_dades(*parts):
 # ---------------------------------------------------------------------------
 #  JSON: l'unica manera d'escriure'n un (atomica, UTF-8)
 # ---------------------------------------------------------------------------
+class FitxerIllegible(RuntimeError):
+    """El fitxer hi es pero no s'ha pogut llegir (agafat per un altre programa o malmes)."""
+
+
+# A Windows, l'antivirus o l'indexador poden tenir agafat un fitxer uns moments
+_ESPERES = (0.05, 0.1, 0.2, 0.4, 0.8)
+
+
+def _obre_json(path):
+    """El contingut de 'path'. FileNotFoundError si no hi es; FitxerIllegible si hi es
+       pero no es pot llegir (despres d'esperar una mica si esta agafat)."""
+    for espera in _ESPERES + (None,):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except FileNotFoundError:
+            raise
+        except ValueError as e:                  # a mig escriure o malmes: esperar no hi fa res
+            raise FitxerIllegible("%s esta malmes (%s)" % (os.path.basename(path), e))
+        except OSError as e:
+            if espera is None:
+                raise FitxerIllegible("%s no es pot llegir (%s)" % (os.path.basename(path), e))
+            time.sleep(espera)
+
+
 def llegeix_json(path, defecte=None):
     try:
-        with open(path, encoding="utf-8") as fh:
-            return json.load(fh)
-    except Exception:
+        return _obre_json(path)
+    except (FileNotFoundError, FitxerIllegible):
         return copy.deepcopy(defecte)
+
+
+def _substitueix(tmp, path):
+    """os.replace amb paciencia: si algu te el fitxer obert, Windows no el deixa canviar."""
+    for espera in _ESPERES + (None,):
+        try:
+            return os.replace(tmp, path)
+        except PermissionError:
+            if espera is None:
+                raise
+            time.sleep(espera)
 
 
 def escriu_json(path, dades):
@@ -68,13 +106,33 @@ def escriu_json(path, dades):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(dades, fh, ensure_ascii=False, indent=2)
-        os.replace(tmp, path)
+            fh.flush()
+            os.fsync(fh.fileno())         # que sigui al disc abans de treure el bo
+        _substitueix(tmp, path)
     except Exception:
         try:
             os.remove(tmp)
         except Exception:
             pass
         raise
+
+
+_bloq_json = threading.RLock()
+
+
+@contextlib.contextmanager
+def canvia_json(path, defecte=None):
+    """with canvia_json(ruta, {}) as d: ...   Llegir, canviar i desar sense que una altra feina
+       hi escrigui entremig (triar una opcio mentre una baixada n'afegeix: abans es podia
+       perdre una de les dues). Si res no canvia, no s'escriu."""
+    with _bloq_json:
+        d = llegeix_json(path, None)
+        if d is None:
+            d = copy.deepcopy(defecte)
+        abans = copy.deepcopy(d)
+        yield d
+        if d != abans or not os.path.exists(path):
+            escriu_json(path, d)
 
 
 # ---------------------------------------------------------------------------
@@ -336,12 +394,58 @@ def _migra_v4(cru):
     return cru
 
 
+def _copia_config():
+    return ruta_config() + ".bak"
+
+
+def _llegeix_config():
+    """El config.json. Si hi es pero no es pot llegir, la copia de l'ultim que es va desar be.
+       MAI es torna buit per un error de lectura: carrega() ho prendria per una instal.lacio
+       nova i escriuria els valors per defecte a sobre (es perdien contrasenyes i llistes)."""
+    ruta = ruta_config()
+    try:
+        cru = _obre_json(ruta)
+        if isinstance(cru, dict):
+            return cru
+        error = FitxerIllegible("config.json esta malmes")
+    except FileNotFoundError:
+        # pot haver desaparegut a mig substituir-lo; si no hi ha copia, es la primera vegada
+        try:
+            return _obre_json(_copia_config()) or {}
+        except (FileNotFoundError, FitxerIllegible):
+            return {}
+    except FitxerIllegible as e:
+        error = e
+    try:
+        cru = _obre_json(_copia_config())
+    except (FileNotFoundError, FitxerIllegible):
+        cru = None
+    if not isinstance(cru, dict) or not cru:
+        raise RuntimeError("No puc llegir la configuracio (%s). No l'he tocada: reinicia l'ordinador i torna-ho "
+                           "a provar. Es a %s" % (error, ruta))
+    try:                                         # el dolent es guarda a part, per si de cas
+        shutil.copy2(ruta, ruta + ".malmesa")
+        escriu_json(ruta, cru)
+    except OSError:
+        pass
+    return cru
+
+
+def _escriu_config(cru):
+    """Desa el config.json i en deixa una copia (la que s'agafa si un dia no es pot llegir)."""
+    escriu_json(ruta_config(), cru)
+    try:
+        escriu_json(_copia_config(), cru)
+    except OSError:
+        pass
+
+
 def carrega():
     """La configuracio completa, amb els secrets ja desxifrats."""
     with _bloqueig:
-        cru, migrada = _migra(llegeix_json(ruta_config(), {}) or {})
+        cru, migrada = _migra(_llegeix_config())
         if migrada:
-            escriu_json(ruta_config(), cru)
+            _escriu_config(cru)
         c = _fusiona(DEFECTE, cru)
         for sec, clau in SECRETS:
             c[sec][clau] = desxifra(c[sec].get(clau, ""))
@@ -353,7 +457,7 @@ def desa(c):
         d = copy.deepcopy(c)
         for sec, clau in SECRETS:
             d[sec][clau] = xifra(d[sec].get(clau, ""))
-        escriu_json(ruta_config(), d)
+        _escriu_config(d)
 
 
 def actualitza(canvis):
@@ -362,6 +466,15 @@ def actualitza(canvis):
         c = _fusiona(carrega(), canvis)
         desa(c)
         return c
+
+
+@contextlib.contextmanager
+def canvia():
+    """with canvia() as c: ...   Com actualitza(), pero per treure coses de llistes o buidar secrets."""
+    with _bloqueig:
+        c = carrega()
+        yield c
+        desa(c)
 
 
 def per_a_pantalla(c=None):

@@ -67,6 +67,14 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await espera(800);
   await pg.evaluate(() => { vista().scrollTop = 0; });
   await pg.screenshot({ path: path.join(SORTIDA, "inici-grup.png"), fullPage: false });
+  // «Posa'm al dia» amb un sol clic: acaba a Revisar les noves
+  await pg.evaluate(() => { vista().scrollTop = 0; });
+  await pg.click("#b-aldia");
+  await espera(1500);
+  if ((await pg.evaluate(() => S.vista)) !== "noves") errors.push("Posa'm al dia no porta a Revisar les noves");
+  await pg.evaluate(() => mostra("activitat"));
+  await espera(700);
+  await pg.screenshot({ path: path.join(SORTIDA, "al-dia.png") });
   // la llista de posada a punt (primer cop)
   await pg.evaluate(() => { S.ini.falta = ["sockseek", "soulseek"]; S.ini.config.spotify.refresh_token_posat = false; mostra("inici"); });
   await espera(1200);

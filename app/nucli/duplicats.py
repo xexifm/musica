@@ -8,8 +8,8 @@ from collections import defaultdict
 
 from . import biblioteca, config, sistema
 from .feines import escriu_report
-from .text import atoks, kt, sa
-from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, qualitat_tupla
+from .text import brut, atoks, kt, sa
+from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, mesura_khz, qualitat_tupla
 
 
 # ---------------------------------------------------------------------------
@@ -25,7 +25,7 @@ def clau_duplicat(path):
         s = re.sub(r'\s\b(feat|ft|featuring)\b\.?.*$', '', s)
         nucli = re.sub(r'[^a-z0-9]+', ' ', s).strip()
     else:
-        nucli = kt(tit)
+        nucli = kt(tit) or brut(tit)      # "(I Can't Get No) Satisfaction": kt talla al parentesi
         n2 = re.sub(r'\s+', ' ', re.sub(r'\b(19|20)\d{2}\b', ' ', nucli)).strip()
         nucli = n2 or nucli
     return (nucli, "".join(sorted(atoks(art))))
@@ -64,6 +64,9 @@ def duplicats_proposa(f, quina):
     out = []
     f.parcial = {"arrel": arrel, "arrels": arrels, "grups": out}
     try:
+        if esp is not None:          # els kHz de tots els repetits, uns quants alhora
+            for _ in mesura_khz(f, [p for g in multi for p in g if biblioteca.khz_de(p) is None], esp):
+                pass
         for i, g in enumerate(multi, 1):
             f.comprova()
             f.progres(i - 1, len(multi), os.path.basename(g[0]))

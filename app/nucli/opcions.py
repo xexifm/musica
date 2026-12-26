@@ -26,7 +26,7 @@ import re
 import time
 
 from . import biblioteca, config, sistema
-from .comu import _bitrate, _carpetes, _durada, _tags_fitxer
+from .comu import _bitrate, _carpetes, _durada, _tags_fitxer, posa_al_lloc
 from .text import art_tit_de_nom, sa
 
 N = 3     # quantes opcions per triar
@@ -48,11 +48,13 @@ def dir_opcions(cfg=None):
     return d
 
 
-def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None):
+def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None):
     """Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
        'filtre(resultat)' i els baixa a la carpeta d'opcions, amb el control de
        qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions.
-       Amb 'grup', no ofereix els fitxers que ja t'havia ensenyat d'aquell grup."""
+       Amb 'grup', no ofereix els fitxers que ja t'havia ensenyat d'aquell grup.
+       certa(path): si una opcio es la canco sense cap dubte no en busca mes i torna nomes
+       aquella, amb "certa": True."""
     desti = dir_opcions(b.cfg)
     if not desti:
         return []
@@ -94,11 +96,16 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None):
         if b.esp is not None:
             ok, tall = b.esp.es_bona(p, b.min_khz)
             if not ok:
-                f.say("        (%s: tallada a %.1f kHz, no l'ofereixo)" % (r["nom"], tall or 0))
+                f.say("        (%s: %s, no l'ofereixo)" % (r["nom"], "tallada a %.1f kHz" % tall if tall
+                                                          else "el fitxer no es pot sentir"))
                 _fora(p)
                 continue
         out.append({"path": p, "nom_original": r["nom"], "cerca": r["cerca"], "usuari": r.get("usuari", ""),
                     "khz": tall, "durada": _durada(p), "br": br})
+        if certa and certa(p):
+            for o in out[:-1]:
+                _fora(o["path"])
+            return [dict(out[-1], certa=True)]
     return out
 
 
@@ -128,10 +135,12 @@ def _llegeix():
 
 
 def registra(grup, tipus, objectiu, opcions):
-    d = [x for x in _llegeix() if x.get("opcio", {}).get("path") not in {o["path"] for o in opcions}]
-    for o in opcions:
-        d.append({"grup": grup, "tipus": tipus, "objectiu": objectiu, "opcio": o, "quan": time.time()})
-    config.escriu_json(_ruta(), d)
+    _llegeix()                              # (si encara hi ha les de la versio d'abans, les passa)
+    nous = {o["path"] for o in opcions}
+    with config.canvia_json(_ruta(), []) as d:
+        d[:] = [x for x in d if (x.get("opcio") or {}).get("path") not in nous]
+        for o in opcions:
+            d.append({"grup": grup, "tipus": tipus, "objectiu": objectiu, "opcio": o, "quan": time.time()})
 
 
 def per_triar():
@@ -163,22 +172,20 @@ def vistes(grup):
 def _recorda_vistes(paths):
     """Els fitxers d'aquestes opcions (per nom) ja t'han sortit: no es tornen a oferir."""
     paths = set(paths)
-    d = config.llegeix_json(_ruta_vistes(), {}) or {}
-    canvi = False
-    for x in _llegeix():
-        o = x.get("opcio") or {}
-        if o.get("path") in paths and x.get("grup"):
-            k = nom_net(o.get("nom_original") or o.get("path"))
-            if k and k not in d.setdefault(x["grup"], []):
-                d[x["grup"]].append(k)
-                canvi = True
-    if canvi:
-        config.escriu_json(_ruta_vistes(), d)
+    with config.canvia_json(_ruta_vistes(), {}) as d:
+        for x in _llegeix():
+            o = x.get("opcio") or {}
+            if o.get("path") in paths and x.get("grup"):
+                k = nom_net(o.get("nom_original") or o.get("path"))
+                if k and k not in d.setdefault(x["grup"], []):
+                    d[x["grup"]].append(k)
 
 
 def _treu(paths):
     paths = set(paths)
-    config.escriu_json(_ruta(), [x for x in _llegeix() if (x.get("opcio") or {}).get("path") not in paths])
+    _llegeix()
+    with config.canvia_json(_ruta(), []) as d:
+        d[:] = [x for x in d if (x.get("opcio") or {}).get("path") not in paths]
 
 
 def descarta(paths):
@@ -247,7 +254,6 @@ def _substitueix(f, g, path):
     """Tornar a buscar: l'opcio triada va al lloc de la teva (mateix nom i les teves
        etiquetes); la teva, a la paperera de Windows; les altres opcions, fora."""
     from . import etiquetes
-    from .baixar import mou_amb_paciencia
     orig = g["objectiu"].get("path", "")
     o = next((o for o in g["opcions"] if o["path"] == path), {})
     if not os.path.isfile(orig):
@@ -257,10 +263,11 @@ def _substitueix(f, g, path):
     except Exception as e:
         f.say("   (no he pogut copiar totes les etiquetes: %s)" % e)
     desti = os.path.splitext(orig)[0] + os.path.splitext(path)[1].lower()
-    sistema.a_la_paperera(orig)
+    sid = biblioteca.sid_de(orig)
+    posa_al_lloc(path, desti, vell=orig)
     biblioteca.oblida(orig)
-    mou_amb_paciencia(path, desti)
-    biblioteca.oblida(desti)
+    biblioteca.oblida(desti, so_nou=True)
+    biblioteca.desa_sid(desti, sid)              # segueix sent la mateixa canco d'Spotify
     if o.get("khz") is not None:
         biblioteca.desa_khz(desti, o["khz"])
     altres = [x["path"] for x in g["opcions"] if x["path"] != path]

@@ -20,6 +20,7 @@ _IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
 FEINES = {
     "llistes": ("Llegint les teves llistes", accions.llistes_disponibles, False),
     "compara": ("Mirant que et falta", accions.compara, False),
+    "al_dia": ("Posant-me al dia", accions.automatic, True),
     "baixar": ("Baixant", accions.baixar, True),
     "tria_opcio": ("Posant al seu lloc l'opcio triada", accions.tria_opcio, False),
     "candidates_remix": ("Preparant la col.leccio", accions.candidates_remix, False),
@@ -140,9 +141,8 @@ class Api:
                 "rekordbox": organitza.estat_rekordbox()}
 
     def oblida_secret(self, sec, clau):
-        c = config.carrega()
-        c[sec][clau] = ""
-        config.desa(c)
+        with config.canvia() as c:
+            c[sec][clau] = ""
         return True
 
     def tria_carpeta(self, actual=""):
@@ -257,10 +257,9 @@ class Api:
         return c["llistes"]["preferides"]
 
     def treu_llista_manual(self, pid):
-        c = config.carrega()
-        c["llistes"]["manuals"] = [m for m in c["llistes"]["manuals"] if m["id"] != pid]
-        c["llistes"]["seleccionades"] = [x for x in c["llistes"]["seleccionades"] if x != pid]
-        config.desa(c)
+        with config.canvia() as c:
+            c["llistes"]["manuals"] = [m for m in c["llistes"]["manuals"] if m["id"] != pid]
+            c["llistes"]["seleccionades"] = [x for x in c["llistes"]["seleccionades"] if x != pid]
         return True
 
     def ignora(self, tracks, si=True):
@@ -272,10 +271,9 @@ class Api:
         return [{"clau": k, **v} for k, v in sorted(d.items(), key=lambda x: x[1].get("quan", ""), reverse=True)]
 
     def designora(self, claus):
-        d = accions.ignorades()
-        for k in claus or []:
-            d.pop(k, None)
-        config.escriu_json(config.ruta_dades("ignorades.json"), d)
+        with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
+            for k in claus or []:
+                d.pop(k, None)
         return True
 
     def ultima_comparacio(self):
@@ -332,7 +330,7 @@ class Api:
         r = f.resultat or {}
         if f.estat == "error":
             text = f.error[:180]
-        elif f.tipus in ("baixar", "remixos"):
+        elif f.tipus in ("baixar", "remixos", "al_dia"):
             text = "%d baixades, %d no trobades." % (len(r.get("fets", [])), len(r.get("fallats", r.get("sense", []))))
         elif f.tipus == "millors":
             text = "%d cancons amb opcions per triar." % len(r.get("per_triar", []))
@@ -677,15 +675,14 @@ def _per_reprendre(f, args, kw):
 GESTOR.per_reprendre = _per_reprendre
 
 
-def mode_automatic(gestor=GESTOR):
-    """La baixada programada, sense finestra."""
-    f = gestor.corre_aqui("auto", "Baixada programada", accions.automatic)
+def avisa_automatica(f):
+    """La notificacio de la baixada programada quan s'ha fet sense finestra."""
     r = f.resultat or {}
-    if not f.report:
-        escriu_report(f, "Baixada programada", [("Estat", f.estat)], [])
+    fets, fallats, triar = (len(r.get(c) or []) for c in ("fets", "fallats", "per_triar"))
     if f.estat == "error":
         sistema.notifica("Musica: la baixada programada ha fallat", f.error[:200])
-    elif r.get("fets") or r.get("fallats"):
-        sistema.notifica("Musica: baixada programada",
-                         "%d cancons noves a _NOU, %d no trobades." % (r.get("fets", 0), r.get("fallats", 0)))
-    return f
+    elif fets or fallats or triar:
+        sistema.notifica("Musica: baixada programada", "%d cancons noves a %s, %d per triar, %d no trobades." % (
+            fets, config.NOMS["noves"], triar, fallats))
+    elif r.get("no_llegides"):
+        sistema.notifica("Musica: baixada programada", "No he pogut llegir %d llistes d'Spotify." % len(r["no_llegides"]))

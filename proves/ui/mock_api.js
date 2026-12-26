@@ -42,7 +42,7 @@
   ];
   const comp = {
     total_falten: 7, llistes: [
-      { id: "a", nom: "DJ", total: 100, tens: 96, avis: "", les_tens: [Object.assign(tr(["Dom Dolla"], "Saving Up", "2023", 190, 5, "DJ"), { path: P + "3 Col·lecció\\Dom Dolla - Saving Up.mp3", nom: "Dom Dolla - Saving Up.mp3" })], falten: [tr(["Alok", "Ella Eyre"], "Deep Down (feat. Never Dull)", "2019", 196, 0, "DJ"), tr(["Fisher"], "Losing It", "2018", 247, 1, "DJ"), tr(["Mau P"], "Drugs From Amsterdam", "2022", 158, 2, "DJ"), tr(["John Summit"], "Where You Are", "2023", 178, 3, "DJ")] },
+      { id: "a", nom: "DJ", total: 100, tens: 96, avis: "", les_tens: [Object.assign(tr(["Dom Dolla"], "Saving Up", "2023", 190, 5, "DJ"), { path: P + "3 Col·lecció\\Dom Dolla - Saving Up.mp3", nom: "Dom Dolla - Saving Up.mp3" })], falten: [tr(["Alok", "Ella Eyre"], "Deep Down (feat. Never Dull)", "2019", 196, 0, "DJ"), tr(["Fisher"], "Losing It", "2018", 247, 1, "DJ"), tr(["Mau P"], "Drugs From Amsterdam", "2022", 158, 2, "DJ"), tr(["John Summit"], "Where You Are", "2023", 178, 3, "DJ"), Object.assign(tr(["Avicii"], "Levels - Skrillex Remix", "2011", 280, 4, "DJ"), { altra_versio: "Avicii - Levels.mp3", altra_path: P + "2 Música\\Avicii - Levels.mp3" })] },
       { id: "b", nom: "DJ Chill", total: 87, tens: 85, avis: "", falten: [tr(["Paul Kalkbrenner"], "Feed Your Head", "2012", 312, 4, "DJ Chill"), Object.assign(tr(["Bonobo"], "Kerala", "2017", 245, 5, "DJ Chill"), { ignorada: true })] },
       { id: "__liked__", nom: "Cançons que m'agraden", total: 412, tens: 410, avis: "", falten: [tr(["Rosalía"], "Despechá", "2022", 157, 6, "Cançons que m'agraden"), tr(["Bad Bunny"], "Tití Me Preguntó", "2022", 243, 7, "Cançons que m'agraden")] },
     ],
@@ -116,6 +116,9 @@
     substitueix: { substituides: 1, fetes: [{ path: P + "MUSICA\\Nada.mp3", nou: P + "MUSICA\\Nada.mp3", khz: 20.1 }] },
     cerca_soulseek: { query: "fisher losing it", resultats: [{ usuari: "djmaster", fitxer: "Music\\Fisher\\Fisher - Losing It.mp3", nom: "Fisher - Losing It.mp3", mida: 9.8e6, bitrate: 320, durada: 247, velocitat: 2.4, lliure: true, link: "slsk://x" }, { usuari: "housefan", fitxer: "a\\Losing It (Original Mix).mp3", nom: "Losing It (Original Mix).mp3", mida: 14e6, bitrate: 320, durada: 370, velocitat: 0.6, lliure: false, link: "slsk://y" }] },
   };
+  // «Posa'm al dia»: el mateix que una baixada + el que s'ha demanat i les llistes que no s'han pogut llegir
+  resultats.al_dia = { ...resultats.baixar, demanades: [...comp.llistes[0].falten.slice(0, 4), ...comp.llistes[2].falten], no_llegides: [{ nom: "DJ Chill", error: "Spotify no respon (502)" }],
+    fets: resultats.baixar.fets.map((t, i) => (i === 1 ? { ...t, avis: "dura 5:30 i la d'Spotify 4:07" } : t)) };
   let n = 0; const feines = {};
   const impl = {
     estat_inicial: () => ini, novetats: () => ({ missatges: [] }),

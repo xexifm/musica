@@ -2,15 +2,15 @@
 """
 Qualitat real (tall de frequencies) i millors versions.
 """
+import itertools
 import os
 import re
-import shutil
 
 from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .soulseek import Sockseek
 from .text import art_tit_de_nom, titol_net, unic
-from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de
+from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, mesura_khz, posa_al_lloc
 
 
 def qualitat(f, quina, totes=False):
@@ -27,27 +27,28 @@ def qualitat(f, quina, totes=False):
     f.say("== Comprovant la qualitat real de %d cancons (%s) ==" % (len(fitxers), ", ".join(arrels)))
     f.say("   Descodifico un minut del centre de cada canco i miro on talla l'espectre.")
     f.say("   Les que ja havia mirat i no han canviat no es tornen a mirar.")
-    out, mirades, noves = [], 0, 0
+    out, mirades = [], 0
     res = {"arrel": arrel, "arrels": arrels, "minim": minim, "cancons": out, "mirades": 0}
     f.parcial = res
+    ja, per_mesurar = [], []
+    for p in fitxers:
+        f.comprova()
+        t = biblioteca.khz_de(p)
+        if t is None:
+            per_mesurar.append(p)
+        else:
+            ja.append((p, t))
+    f.say("   Ja mirades: %d. Per mirar: %d." % (len(ja), len(per_mesurar)))
     try:
-        for i, p in enumerate(fitxers, 1):
-            f.comprova()
-            f.progres(i - 1, len(fitxers), os.path.basename(p))
-            e = biblioteca.info(p) or {}
-            t = e.get("khz")
-            if t is None:
-                t = esp.talla_khz(p)
-                biblioteca.desa_khz(p, t)
-                noves += 1
-                if noves % 25 == 0:
-                    biblioteca.desa_cau()
+        for p, t in itertools.chain(ja, mesura_khz(f, per_mesurar, esp)):
             mirades += 1
             res["mirades"] = mirades
+            e = biblioteca.info(p) or {}
             if totes or (t is not None and t < minim):
                 art, tit = biblioteca.art_tit(p)
                 out.append({"path": p, "nom": os.path.basename(p), "khz": t, "artista": art, "titol": tit,
                             "br": e.get("br", 0), "dubtosa": t is not None and t < minim})
+        f.comprova()
     finally:
         biblioteca.desa_cau()
     out.sort(key=lambda x: (x["khz"] is None, x["khz"] or 0))
@@ -100,7 +101,7 @@ def millors(f, paths, opcions=None):
     from . import opcions as op
     from .baixar import _semblanca, tandes, titol_simple
     from .comu import _durada
-    from .text import atoks, keys_from, sa
+    from .text import atoks, atoks_tot, keys_from, keys_titol, sa
     cfg = config.carrega()
     esp = _espectre()
     if esp is None:
@@ -135,7 +136,7 @@ def millors(f, paths, opcions=None):
             f.say("   [%d/%d] %.1f kHz  %s - %s" % (i, len(paths), t_vell, art, tit))
             t = {"artists": [a.strip() for a in re.split(r'[,&]', art or "") if a.strip()] or [art or ""],
                  "title": tit or nom, "dur": _durada(p)}
-            claus = keys_from(t["title"]) | {sa(titol_simple(t["title"]))}
+            claus = keys_titol(t["title"]) | {sa(titol_simple(t["title"]))}
             versio_meva = bool(_ALTRA_VERSIO.search(t["title"]))
             p_norm = os.path.normcase(os.path.abspath(p))
 
@@ -148,7 +149,7 @@ def millors(f, paths, opcions=None):
                 dur, dt = r.get("durada") or 0, t.get("dur") or 0
                 if dur and dt and abs(dur - dt) > 45:
                     return False
-                if atoks(" ".join(t["artists"])) & atoks(r.get("fitxer") or r.get("nom") or ""):
+                if atoks(" ".join(t["artists"])) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
                     return True
                 return bool(dur and dt and abs(dur - dt) <= 3)
             # el control de la baixada, pero no pitjor que la teva
@@ -203,10 +204,11 @@ def substitueix(f, parelles):
             continue
         khz = biblioteca.khz_de(nou)
         desti = os.path.splitext(orig)[0] + ".mp3"
-        sistema.a_la_paperera(orig)
+        sid = biblioteca.sid_de(orig)
+        posa_al_lloc(nou, desti, vell=orig)
         biblioteca.oblida(orig)
-        shutil.move(nou, desti)
-        biblioteca.oblida(desti)
+        biblioteca.oblida(desti, so_nou=True)
+        biblioteca.desa_sid(desti, sid)
         if khz is not None:
             biblioteca.desa_khz(desti, khz)
         for altra in par.get("altres") or []:

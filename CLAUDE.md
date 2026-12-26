@@ -450,10 +450,44 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    fitxer"). Al report del 22/12 el reintent no va arribar a correr (el lot encallat, regla 51).
    Ara `Baixada.rebutja(fitxer, motiu, t)`: si se sap la canco, es reintenta SEMPRE (tallada o
    pocs kbps), bandejant l'usuari d'on venia (`t["_bandejats"]`, de `rutes`; abans el primer
-   reintent podia tornar a la mateixa font) -> `baixa_millor_font(bandejats=)`. Si cap font
+   reintent podia tornar a la mateixa font); des de la regla 56, totes alhora en un lot. Si cap font
    arriba als kHz, la canco passa tambe per la cerca simple (altres noms = altres fitxers, a Per
    triar). `com_ha_acabat` posa a cada descartada `canco` i `despres` (+ `ok`): Activitat ho ensenya.
    Prova: `fals_sockseek` torna la tallada de "usuari_dolent" si no esta bandejat.
+
+56. **Auditoria del 26/12/2026** (ronda 14; proves a `proves/test_auditoria.py`):
+   - **Fitxers de dades**: tot JSON que es llegeix, es canvia i es desa va amb
+     `config.canvia_json(ruta, defecte)` (o `config.canvia()` per a la configuracio): amb candau, perque
+     una feina i la finestra no es trepitgin. `config.json` te copia (`.bak`); si es malmet s'hi torna
+     sol, i mai s'escriuen els valors per defecte a sobre d'una que no es pot llegir.
+   - **Etiquetes**: escriure-les SEMPRE amb `etiquetes.escriu_camps`/`escriu_nova`/`desa` (ID3 2.3 de debo:
+     `update_to_v23`; m4a, flac, wav... amb el seu format). Mai `EasyID3`/`ID3().save` a ma.
+   - **Substituir un fitxer**: `comu.posa_al_lloc(nou, desti, vell)`: primer arriba el nou al costat, despres
+     la vella a la paperera; si falla, tot queda com estava. En substituir es conserven genere, energia i `sid`.
+   - **"Ja la tens?"** (`text.py`): `keys_from` es per a FITXERS i `keys_titol` per a titols d'SPOTIFY (sense
+     coletes: "Come Together - Remastered 2009" donava la clau "remastered 2009" i, amb UNA canco
+     remasteritzada dels Beatles, totes les altres constaven com a tingudes i no es baixaven mai).
+     `Index.busca` torna (path, mateixa_versio): si nomes en tens un remix (o l'original), surt a Llistes com a
+     `altra_versio`, sense marcar ni comptar. Titols curts o no llatins: claus "=22", `atoks_tot`.
+   - **Llistes que no es poden llegir**: porten `error`; no s'esborra el que se'n sabia
+     (`ultima_comparacio.json`) i les llistes DJ (`no_tocar`) no es reomplen.
+   - **Baixar** (`_lot`): 1) lot; 2) les descartades, TOTES alhora en un altre lot, sense les fonts dolentes, fins
+     a `reintents_maxims` rondes; 3) segona passada en lot amb `consulta_simple` (nomes "alta" va a 1 Noves); 4)
+     `cerca_simple` amb opcions per triar, pero si una quadra del tot (artista, titol, durada, versio i kHz)
+     no es pregunta (`certa`). `revisa_versio`: karaoke, directe, un altre remix o incompleta = descartada i
+     es reintenta; si dura diferent (>15 s) es queda amb `avis`.
+   - **Posa'm al dia** (feina `al_dia` = `baixar.automatic`): el boto d'Inici i la baixada programada son la
+     MATEIXA feina. En acabar porta a Revisar les noves. Sense finestra (`main.baixada_programada`) escolta el
+     port: si obres el programa a mig fer, la finestra s'obre en aquell mateix proces (abans, dos sockseek amb
+     el mateix usuari). `f.sense_finestra`: mai obre el login d'Spotify.
+   - **Energia** (`classifica.VeinsEnergia`): prova tres maneres de comparar (mesures `ft`, model `em`, totes
+     dues) amb les cancons de l'usuari, amagant-ne una cada cop, i fa servir la millor; `encert_energia` surt a
+     la finestra i al registre. Si l'usuari diu que l'energia no encerta, demana-li aquesta xifra.
+   - **kHz en paral.lel**: `comu.mesura_khz` (fins a 4 fils) a Qualitat, Biblioteca i Duplicats.
+   - `propostes_noves.json` caduca si canvia la llista de generes, i les que van quedar sense proposta es
+     tornen a mirar als 3 dies.
+   - Mesurat amb soroll sintetic (no amb musica): un 192 inflat a 320 dona 19,1 kHz, un 320 de debo 20,4. El
+     minim de 19 els deixa passar; pujar-lo a 19,5 es decisio de l'usuari (proposat, pendent).
 
 ## Coses externes que canvien
 

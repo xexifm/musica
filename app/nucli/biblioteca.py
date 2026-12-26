@@ -18,9 +18,15 @@ import time
 from collections import Counter, defaultdict
 
 from . import config
-from .text import EXT_AUDIO, atoks, keys_from, art_tit_de_nom
+from .text import EXT_AUDIO, atoks, atoks_tot, art_tit_de_nom, keys_from, keys_titol, mateixa_versio
 
-EXCLOU = {"_rebutjats", "_alternatives", "_per_confirmar", "_tmp", "_tmp_remix", "_tmp_millors", "_tmp_caratules", "_tmp_sc"}
+EXCLOU = {"_rebutjats", "_alternatives", "_per_confirmar"}
+
+
+def exclosa(carpeta):
+    """Carpetes de treball del programa: el que hi ha a dins encara no es (o ja no es) musica
+       teva. Totes les _tmp* (la del mode festa no hi era i s'hi llegien fitxers a mig baixar)."""
+    return carpeta in EXCLOU or carpeta.startswith("_tmp")
 
 _bloq = threading.Lock()
 _cau = None
@@ -52,17 +58,22 @@ def _llegeix_fitxer(p):
     try:
         a = MFile(p, easy=True)
         if a is not None:
-            d["a"] = (a.get("artist") or [""])[0].strip()
-            d["t"] = (a.get("title") or [""])[0].strip()
-            d["al"] = (a.get("album") or [""])[0].strip()
-            d["g"] = (a.get("genre") or [""])[0].strip()
-            d["y"] = str((a.get("date") or [""])[0])[:4]
+            def camp(facil, frame):         # el wav i l'aiff porten l'ID3 a dins (sense noms facils)
+                v = a.get(facil) or getattr(a.get(frame), "text", None) or [""]
+                return str(v[0]).strip()
+            d["a"], d["t"] = camp("artist", "TPE1"), camp("title", "TIT2")
+            d["al"], d["g"] = camp("album", "TALB"), camp("genre", "TCON")
+            d["y"] = camp("date", "TDRC")[:4]
             info = getattr(a, "info", None)
             if info is not None:
                 d["br"] = int((getattr(info, "bitrate", 0) or 0) / 1000)
                 d["d"] = int(round(getattr(info, "length", 0) or 0))
-    except Exception:
-        pass
+    except OSError:
+        d["_agafat"] = True         # el te un altre programa: no es pot saber que hi posa
+    except Exception as e:          # noqa: BLE001
+        # mutagen embolcalla els errors del disc en els seus
+        if isinstance(e.__cause__ or e.__context__, OSError):
+            d["_agafat"] = True
     d["c"] = te_caratula(p)
     return d
 
@@ -85,7 +96,7 @@ def fitxers_audio(arrel, nomes_mp3=False):
         return out
     ext = (".mp3",) if nomes_mp3 else EXT_AUDIO
     for dp, dn, fn in os.walk(arrel):
-        dn[:] = [d for d in dn if d not in EXCLOU]
+        dn[:] = [d for d in dn if not exclosa(d)]
         for f in sorted(fn):
             if f.lower().endswith(ext):
                 out.append(os.path.join(dp, f))
@@ -103,31 +114,45 @@ def info(p, cau=None):
     if e and e.get("m") == int(st.st_mtime) and e.get("s") == st.st_size and "c" in e:
         return e
     d = _llegeix_fitxer(p)
+    if d.pop("_agafat", False):
+        # no s'ha pogut obrir (sona, o l'esta copiant algu): abans quedava desada com si no
+        # tingues etiquetes i es tornava a baixar. El que ja se'n sabia, i es tornara a mirar
+        if e and "c" in e:
+            return dict(e)
+        return dict(d, **{k: v for k, v in (e or {}).items() if k in _GUARDA})
     d["m"] = int(st.st_mtime)
     d["s"] = st.st_size
-    if e and "khz" in e and e.get("s") == st.st_size:
+    mateix_so = bool(e) and e.get("d") == d.get("d")
+    if e and "khz" in e and (e.get("s") == st.st_size or (e.get("re") and mateix_so)):
         d["khz"] = e["khz"]          # el so no ha canviat (nomes les etiquetes)
-    vell = e if (e and any(e.get(x) for x in _GUARDA)) else _ft_oblidats.pop(p, None)
-    if vell and vell.get("d") == d.get("d"):
+    if mateix_so:
         for x in ("ft", "st", "stv", "em"):     # com sona (classifica, estils): no canvia en reescriure etiquetes
-            if vell.get(x) is not None:
-                d[x] = vell[x]
-    if vell and vell.get("sid"):
-        d["sid"] = vell["sid"]       # quina canco d'Spotify es (encara que li canviis el titol)
-    if vell and vell.get("og"):
-        d["og"] = vell["og"]         # d'on va venir (etiqueta i carpeta de Soulseek): pista de genere
+            if e.get(x) is not None:
+                d[x] = e[x]
+    if e and e.get("sid"):
+        d["sid"] = e["sid"]          # quina canco d'Spotify es (encara que li canviis el titol)
+    if e and e.get("og"):
+        d["og"] = e["og"]            # d'on va venir (etiqueta i carpeta de Soulseek): pista de genere
     cau[p] = d
     return d
 
 
-_ft_oblidats = {}     # path -> entrada oblidada que tenia "ft" o "sid" (es recuperen en rellegir-la)
-_GUARDA = ("ft", "sid", "og", "st", "em")
+_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d")
 
 
-def oblida(p):
-    e = _carrega_cau().pop(p, None)
-    if e and any(e.get(x) for x in _GUARDA):
-        _ft_oblidats[p] = e
+def oblida(p, so_nou=False):
+    """Que es torni a llegir: el programa n'ha reescrit les etiquetes, o el fitxer ja no hi es.
+       El que se'n sap i no depen de les etiquetes (kHz, com sona, quina canco d'Spotify es) es
+       queda a la memoria marcat amb "re": abans nomes es guardava mentre el programa era obert
+       i, si el tancaves abans de rellegir-la, es perdia i s'havia de tornar a escoltar.
+       so_nou: hi ha posat un altre fitxer d'audio (nomes es conserva quina canco es)."""
+    cau = _carrega_cau()
+    e = cau.pop(p, None)
+    if not e or not os.path.isfile(p):
+        return
+    guarda = {k: e[k] for k in (("sid",) if so_nou else _GUARDA) if e.get(k) is not None}
+    if guarda:
+        cau[p] = dict(guarda, m=0, s=-1, re=True)
 
 
 def reanomena_prefix(vell, nou):
@@ -150,8 +175,6 @@ def mou_fitxer(vell, nou):
     cau = _carrega_cau()
     if vell in cau:
         cau[nou] = cau.pop(vell)
-    if vell in _ft_oblidats:
-        _ft_oblidats[nou] = _ft_oblidats.pop(vell)
 
 
 def desa_sid(p, sid):
@@ -228,19 +251,28 @@ class Index:
             stem = os.path.splitext(os.path.basename(p))[0]
             it = {"path": p, "sid": e.get("sid") or "",
                   "k": keys_from(e.get("t") or stem) | keys_from(stem),
-                  "a": atoks(e.get("a", "")) | atoks(stem)}
+                  "a": atoks_tot(e.get("a", "")) | atoks_tot(stem),
+                  "txt": "%s | %s" % (e.get("t") or "", stem)}
             self.items.append(it)
             for k in it["k"]:
                 self.idx[k].append(it)
 
     def te(self, artistes, titol):
-        """Path del fitxer que ja tens d'aquesta canco, o None."""
+        """Path del fitxer que ja tens d'aquesta canco (millor si es la mateixa versio), o None."""
+        return self.busca(artistes, titol)[0]
+
+    def busca(self, artistes, titol):
+        """(path, mateixa_versio). Si nomes en tens una altra (un remix i es busca l'original, o al
+           reves) torna aquella amb False."""
         at = atoks(" ".join(artistes) if isinstance(artistes, (list, tuple)) else artistes)
-        for k in keys_from(titol):
+        altra = None
+        for k in sorted(keys_titol(titol)):
             for c in self.idx.get(k, []):
                 if not at or not c["a"] or (c["a"] & at):
-                    return c["path"]
-        return None
+                    if mateixa_versio(titol, artistes, c["txt"]):
+                        return c["path"], True
+                    altra = altra or c["path"]
+        return altra, False
 
 
 def index_actual(feina=None, c=None):

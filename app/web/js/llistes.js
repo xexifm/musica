@@ -100,7 +100,7 @@ async function compara() {
   S.triades = new Set();
   let vistes = 0;
   const posa = (r) => {
-    r.llistes.slice(vistes).forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida && !t.per_triar) S.triades.add(t.clau); }));
+    r.llistes.slice(vistes).forEach((l) => l.falten.forEach((t) => { if (!t.ignorada && !t.repetida && !t.per_triar && !t.altra_versio) S.triades.add(t.clau); }));
     vistes = r.llistes.length;
     S.comparacio = r;
     pintaPortades();
@@ -129,23 +129,23 @@ function pintaComparacio() {
   const falten = (l) => unica(l).filter((t) => (S.mostraIgnorades || !t.ignorada) && passa(t));
   const totes = ll.flatMap(unica);
   const perClau = Object.fromEntries(totes.map((t) => [t.clau, t]));
-  const clausVisibles = new Set(totes.filter((t) => !t.ignorada && passa(t)).map((t) => t.clau));
+  const clausVisibles = new Set(totes.filter((t) => !t.ignorada && !t.altra_versio && passa(t)).map((t) => t.clau));
   const disponibles = new Set(totes.filter((t) => !t.ignorada && !t.per_triar).map((t) => t.clau));
   [...S.triades].forEach((k) => { if (!disponibles.has(k)) S.triades.delete(k); });   // el filtre no desmarca res
-  const nFalten = totes.filter((t) => !t.ignorada && !t.per_triar).length;
+  const nFalten = totes.filter((t) => !t.ignorada && !t.per_triar && !t.altra_versio).length, nAltra = totes.filter((t) => !t.ignorada && !t.per_triar && t.altra_versio).length;
   const lesTens = (l) => (l.les_tens || []).filter(passa);
   const filaTens = (t) => `<tr><td></td><td>${canco(t, ` · <span style="color:var(--ok)">ja la tens</span>: ${h(t.nom)}`)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td><td class="acc">${botonsFitxer(t.path, { track: t })}</td></tr>`;
   const filaFalta = (t) => `<tr class="${t.ignorada ? "ignorada" : ""}"><td><input type="checkbox" data-clau="${h(t.clau)}" ${S.triades.has(t.clau) && !t.per_triar ? "checked" : ""} ${t.ignorada || t.per_triar ? "disabled" : ""}></td>
-    <td>${canco(t, t.per_triar ? ` · <span style="color:var(--avis)" title="Ja la vaig trobar amb un nom més simple: tria-la a Activitat o a Inici › Per triar">té opcions per triar</span>` : "")}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
+    <td>${canco(t, t.per_triar ? ` · <span style="color:var(--avis)" title="Ja la vaig trobar amb un nom més simple: tria-la a Activitat o a Inici › Per triar">té opcions per triar</span>` : t.altra_versio ? ` · <span style="color:var(--avis)" title="Marca-la si també vols aquesta versió">en tens una altra versió: ${h(t.altra_versio)}</span>` : "")}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
     <td class="acc">${botoSpotify(t)}<button class="ico" data-ign="${h(t.clau)}" title="${t.ignorada ? "Tornar-la a proposar" : "Ignorar-la: no me la tornis a proposar"}">${ico(t.ignorada ? "refresca" : "amaga")}</button></td></tr>`;
   $("#comparacio").innerHTML = ll.length ? `
-    <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2>
+    <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2>${nAltra ? `<span class="suau petit" title="Tens l'original i la llista porta un remix, o al revés. Surten sense marcar.">i ${num(nAltra)} en una altra versió</span>` : ""}
       <input type="text" id="c-filtre" placeholder="Filtra per títol o artista" value="${h(S.filtreFalten || "")}" style="width:210px"><span class="espai"></span>
       <label class="fila petit suau"><input type="checkbox" id="c-tens" ${S.mostraTens ? "checked" : ""}>Les que ja tinc</label>
       <label class="fila petit suau"><input type="checkbox" id="c-ign" ${S.mostraIgnorades ? "checked" : ""}>Ignorades</label>
       ${botonsMarca("falten")}</div>
-    ${ll.filter((l) => falten(l).length || l.avis || (S.mostraTens && lesTens(l).length)).map((l) => `
-      <details class="grup" open><summary><b>${h(l.nom)}</b><span class="suau petit">${num(l.tens)} de ${num(l.total)}</span><div class="pista"><i style="width:${l.total ? (100 * l.tens) / l.total : 0}%"></i></div>${l.avis ? `<span class="etiqueta avis" title="${h(l.avis)}">${h(l.avis.slice(0, 60))}</span>` : ""}<span class="espai"></span><span class="etiqueta">${falten(l).length} per baixar</span></summary>
+    ${ll.filter((l) => falten(l).length || l.avis || l.error || (S.mostraTens && lesTens(l).length)).map((l) => `
+      <details class="grup" open><summary><b>${h(l.nom)}</b><span class="suau petit">${num(l.tens)} de ${num(l.total)}</span><div class="pista"><i style="width:${l.total ? (100 * l.tens) / l.total : 0}%"></i></div>${l.avis ? `<span class="etiqueta avis" title="${h(l.avis)}">${h(l.avis.slice(0, 60))}</span>` : ""}<span class="espai"></span>${l.error ? `<span class="etiqueta err" title="${h(l.error)}">no l'he pogut llegir: torna-ho a provar</span>` : `<span class="etiqueta">${falten(l).filter((t) => !t.altra_versio).length} per baixar</span>`}</summary>
       <div class="dins"><table class="taula fixa">${COLS_LLISTA}<tbody>${falten(l).map(filaFalta).join("")}${S.mostraTens ? lesTens(l).map(filaTens).join("") : ""}</tbody></table></div></details>`).join("")}
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="n-triades">${S.triades.size}</b> cançons triades</span>
       <label class="fila petit suau" title="Si Soulseek no la troba, prova les descàrregues gratuïtes de SoundCloud"><input type="checkbox" id="c-sc" ${S.ini.config.fonts.soundcloud ? "checked" : ""}>També SoundCloud</label>

@@ -16,6 +16,7 @@ DJ i encara no es a 2 Musica s'hi queda fins que hi arriba. `actualitza` les
 torna a omplir soles despres de moure (si ja existeixen).
 """
 import os
+import re
 import time
 from collections import Counter
 
@@ -23,7 +24,7 @@ from . import biblioteca, classifica, config
 from .comu import _arrels, fitxers_de
 from .feines import escriu_report
 from .spotify import LIKED, SCOPES_LLISTES, ErrorSpotify, Spotify
-from .text import artista_principal, clau_canco, punts_10
+from .text import artista_principal, clau_canco, kt, punts_10, sa
 
 PREFIX = "DJ "
 PUNTS_ID = 7.5        # puntuacio minima (0-10, regla 46) per acceptar que un resultat d'Spotify es la teva canco
@@ -46,6 +47,15 @@ def _ruta_fetes():
 def llistes_fetes():
     """{genere: {"id", "nom", "n", "quan"}} de les llistes que ja ha fet el programa."""
     return config.llegeix_json(_ruta_fetes(), {}) or {}
+
+
+def clau_versio(artista, titol):
+    """clau_canco no distingeix les versions ("Pasilda" i "Pasilda (Inpetto Remix)"): aqui cada
+       una es la seva. Si no, la segona no sortia a la llista d'Spotify (i al rekordbox si) o
+       es quedava amb l'id de l'altra."""
+    kc = clau_canco([artista], titol)
+    sencer = re.sub(r'[^a-z0-9]+', ' ', sa(titol)).strip()
+    return kc if sencer in ("", kt(titol)) else kc + "|" + sencer
 
 
 # ---------------------------------------------------------------------------
@@ -80,8 +90,12 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
     # les llistes DJ que ja va fer el programa tambe es llegeixen: el que l'usuari hi posa a ma
     gen_de_llista = {v.get("id"): g for g, v in fetes.items() if v.get("id")}
     cancons, per_clau, per_sid = [], {}, {}
+    # no_tocar: llistes DJ que no s'han pogut llegir senceres. No es tornen a omplir (es perdria
+    # el que hi has posat a ma). esborrades: les que ja no son a la teva biblioteca d'Spotify
+    # (esborrar-ne una es deixar-la de seguir: existeix pero no la veus).
+    no_tocar, esborrades = [], []
     res = {"cancons": cancons, "generes": [g["nom"] for g in generes], "prefix": pref,
-           "fetes": fetes, "feina_id": f.id}
+           "fetes": fetes, "feina_id": f.id, "no_tocar": no_tocar, "esborrades": esborrades}
     f.parcial = lambda: {"cancons": cancons}
 
     # --- 1. les de 2 Musica ---
@@ -98,14 +112,14 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
         art, tit = biblioteca.art_tit(p)
         if not art or not tit:
             continue
-        kc = clau_canco([art], tit)
-        if kc in per_clau:
-            continue
+        kc = clau_versio(art, tit)
+        if kc in per_clau:                # la mateixa canco dues vegades: cada fitxer es una canco del rekordbox
+            kc = "%s|%s" % (kc, os.path.basename(p))
         c = {"clau": kc, "artista": art, "titol": tit, "path": p, "nom": os.path.basename(p),
              "dur": e.get("d") or 0, "id": e.get("sid") or "", "genere_etiqueta": e.get("g", ""), "llistes": []}
         per_clau[kc] = c
         if c["id"]:
-            per_sid[c["id"]] = c
+            per_sid.setdefault(c["id"], c)
         locals_.append(c)
     biblioteca.desa_cau()
     idx = biblioteca.Index([(c["path"], biblioteca.info(c["path"]) or {}) for c in locals_]) if locals_ else None
@@ -117,8 +131,9 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
         f.say("")
         f.say("== Llegint les teves llistes d'Spotify ==" if de_spotify else "== Llegint les llistes DJ ==")
         try:
-            llistes = [l for l in sp.les_meves_llistes()
-                       if l.get("meva") and (de_spotify or l["id"] in gen_de_llista)]
+            totes = sp.les_meves_llistes()
+            llistes = [l for l in totes if l["id"] in gen_de_llista or (l.get("meva") and de_spotify)]
+            esborrades += [g for pid, g in gen_de_llista.items() if pid not in {l["id"] for l in totes}]
         except ErrorSpotify as e:
             raise RuntimeError("No puc llegir les teves llistes d'Spotify (%s). Mira Configuracio > Spotify." % e)
         if de_spotify:
@@ -126,17 +141,22 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
         for i, l in enumerate(llistes, 1):
             f.comprova()
             f.progres(i - 1, len(llistes), "Llegint " + l["nom"])
-            try:
-                tr, _avis = sp.cancons_llista(l["id"])
-            except ErrorSpotify as e:
-                f.say("   [!] %s: %s" % (l["nom"], e))
-                continue
             dj = gen_de_llista.get(l["id"])
+            try:
+                tr, avis = sp.cancons_llista(l["id"])
+                if dj and avis:
+                    raise ErrorSpotify(0, avis)
+            except ErrorSpotify as e:
+                f.say("   [!] %s: %s%s" % (l["nom"], e, " -> no la tocare, per no perdre el que hi has posat a ma"
+                                           if dj else ""))
+                if dj:
+                    no_tocar.append(dj)
+                continue
             esperant = 0
             for t in tr:
                 if not t.get("id") or not t.get("title"):
                     continue
-                kc = clau_canco(t["artists"], t["title"])
+                kc = clau_versio(", ".join(t["artists"]), t["title"])
                 c = per_sid.get(t["id"]) or per_clau.get(kc)
                 if c is None and idx is not None:
                     pth = idx.te(t["artists"], t["title"])
@@ -202,7 +222,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
             f.say("   %s - %s: era a %s, pero l'etiqueta diu %s -> canvia de llista" % (
                 c["artista"], c["titol"], ", ".join(pref + g for g in c["mou_de"]), c["subgenere"]))
         if not c["id"]:
-            if c["clau"] in ids:
+            if ids.get(c["clau"]) is not None:
                 c["id"] = ids[c["clau"]]
             elif not sense_id_buscar:
                 try:
@@ -210,7 +230,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                     ids[c["clau"]] = c["id"]
                     cerques += 1
                     if cerques % 25 == 0:
-                        config.escriu_json(_ruta_ids(), ids)
+                        _desa_ids(ids)
                 except ErrorSpotify as e:
                     f.say("   [!] Spotify: %s. Les que falten les buscare la propera vegada." % e)
                     sense_id_buscar = True
@@ -219,7 +239,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
         cancons.append(_publica(c))
     if et is not None:
         et.desa(forca=True)
-    config.escriu_json(_ruta_ids(), ids)
+    _desa_ids(ids)
     biblioteca.desa_cau()
     f.progres(len(locals_), len(locals_), "")
 
@@ -261,8 +281,11 @@ def actualitza(f):
     f.say("== Posant al dia les llistes DJ d'Spotify ==")
     try:
         r = proposa(f, de_spotify=False, amb_internet=False)
-        return crea(f, [l for l in llistes_de(r["cancons"], r["generes"]) if l["ids"]],
-                    rekordbox=False, permet_login=False)
+        # una que es queda sense cap canco tambe es posa al dia (abans hi quedaven les velles), i
+        # una que has esborrat d'Spotify no es torna a fer sola (es fa des de Genere i energia)
+        llistes = [l for l in llistes_de(r["cancons"], r["generes"])
+                   if l["genere"] not in r["esborrades"] and (l["ids"] or l["genere"] in r["fetes"])]
+        return crea(f, llistes, rekordbox=False, permet_login=False, no_tocar=r["no_tocar"])
     except Exception as e:      # noqa: BLE001 - el que s'ha fet abans ja esta fet
         f.say("   [!] No he pogut posar al dia les llistes DJ: %s" % e)
         return None
@@ -283,24 +306,30 @@ def _publica(c):
                                   "punts", "alternatives", "genere_etiqueta", "llistes", "subgenere", "en_dj", "mou_de")}
 
 
+def _desa_ids(ids):
+    """Suma els trobats als que hi ha (una baixada en pot haver afegit mentrestant)."""
+    with config.canvia_json(_ruta_ids(), {}) as d:
+        for k, v in ids.items():
+            if v or k not in d:
+                d[k] = v
+
+
 def recorda_id(artista, titol, sid):
     """Quan el programa baixa una canco d'una llista d'Spotify, en desa l'id: aixi, a les
        llistes DJ, va a la MATEIXA canco d'Spotify (no a una altra versio del mateix artista)."""
     if not sid:
         return
-    ids = config.llegeix_json(_ruta_ids(), {}) or {}
-    k = clau_canco([artista], titol)
-    if ids.get(k) != sid:
-        ids[k] = sid
-        config.escriu_json(_ruta_ids(), ids)
+    with config.canvia_json(_ruta_ids(), {}) as ids:
+        ids[clau_canco([artista], titol)] = sid
 
 
 # ---------------------------------------------------------------------------
 #  2. CREAR (Spotify) i, si ho vols, posar el genere a les etiquetes
 # ---------------------------------------------------------------------------
-def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True):
+def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True, no_tocar=None, esborrades=None):
     """llistes: [{"genere", "ids": [id d'Spotify...]}]. etiquetes: [{"path", "genere"}]
-       (nomes les que l'usuari ha marcat) per escriure el Genere als fitxers."""
+       (nomes les que l'usuari ha marcat) per escriure el Genere als fitxers.
+       no_tocar i esborrades: els de proposa()."""
     cfg = config.carrega()
     pref = prefix(cfg)
     sp = Spotify(f, cfg)
@@ -308,7 +337,9 @@ def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True):
     resum = []
     res = {"llistes": resum, "etiquetes": None}
     f.parcial = lambda: {"llistes": resum}
-    llistes = [l for l in llistes if l.get("ids")]
+    for g in no_tocar or []:
+        f.say("   [!] %s: no l'he pogut llegir sencera i no la toco. Torna-ho a provar mes tard." % (pref + g))
+    llistes = [l for l in llistes if (l.get("ids") or l["genere"] in fetes) and l["genere"] not in (no_tocar or [])]
     if llistes:
         f.say("== Fent les llistes a Spotify ==")
         sp.connecta(permet_login=permet_login, scopes_necessaris=SCOPES_LLISTES)
@@ -318,7 +349,7 @@ def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True):
         nom = pref + g
         uris = ["spotify:track:" + x for x in dict.fromkeys(l["ids"]) if x]
         f.progres(i - 1, len(llistes), nom)
-        pid, nova = _llista(sp, fetes.get(g, {}).get("id"), nom, len(uris))
+        pid, nova = _llista(sp, None if g in (esborrades or []) else fetes.get(g, {}).get("id"), nom, len(uris))
         _omple(sp, pid, uris)
         fetes[g] = {"id": pid, "nom": nom, "n": len(uris), "quan": time.time()}
         config.escriu_json(_ruta_fetes(), fetes)

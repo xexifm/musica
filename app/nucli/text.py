@@ -35,21 +35,113 @@ def kt(t):
     return t
 
 
+def brut(s):
+    """El text sencer en minuscules i sense accents ni signes, pero amb els alfabets que no son
+       el llati ("Кино") i les paraules curtes: per a quan kt() o atoks() es queden sense res."""
+    s = re.sub(r'\.(mp3|wav|flac|m4a)$', '', s or "", flags=re.I)
+    s = "".join(c for c in unicodedata.normalize('NFKD', s) if not unicodedata.combining(c)).casefold()
+    return re.sub(r'[\W_]+', ' ', s).strip()
+
+
+_SEP = re.compile(r'\s+-\s+|\s+[–—]\s+')
+_PAR_DAVANT = re.compile(r'^\s*[\(\[][^\)\]]*[\)\]]\s*(?=\S)')
+
+
+def _nucli(tros):
+    """kt(), i si el titol comenca amb un parentesi ("(I Can't Get No) Satisfaction") el que ve
+       despres (kt talla al primer parentesi i es quedava sense res)."""
+    return kt(tros) or kt(_PAR_DAVANT.sub("", tros or ""))
+
+
+def _curtes(parts):
+    """Claus "=..." dels trossos que no en donen cap de normal: "Go", "22", "Кино"...
+       Nomes casen amb un titol sencer igual, i quan el que es busca tampoc en te cap altra."""
+    return {"=" + brut(p) for p in parts if brut(p) and (len(_nucli(p)) <= 2 or _nucli(p) in BADKEYS)}
+
+
 def keys_from(raw):
-    out = set()
+    """Les claus d'un FITXER (etiqueta o nom "Artista - Titol"): cada tros pot ser el titol.
+       Per a un titol d'Spotify, keys_titol()."""
     raw = raw or ""
-    parts = re.split(r'\s+-\s+|\s+[–—]\s+', raw)
-    out.add(kt(raw))
+    parts = _SEP.split(raw)
+    out = {_nucli(raw)}
     for i in range(len(parts)):
-        out.add(kt(parts[i]))
-        out.add(kt(' - '.join(parts[i:])))
-    return {k for k in out if len(k) > 2 and k not in BADKEYS}
+        out.add(_nucli(parts[i]))
+        out.add(_nucli(' - '.join(parts[i:])))
+    return {k for k in out if len(k) > 2 and k not in BADKEYS} | _curtes(parts)
+
+
+_CUA = BADKEYS | {'mono', 'stereo', 'acoustic', 'instrumental', 'from', 'with', 'con', 'ft', 'en', 'recorded',
+                  'bonus', 'remasterizado', 'digital', 'digitally', 'deluxe', 'session', 'sessions', 'demo'}
+
+
+def es_cua(tros):
+    """True si un tros del titol d'Spotify no es cap titol, sino quina versio es:
+       "Remastered 2009", "2011 Remaster", "Live At Wembley", "Skrillex Remix", "From ..."."""
+    p = re.sub(r'[^a-z0-9]+', ' ', sa(tros)).split()
+    return bool(p) and (p[0] in _CUA or p[-1] in _CUA or p[-1].startswith("remaster")
+                        or all(re.fullmatch(r'(19|20)\d\d', w) or w in _CUA for w in p))
+
+
+def keys_titol(titol):
+    """Les claus d'un TITOL d'Spotify. Com keys_from(), sense les coletes: "Come Together -
+       Remastered 2009" donava tambe la clau "remastered 2009" i, amb una sola canco dels
+       Beatles remasteritzada, el programa creia que ja les tenies totes i no les baixava mai."""
+    titol = titol or ""
+    parts = _SEP.split(titol)
+    out = {_nucli(titol), _nucli(parts[0])}
+    for i in range(1, len(parts)):
+        if not es_cua(parts[i]):
+            out.add(_nucli(parts[i]))
+            out.add(_nucli(' - '.join(parts[i:])))
+    out = {k for k in out if len(k) > 2 and k not in BADKEYS}
+    return out or _curtes(parts[:1])
+
+
+_NO_ARTISTA = {'the', 'and', 'feat', 'with', 'vs', 'con', 'pres', 'band', 'los', 'las', 'del'}
 
 
 def atoks(a):
-    a = re.sub(r'[^a-z0-9]+', ' ', sa(a))
-    return set(w for w in a.split() if len(w) > 2 and w not in
-               {'the', 'and', 'feat', 'with', 'vs', 'con', 'pres', 'band', 'los', 'las', 'del'})
+    """Les paraules d'un artista. Si no n'hi ha cap de normal ("U2", "MØ", "Кино"), les que hi ha."""
+    p = re.sub(r'[^a-z0-9]+', ' ', sa(a)).split()
+    return set(w for w in p if len(w) > 2 and w not in _NO_ARTISTA) or set(brut(a).split())
+
+
+def atoks_tot(a):
+    """Totes: per al costat dels fitxers (que "U2 - One.mp3" case amb "U2", i no amb "Metallica")."""
+    return atoks(a) | set(brut(a).split())
+
+
+# --- quina versio es ("Levels" i "Levels - Skrillex Remix" no son la mateixa per punxar) ---
+_VERSIO_DE = re.compile(r'(?:[\(\[]|\s-\s|\s[–—]\s)\s*([^\(\)\[\]]*?)\b(remix|rmx|bootleg|rework|flip|mashup|'
+                        r'edit|mix|dub|version)\b', re.I)
+_GENERIQUES = {'original', 'extended', 'club', 'radio', 'single', 'album', 'dirty', 'clean', 'full', 'main', 'short',
+               'long', 'video', 'uk', 'us', 'mono', 'stereo', 'the', 'and', 'inch', 'explicit', 'official', 'remaster',
+               'remastered', 'digital', 'new', 'dj', 'vocal', 'master', 'edit', 'mix', 'version', 'remix', 'feat', 'with'}
+
+
+def versio_de(titol):
+    """De qui es la versio: {"skrillex"} a "Levels - Skrillex Remix"; {"remix"} si no ho diu; set()
+       si es l'original (o una Extended, Radio Edit, Remastered: compten com la mateixa)."""
+    out = set()
+    for m in _VERSIO_DE.finditer(titol or ""):
+        de = {w for w in brut(m.group(1)).split() if len(w) > 1 and w not in _GENERIQUES and not w.isdigit()}
+        if de:
+            out |= de
+        elif m.group(2).lower() in ("remix", "rmx", "bootleg", "rework", "flip", "mashup"):
+            out.add("remix")
+    return out
+
+
+def mateixa_versio(titol, artistes, fitxer_text):
+    """False si un es un remix (de tal) i l'altre no ho diu enlloc. titol/artistes: d'Spotify;
+       fitxer_text: el titol de l'etiqueta i el nom del fitxer."""
+    a, b = versio_de(titol), versio_de(fitxer_text)
+    if a and not (a & set(brut(fitxer_text).split())):
+        return False
+    if isinstance(artistes, (list, tuple)):
+        artistes = " ".join(artistes)
+    return not b or bool(b & set(brut("%s %s" % (titol, artistes)).split()))
 
 
 def artista_principal(a):
@@ -86,7 +178,7 @@ def clau_canco(artistes, titol):
     """Clau estable d'una canco (per ignorar-la, per no repetir-la...)."""
     if isinstance(artistes, (list, tuple)):
         artistes = ", ".join(artistes)
-    return "%s|%s" % (" ".join(sorted(atoks(artistes))), kt(titol) or sa(titol).strip())
+    return "%s|%s" % (" ".join(sorted(atoks(artistes))), _nucli(titol) or sa(titol).strip() or brut(titol))
 
 
 VERSIO = re.compile(r'\b(remix|rmx|bootleg|rework|extended|edit|mix|version|versio|'
@@ -94,7 +186,7 @@ VERSIO = re.compile(r'\b(remix|rmx|bootleg|rework|extended|edit|mix|version|vers
 
 
 def paraules(t):
-    return set(w for w in re.sub(r'[^a-z0-9 ]', ' ', sa(t)).split() if len(w) > 1)
+    return set(w for w in re.sub(r'[^a-z0-9 ]', ' ', sa(t)).split() if len(w) > 1) or set(brut(t).split())
 
 
 def versions(t):

@@ -4,8 +4,9 @@ Utilitats compartides per les accions (carpetes, fitxers, qualitat...).
 """
 import os
 import shutil
+import time
 
-from . import biblioteca, config
+from . import biblioteca, config, sistema
 from .spotify import Spotify
 from .text import unic
 
@@ -64,6 +65,27 @@ def _tags_fitxer(path):
     return "", ""
 
 
+def mesura_khz(f, paths, esp, text="Mirant la qualitat"):
+    """Mesura els kHz de molts fitxers amb uns quants fils alhora (una canco triga prop d'un segon
+       i l'ordinador te mes d'un nucli) i els desa a la memoria. Va donant (path, khz) a mesura que
+       surten, en ordre. Si s'atura la feina, plega (el que ja s'ha mesurat es queda)."""
+    from concurrent.futures import ThreadPoolExecutor
+    fils = max(1, min(4, (os.cpu_count() or 2) - 1))
+    fetes = 0
+    with ThreadPoolExecutor(fils) as ex:
+        for i in range(0, len(paths), fils * 3):
+            if f is not None and f.aturant:
+                return
+            tros = paths[i:i + fils * 3]
+            for p, t in zip(tros, ex.map(esp.talla_khz, tros)):
+                biblioteca.desa_khz(p, t)
+                fetes += 1
+                if f is not None:
+                    f.progres(fetes, len(paths), "%s: %s" % (text, os.path.basename(p)))
+                yield p, t
+            biblioteca.desa_cau()
+
+
 def qualitat_tupla(path, esp):
     """(tall, bitrate, mida): com mes gran, millor."""
     t = None
@@ -78,6 +100,37 @@ def qualitat_tupla(path, esp):
     except Exception:
         mida = 0
     return (t if t is not None else -1.0, _bitrate(path), mida)
+
+
+def mou_amb_paciencia(src, desti, intents=12):
+    """shutil.move, pero a Windows un fitxer que acaba de sonar o de mesurar-se pot
+       estar agafat uns moments: es torna a provar durant uns segons."""
+    for k in range(intents):
+        try:
+            return shutil.move(src, desti)
+        except PermissionError:
+            if k == intents - 1:
+                raise RuntimeError("el fitxer l'esta fent servir un altre programa (tanca'l i torna-ho a provar)")
+            time.sleep(0.5)
+
+
+def posa_al_lloc(nou, desti, vell=None):
+    """'nou' passa a ser 'desti' i la que hi havia ('vell', o la mateixa 'desti') va a la
+       paperera. Primer es porta la nova al costat: si no es pot (disc ple, fitxer agafat...)
+       la teva no s'ha tocat. Abans la vella se n'anava primer i, si fallava, et quedaves sense."""
+    vell = vell or desti
+    pas = os.path.join(os.path.dirname(desti), "." + os.path.basename(desti) + ".arribant")
+    mou_amb_paciencia(nou, pas)
+    try:
+        if os.path.exists(vell):
+            sistema.a_la_paperera(vell)
+        if os.path.exists(desti):            # (vell i desti amb extensions diferents)
+            sistema.a_la_paperera(desti)
+        mou_amb_paciencia(pas, desti)
+    except Exception:
+        if os.path.exists(pas):
+            shutil.move(pas, nou)
+        raise
 
 
 def mou(orig, carpeta):
