@@ -446,6 +446,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    sol reintent de 3 s (la paciencia es al final). `estils.escolta_moltes`: ffmpeg descodifica les
    seguents mentre el model escolta (2 fils; ~40% mes rapid).
 
+55. **Descartades pel control de qualitat** (l'usuari, 27/12: "la descarta i no prova un altre
+   fitxer"). Al report del 22/12 el reintent no va arribar a correr (el lot encallat, regla 51).
+   Ara `Baixada.rebutja(fitxer, motiu, t)`: si se sap la canco, es reintenta SEMPRE (tallada o
+   pocs kbps), bandejant l'usuari d'on venia (`t["_bandejats"]`, de `rutes`; abans el primer
+   reintent podia tornar a la mateixa font) -> `baixa_millor_font(bandejats=)`. Si cap font
+   arriba als kHz, la canco passa tambe per la cerca simple (altres noms = altres fitxers, a Per
+   triar). `com_ha_acabat` posa a cada descartada `canco` i `despres` (+ `ok`): Activitat ho ensenya.
+   Prova: `fals_sockseek` torna la tallada de "usuari_dolent" si no esta bandejat.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

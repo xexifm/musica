@@ -743,3 +743,4 @@ th.ordena.on { color: var(--cia); }
 .tg-cov img { display: block; width: 40px; height: 40px; object-fit: cover; }
 .tg-cov .sense { width: 40px; height: 40px; display: grid; place-items: center; color: var(--apagat); }
 .tg-art { font-weight: 400; color: var(--suau); }
+.taula .ok { color: var(--ok); }

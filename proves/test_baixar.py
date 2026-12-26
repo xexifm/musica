@@ -58,7 +58,13 @@ def test_baixar_filtra_reintenta_i_etiqueta(entorn):
     assert t["fets"][0]["path"] == os.path.join(config.carpetes()["noves"], "Ningu - Una notrobada.mp3")
     assert t["descartades"] == 2 and accions.per_triar() == []
     assert os.listdir(config.carpetes()["confirmar"]) == []           # les altres dues, esborrades
-    assert any("tallada" in x["motiu"] for x in r["rebutjats"])
+    # la tallada es descarta i es torna a provar SENSE la font que l'havia donada (una sola xx)
+    tall = [x for x in r["rebutjats"] if "tallada" in x["motiu"]]
+    assert len(tall) == 1 and tall[0]["canco"] == "Pep - Cancó fake", r["rebutjats"]
+    assert tall[0]["ok"] and tall[0]["despres"].startswith("baixada d'una altra font"), tall
+    assert "_t" not in tall[0]
+    i = next(i for i, x in enumerate(f.log) if "Reintentant" in x)
+    assert not any("usuari_dolent" in x for x in f.log[i:]), "\n".join(f.log[i:])
     k = config.carpetes()
     a = MFile(os.path.join(k["noves"], "Fisher - Losing It.mp3"), easy=True)
     assert a["artist"] == ["Fisher"] and a["title"] == ["Losing It"] and a["date"] == ["2020"]

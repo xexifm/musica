@@ -287,13 +287,13 @@ class Sockseek:
             shutil.rmtree(tmp, ignore_errors=True)
 
     def baixa_millor_font(self, query, outdir, min_khz, intents, espectre=None,
-                          temps_intent=TEMPS_INTENT, temps_total=TEMPS_CANCO):
+                          temps_intent=TEMPS_INTENT, temps_total=TEMPS_CANCO, bandejats=()):
         """Prova fins a 'intents' fonts: si la que ve surt tallada (< min_khz),
            bandeja aquell usuari i en prova una altra. (path, tall) o (None, millor_tall).
            Report de l'usuari: una sola canco hi va estar 7 min sense dir res (una font
            que no envia). Ara cada intent te 'temps_intent' s, la canco 'temps_total' s,
            i el que diu el sockseek surt al registre."""
-        banned, millor_tall = [], -1.0
+        banned, millor_tall = [u for u in bandejats if u], -1.0     # les que ja han fallat al lot
         t0 = time.time()
         for _k in range(intents + 1):
             if self.feina:

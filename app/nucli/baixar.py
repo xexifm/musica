@@ -38,14 +38,47 @@ class Baixada:
         self.mapa = {}          # nom del fitxer -> canco (el que diu el sockseek en baixar-la)
         self.rutes = {}         # nom del fitxer -> d'on ve a Soulseek ("usuari\\...\\Afro House\\x.mp3")
 
-    def rebutja(self, fitxer, motiu):
-        """Una baixada que no passa el control: s'esborra (nomes en queda el motiu)."""
+    def rebutja(self, fitxer, motiu, t=None):
+        """Una baixada que no passa el control: s'esborra (nomes en queda el motiu). Si se sap
+           de quina canco es, es torna a provar d'altres fonts (i, si cap no arriba, amb noms mes
+           simples): `despres` diu com ha acabat (es veu a Activitat)."""
         try:
             os.remove(fitxer)
         except Exception:
             pass
-        self.rebutjats.append({"nom": os.path.basename(fitxer), "motiu": motiu})
+        x = {"nom": os.path.basename(fitxer), "motiu": motiu}
+        if t is not None:
+            x["canco"] = "%s - %s" % (", ".join(t["artists"]), t["title"])
+            x["_t"] = t
+            ruta = self.rutes.get(os.path.basename(fitxer).lower(), "")
+            u = ruta.replace("/", "\\").split("\\")[0].strip() if ruta else ""
+            if u:
+                t.setdefault("_bandejats", []).append(u)
+            self.reintentar.append(t)
+        self.rebutjats.append(x)
         self.f.say("   xx  %s  (%s)" % (os.path.basename(fitxer), motiu))
+
+    def com_ha_acabat(self, per_triar=()):
+        """Per a cada descartada: que n'ha passat despres (baixada d'una altra font, per triar...)."""
+        triar = set()
+        for g in per_triar or []:
+            o = g.get("objectiu") or {}
+            if o.get("clau"):
+                triar.add(o["clau"])
+        for x in self.rebutjats:
+            t = x.pop("_t", None)
+            if t is None:
+                continue
+            if t.get("_ok"):
+                x["despres"] = "baixada d'una altra font" + (" (%.1f kHz)" % t["_khz"] if t.get("_khz") else "")
+                x["ok"] = True
+            elif t["clau"] in triar or t.get("_confirmar"):
+                x["despres"] = "trobada amb un nom mes simple: la tens a Per triar"
+                x["ok"] = True
+            elif t.get("_millor_tall"):
+                x["despres"] = "cap font arriba a %.0f kHz (la millor: %.1f kHz)" % (self.min_khz, t["_millor_tall"])
+            else:
+                x["despres"] = "no s'ha trobat en cap altra font"
 
     def coincideix(self, path, tracks):
         stem = os.path.splitext(os.path.basename(path))[0]
@@ -65,21 +98,19 @@ class Baixada:
         """Un fitxer acabat de baixar: filtres, a quina canco correspon, etiquetes, a _NOU.
            Torna False si encara no se sap de quina canco es (i no es final): es torna a mirar."""
         br = _bitrate(fitxer)
-        if br and br < self.min_br - 5:
-            return self.rebutja(fitxer, "%d kbps, per sota de %d" % (br, self.min_br))
         # el sockseek diu per a quina canco ha baixat cada fitxer; si no, pel nom i les etiquetes
         t = self.mapa.get(os.path.basename(fitxer).lower())
         if t is None or t.get("_ok"):
             t = self.coincideix(fitxer, pendents) or t
         if t is None and not final:
             return False
+        if br and br < self.min_br - 5:
+            return self.rebutja(fitxer, "%d kbps, per sota de %d" % (br, self.min_br), t)
         tall = None
         if self.esp is not None:
             ok, tall = self.esp.es_bona(fitxer, self.min_khz)
             if not ok:
-                self.rebutja(fitxer, "tallada a %.1f kHz (per sota de %.0f): possible fake" % (tall, self.min_khz))
-                if t is not None:
-                    self.reintentar.append(t)
+                self.rebutja(fitxer, "tallada a %.1f kHz (per sota de %.0f): possible fake" % (tall, self.min_khz), t)
                 return
         if t is None:
             return self.rebutja(fitxer, "no se a quina canco de la llista correspon")
@@ -176,7 +207,8 @@ def baixar(f, tracks, opcions=None):
     f.parcial = lambda: {
         "fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],
         "fallats": [track_publica(t) for t in pendents if not t.get("_ok")] if f.aturant else [],
-        "rebutjats": b.rebutjats, "gates": b.gates, "per_triar": per_triar,
+        "rebutjats": [{k: v for k, v in x.items() if k != "_t"} for x in b.rebutjats],
+        "gates": b.gates, "per_triar": per_triar,
         "pendents": sum(1 for t in pendents if not t.get("_ok"))}
     per_triar = []
     tmp = os.path.join(k["noves"], "_tmp")
@@ -246,8 +278,8 @@ def baixar(f, tracks, opcions=None):
                     "contrasenya de Soulseek, o un altre programa connectat amb el mateix usuari.%s"
                     % (codi, ("\nEl que ha dit: " + " | ".join(ultimes)) if ultimes else ""))
 
-            # --- les tallades: provar altres fonts ---
-            if b.esp is not None and b.reintentar:
+            # --- les descartades: provar altres fonts (sense la que ja ha fallat) ---
+            if b.reintentar:
                 feina = []
                 vist = set()
                 for t in b.reintentar:
@@ -257,7 +289,7 @@ def baixar(f, tracks, opcions=None):
                     feina.append(t)
                 if feina:
                     f.say("")
-                    f.say("== Reintentant %d cancons tallades amb altres fonts ==" % len(feina))
+                    f.say("== Reintentant %d cancons descartades pel control de qualitat, amb altres fonts ==" % len(feina))
                     for i, t in enumerate(feina, 1):
                         f.comprova()
                         primer = re.split(r'[,&]', t["artists"][0])[0].strip()
@@ -265,17 +297,20 @@ def baixar(f, tracks, opcions=None):
                         f.say("   [%d/%d] %s - %s" % (i, len(feina), primer, t["title"]))
                         f.progres(text="Reintent: %s" % query)
                         nou, tall = ss.baixa_millor_font(query, tmp, b.min_khz,
-                                                         int(cfg["qualitat"]["reintents_maxims"]), b.esp)
+                                                         int(cfg["qualitat"]["reintents_maxims"]), b.esp,
+                                                         bandejats=t.get("_bandejats") or ())
                         if nou:
                             b.a_nou(nou, t, khz=tall)
                         else:
-                            f.say("        cap font arriba a %.0f kHz%s" % (
+                            if tall:
+                                t["_millor_tall"] = max(tall, t.get("_millor_tall") or 0)
+                            f.say("        cap altra font arriba a %.0f kHz%s: la busco amb un nom mes simple" % (
                                 b.min_khz, (" (la millor: %.1f kHz)" % tall) if tall else ""))
 
-            # --- les que no han sortit: noms mes simples, i que les confirmi l'usuari ---
+            # --- les que no han sortit (tambe les descartades que cap font ha salvat): noms mes
+            #     simples = altres fitxers, i que les confirmi l'usuari ---
             if cfg["fonts"].get("cerca_simple", True):
-                ja = {t["clau"] for t in b.reintentar}
-                falten = [t for t in pendents if not t.get("_ok") and t["clau"] not in ja]
+                falten = [t for t in pendents if not t.get("_ok")]
                 if falten:
                     cerca_simple(f, b, ss, falten, per_triar)
 
@@ -290,6 +325,7 @@ def baixar(f, tracks, opcions=None):
         shutil.rmtree(tmp, ignore_errors=True)
         biblioteca.desa_cau()
 
+    b.com_ha_acabat(per_triar)
     fallats = [t for t in pendents if not t.get("_ok") and not t.get("_confirmar")]
     f.say("")
     f.say("   Baixades i etiquetades: %d" % len(b.fets))
@@ -317,7 +353,8 @@ def baixar(f, tracks, opcions=None):
                             "\n".join("        - %s  (cerca: %s)" % (o["nom_original"], o["cerca"]) for o in g["opcions"]))
            for g in per_triar] or None),
          ("REBUTJADES  (esborrades)", "",
-          ["   %s\n        motiu: %s" % (r["nom"], r["motiu"]) for r in b.rebutjats]),
+          ["   %s\n        motiu: %s%s" % (r["nom"], r["motiu"], ("\n        despres: " + r["despres"]) if r.get("despres") else "")
+           for r in b.rebutjats]),
          ("BAIXADES CORRECTAMENT", "Recorda posar-hi l'energia (+1..+5) a l'Album i el genere.",
           ["   %s - %s" % (", ".join(t["artists"]), t["title"]) for t in b.fets])])
     return {"fets": [track_publica(t) | {"path": t.get("_path"), "khz": t.get("_khz")} for t in b.fets],

@@ -228,7 +228,8 @@ function pintaResultat(e) {
         { extra: perTriar.some((g) => g.tipus === "baixar" && g.opcions[0].semblanca === "alta") ? `<button class="btn petit" id="a-tg-clares">${ico("check")}Triar les clares</button>` : "" }) : "") +
       (rebutjats.length ? seccio("rebutjades", "Descartades pel control de qualitat", rebutjats.length,
         `<p class="apagat petit">Fitxers que s'havien baixat però <b>no eren bons</b>: tallats per sota de ${minim} kHz (mp3 de menys qualitat «inflats» a 320), de menys kbps, duplicats d'una que ja tenies, o que no he sabut de quina cançó eren. <b>S'han esborrat</b>; quan era per qualitat, he buscat la cançó a una altra font.</p>
-          <table class="taula"><tbody>${rebutjats.map((x) => `<tr><td>${h(x.nom)}</td><td class="suau petit">${h(x.motiu)}</td></tr>`).join("")}</tbody></table>`, { plegada: true }) : "") +
+          <p class="suau petit">Cada fitxer que no passa el control s'esborra i el programa prova <b>una altra font</b> de la mateixa cançó (sense tornar a la que ha fallat). Si cap no arriba, la busca amb un nom més senzill i, si en troba, surt a Per triar.</p>
+          <table class="taula"><tbody>${rebutjats.map((x) => `<tr><td>${h(x.canco || x.nom)}${x.canco ? `<div class="suau petit">${h(x.nom)}</div>` : ""}</td><td class="suau petit">${h(x.motiu)}</td><td class="petit">${x.despres ? `<span class="${x.ok ? "ok" : "suau"}">${x.ok ? "✓ " : "→ "}${h(x.despres)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`, { plegada: true }) : "") +
       (enMarxa
         ? seccio("perbaixar", "Per baixar", r.pendents != null ? r.pendents : falta.length,
           `<p class="apagat petit">Les vaig buscant. Les que surten passen a «Baixades» i ja les pots escoltar.</p>

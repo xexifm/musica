@@ -58,7 +58,15 @@ if entrada.lower().endswith(".csv"):
             # nomes el "succeeded" del sockseek diu de quina canco es
             nom = "03.-pista rara.mp3" if "nomestrany" in r["Title"].lower() else "%s - %s.mp3" % (r["Artist"], r["Title"])
             shutil.copy(orig, os.path.join(out, nom))
-            print("[009] SongJob: succeeded: %s - %s: usuari_bo\\Musica\\%s" % (r["Artist"], r["Title"], nom))
+            print("[009] SongJob: succeeded: %s - %s: usuari_%s\\Musica\\%s"
+                  % (r["Artist"], r["Title"], "dolent" if orig == tallat else "bo", nom))
 else:
-    print("Downloading: %s from 'usuari_bo'" % entrada)
-    shutil.copy(bo, os.path.join(out, "%s.mp3" % entrada))
+    # reintent d'una canco: la font dolenta (la del lot) torna a donar la tallada si no
+    # l'han bandejada (--banned-users)
+    bandejats = a[a.index("--banned-users") + 1].split(",") if "--banned-users" in a else []
+    if "fake" in entrada.lower() and "usuari_dolent" not in bandejats:
+        print("Downloading: %s from 'usuari_dolent'" % entrada)
+        shutil.copy(tallat, os.path.join(out, "%s.mp3" % entrada))
+    else:
+        print("Downloading: %s from 'usuari_bo'" % entrada)
+        shutil.copy(bo, os.path.join(out, "%s.mp3" % entrada))
