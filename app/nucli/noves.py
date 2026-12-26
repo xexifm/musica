@@ -8,7 +8,10 @@ Les propostes es calculen en acabar una baixada (`precalcula`) i es desen a
 `propostes_noves.json` (per fitxer, amb la mida i la data: si el fitxer canvia, es
 torna a calcular). Aixi, quan obres la pantalla, ja hi son.
 """
+import hashlib
+import json
 import os
+import time
 
 from . import biblioteca, classifica, config
 from .feines import escriu_report
@@ -31,8 +34,22 @@ def _necessita(fila, gok):
     return vol_gen, not fila.get("energia")
 
 
-def _valida(entrada, e):
-    return bool(entrada) and entrada.get("m") == e.get("m") and entrada.get("s") == e.get("s")
+DIES_SENSE = 3          # una que es va quedar sense proposta (sense internet...) es torna a mirar
+
+
+def _llista(cfg=None):
+    """Una empremta de la teva llista de generes: si la canvies, les propostes desades (que
+       podien ser d'un genere que ja no hi es) es tornen a fer."""
+    g = classifica.estructura(((cfg or config.carrega()).get("classificacio") or {}).get("generes"))
+    return hashlib.md5(json.dumps(g, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+
+
+def _valida(entrada, e, llista):
+    if not entrada or entrada.get("m") != e.get("m") or entrada.get("s") != e.get("s") or entrada.get("ll") != llista:
+        return False
+    if entrada.get("genere") or entrada.get("energia"):
+        return True
+    return time.time() - entrada.get("quan", 0) < DIES_SENSE * 86400
 
 
 def _calcula(f, paths, cau):
@@ -42,10 +59,11 @@ def _calcula(f, paths, cau):
         return
     r = classifica.proposa(f, paths=paths, parcial=False, report=False)
     per = {_clau(x["path"]): x for x in r["propostes"]}
+    llista = _llista()
     for p in paths:
         e = biblioteca.info(p) or {}
         x = per.get(_clau(p))
-        cau[_clau(p)] = {"m": e.get("m"), "s": e.get("s"),
+        cau[_clau(p)] = {"m": e.get("m"), "s": e.get("s"), "ll": llista, "quan": time.time(),
                          "genere": (x or {}).get("genere"), "energia": (x or {}).get("energia")}
     # nomes el que encara existeix
     for c in [c for c in cau if not os.path.isfile(c)]:
@@ -68,10 +86,10 @@ def revisa(f):
            "repetits": r["repetits"]}
     f.parcial = res
     cau = config.llegeix_json(_ruta(), {}) or {}
-    falten = []
+    falten, llista = [], _llista(cfg)
     for x in files:
         vg, ve = _necessita(x, gok)
-        if (vg or ve) and not _valida(cau.get(_clau(x["path"])), biblioteca.info(x["path"]) or {}):
+        if (vg or ve) and not _valida(cau.get(_clau(x["path"])), biblioteca.info(x["path"]) or {}, llista):
             falten.append(x["path"])
     if falten:
         f.say("== Proposant genere i energia per a %d cancons noves ==" % len(falten))
@@ -111,12 +129,12 @@ def precalcula(f):
                   "primer he d'escoltar %d cancons.)" % sense)
             return
         cau = config.llegeix_json(_ruta(), {}) or {}
-        falten = []
+        falten, llista = [], _llista(cfg)
         for p in fitxers_de([k["noves"]]):
             e = biblioteca.info(p) or {}
             fila = {"genere": e.get("g", ""), "energia": biblioteca.energia(e.get("al"))}
             vg, ve = _necessita(fila, gok)
-            if (vg or ve) and not _valida(cau.get(_clau(p)), e):
+            if (vg or ve) and not _valida(cau.get(_clau(p)), e, llista):
                 falten.append(p)
         if falten:
             f.say("")

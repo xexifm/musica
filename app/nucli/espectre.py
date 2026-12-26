@@ -123,14 +123,19 @@ def talla_khz(path):
     # Potencia de cada banda A CADA FINESTRA (una fila per finestra). Despres en
     # fem la MEDIANA en el temps: aixi un tros curt sencer (o un pic aillat) no
     # ens enganya, perque reflectim el que fa la canco la major part del temps.
-    files = []
-    for i in range(0, data.size - N, N):
-        sp = np.fft.rfft(data[i:i + N].astype(np.float64) * win)
-        pot = sp.real ** 2 + sp.imag ** 2
-        files.append([float(pot[m].mean()) for m in masks])
-    if not files:
+    n_fin = len(range(0, data.size - N, N))
+    if not n_fin:
         return None
-    med = np.median(np.array(files), axis=0)
+    # (totes les finestres de cop: el mateix resultat que una per una, molt mes rapid)
+    talls = np.array([int(np.flatnonzero(m)[0]) for m in masks])
+    amples = np.array([int(m.sum()) for m in masks])
+    files = []
+    for j in range(0, n_fin, 64):
+        tros = data[j * N:min(j + 64, n_fin) * N].astype(np.float64).reshape(-1, N)
+        sp = np.fft.rfft(tros * win, axis=1)
+        pot = sp.real ** 2 + sp.imag ** 2
+        files.append(np.add.reduceat(pot, talls, axis=1) / amples)
+    med = np.median(np.concatenate(files), axis=0)
     bandes_db = 10.0 * np.log10(med + 1e-12)
 
     dalt_soroll = bandes_db[centres >= SOROLL_HZ]
@@ -149,12 +154,28 @@ def talla_khz(path):
         return None
     return round(float(tall) / 1000.0, 1)
 
+def trencada(path):
+    """True nomes si l'ffmpeg ha obert el fitxer i no n'ha pogut treure ni 3 segons de so: no es
+       audio, o es una baixada a mitges. Si no hi ha ffmpeg o falla per una altra cosa, False."""
+    exe = ffmpeg_exe()
+    if not exe or not os.path.isfile(path):
+        return False
+    kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    try:
+        p = subprocess.run([exe, "-v", "error", "-t", "10", "-i", path, "-ac", "1", "-ar", "8000", "-f", "s16le", "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60, **kw)
+    except Exception:
+        return False
+    return len(p.stdout or b"") < 8000 * 2 * 3
+
+
 def es_bona(path, min_khz=MIN_TALL_KHZ_DEFECTE):
     """(ok, tall_khz). ok=True si el tall es >= min_khz o si no es pot mesurar
-       (davant del dubte, no la rebutgem)."""
+       (davant del dubte, no la rebutgem). (False, None) si el fitxer no es pot sentir: abans
+       un fitxer trencat passava el control com si fos bo."""
     t = talla_khz(path)
     if t is None:
-        return True, None
+        return not trencada(path), None
     return (t >= min_khz), t
 
 # --- CLI per a --on-complete del sockseek ---------------------------------

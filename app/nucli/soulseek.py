@@ -117,6 +117,8 @@ TEMPS_CANCO = 420        # s: com a molt per canco, sumant tots els intents
 # i el sockseek va estar 59 min sense dir res fins que l'usuari ho va aturar. Les esperes
 # normals (limit de cerques de Soulseek) son de 2-3 min.
 SILENCI_LOT = 8 * 60     # s sense cap linia del sockseek en un lot: encallat, el paro
+SILENCI_REINTENT = 4 * 60     # en els lots curts de despres (reintents, noms simples)
+
 
 class Sockseek:
     def __init__(self, feina, c=None):
@@ -223,8 +225,9 @@ class Sockseek:
     def args_qualitat(self, minim=None):
         return ["--format", "mp3", "--min-bitrate", str(minim or self.min_bitrate)]
 
-    def baixa_llista(self, tracks, outdir, en_linia=None):
-        """Baixa una tanda de cancons (CSV). Torna (codi, sortida)."""
+    def baixa_llista(self, tracks, outdir, en_linia=None, bandejats=(), quiet_max=None):
+        """Baixa una tanda de cancons (CSV). Torna (codi, sortida). bandejats: usuaris d'on ja
+           han vingut fitxers dolents (no s'hi torna)."""
         os.makedirs(outdir, exist_ok=True)
         fd, tmpcsv = tempfile.mkstemp(suffix=".csv", prefix="musica_", dir=os.path.dirname(self._conf))
         os.close(fd)
@@ -236,8 +239,10 @@ class Sockseek:
                 w.writerow([t.get("_ca") or ", ".join(t["artists"]), t.get("_ct") or t["title"], "",
                             t.get("dur") or ""])
         try:
-            return self.corre([tmpcsv, "-o", outdir] + self.args_qualitat(), en_linia=en_linia,
-                              quiet_max=SILENCI_LOT)
+            args = [tmpcsv, "-o", outdir] + self.args_qualitat()
+            if bandejats:
+                args += ["--banned-users", ",".join(sorted(bandejats))]
+            return self.corre(args, en_linia=en_linia, quiet_max=quiet_max or SILENCI_LOT)
         finally:
             try:
                 os.remove(tmpcsv)
@@ -314,10 +319,10 @@ class Sockseek:
                     banned.append(u)
                     continue
                 break
-            t = espectre.talla_khz(f) if espectre is not None else None
-            if t is None or t >= min_khz:
+            ok, t = espectre.es_bona(f, min_khz) if espectre is not None else (True, None)
+            if ok:
                 return f, t
-            millor_tall = max(millor_tall, t)
+            millor_tall = max(millor_tall, t or -1.0)
             try:
                 os.remove(f)
             except Exception:

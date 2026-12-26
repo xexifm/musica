@@ -123,11 +123,17 @@ class Spotify:
                 self.token_fins = time.time() + int(d.get("expires_in", 3600))
                 return self.token
             except urllib.error.HTTPError as e:
+                # nomes 400/401 vol dir que el permis ja no val. Un 429 o un 5xx es que Spotify
+                # no respon be ara: abans tambe s'obria el navegador per tornar a fer login
+                if e.code not in (400, 401, 403):
+                    raise ErrorSpotify(e.code, "Spotify no respon be ara mateix: torna-ho a provar d'aqui una estona.")
                 _say(self.feina, "   El permis d'Spotify ha caducat (HTTP %s). Cal tornar a fer login." % e.code)
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                raise ErrorSpotify(0, "sense connexio amb Spotify (%s)" % getattr(e, "reason", e))
         elif falten:
             _say(self.feina, "   Cal tornar a fer login a Spotify per donar un permis nou (%s)."
                  % ", ".join(sorted(falten)))
-        if not permet_login:
+        if not permet_login or getattr(self.feina, "sense_finestra", False):
             raise ErrorSpotify(401, "Cal connectar Spotify (Configuracio > Connectar).")
         return self.login_navegador()
 
@@ -240,6 +246,9 @@ class Spotify:
                         espera = 3
                     time.sleep(min(espera, 6) + 1)
                     continue
+                if e.code >= 500 and intent < 2 and metode in ("GET", "PUT"):   # un ensopec d'Spotify
+                    time.sleep(2 * (intent + 1))
+                    continue
                 cos = ""
                 try:
                     cos = (json.loads(e.read().decode("utf-8", "replace"))
@@ -247,9 +256,9 @@ class Spotify:
                 except Exception:
                     pass
                 raise ErrorSpotify(e.code, cos)
-            except urllib.error.URLError as e:
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
                 if intent >= 2:
-                    raise ErrorSpotify(0, "sense connexio (%s)" % e.reason)
+                    raise ErrorSpotify(0, "sense connexio (%s)" % getattr(e, "reason", e))
                 time.sleep(2)
         raise ErrorSpotify(0, "Spotify no respon")
 
@@ -298,11 +307,12 @@ class Spotify:
                                ("tracks", base + "/tracks?limit=100&additional_types=track")):
             try:
                 out, url = [], ruta
+                d = {}
                 while url:
                     d = self.api(url)
                     out += extreu_items(d.get("items"))
                     url = d.get("next")
-                if out:
+                if out or d.get("total") == 0:          # (una llista buida no es un error)
                     return out, ""
                 intents.append("%s: 0 cancons" % etiqueta)
             except ErrorSpotify as e:

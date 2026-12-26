@@ -18,6 +18,67 @@ from . import config
 CONSERVAR = {"TIT2", "TPE1", "TALB", "TCON", "TDRC", "APIC", "TBPM", "TKEY"}
 
 
+def desa(tags, path):
+    """Escriu les etiquetes ID3 en versio 2.3 (la que llegeixen be el Windows i el rekordbox).
+       update_to_v23 passa l'any al camp d'aquesta versio (TYER): sense aixo quedava al de la
+       2.4 (TDRC) dins d'una etiqueta 2.3 i molts programes no hi veien cap any."""
+    tags.update_to_v23()
+    tags.save(path, v2_version=3)
+
+
+CAMPS_ID3 = {"titol": "TIT2", "artista": "TPE1", "energia": "TALB", "genere": "TCON", "any": "TDRC"}
+CAMPS_FACILS = {"titol": "title", "artista": "artist", "energia": "album", "genere": "genre", "any": "date"}
+
+
+def es_mp3(path):
+    return path.lower().endswith(".mp3")
+
+
+def escriu_camps(path, camps):
+    """Escriu nomes aquests camps ({"titol", "artista", "energia", "genere", "any"}; buit = el
+       treu) i no toca la resta. Els que no son mp3 (m4a, flac, wav...) amb el seu propi format:
+       abans s'hi escrivia una etiqueta ID3 al davant i el fitxer quedava malmes."""
+    if not es_mp3(path):
+        return _escriu_no_mp3(path, camps)
+    from mutagen import id3
+    try:
+        tags = id3.ID3(path)
+    except id3.ID3NoHeaderError:
+        tags = id3.ID3()
+    for camp, valor in camps.items():
+        clau = CAMPS_ID3[camp]
+        tags.delall(clau)
+        if valor:
+            tags.add(getattr(id3, clau)(encoding=3, text=str(valor)))
+    desa(tags, path)
+
+
+def _escriu_no_mp3(path, camps):
+    from mutagen import File as MFile
+    a = MFile(path, easy=True)
+    if a is None:
+        raise RuntimeError("no se escriure etiquetes en aquest format (%s)" % os.path.splitext(path)[1])
+    if a.tags is None:
+        a.add_tags()
+    if type(a.tags).__name__ in ("ID3", "_WaveID3", "_IFFID3"):       # wav i aiff: ID3 dins del seu bloc
+        from mutagen import id3
+        for camp, valor in camps.items():
+            clau = CAMPS_ID3[camp]
+            a.tags.delall(clau)
+            if valor:
+                a.tags.add(getattr(id3, clau)(encoding=3, text=str(valor)))
+        a.tags.update_to_v23()
+        a.save(v2_version=3)
+        return
+    for camp, valor in camps.items():
+        clau = CAMPS_FACILS[camp]
+        if valor:
+            a.tags[clau] = [str(valor)]
+        elif clau in a.tags:
+            del a.tags[clau]
+    a.save()
+
+
 def escriu_nova(path, artist, title, year, cover_bytes, prefix_remix="", conserva_bpm=False):
     """Deixa nomes titol, artista, any i caratula."""
     from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TDRC, APIC
@@ -42,7 +103,7 @@ def escriu_nova(path, artist, title, year, cover_bytes, prefix_remix="", conserv
         tags.add(APIC(encoding=3, mime=_mime(cover_bytes), type=3, desc="Cover", data=cover_bytes))
     for fr in guardats:
         tags.add(fr)
-    tags.save(path, v2_version=3)
+    desa(tags, path)
 
 
 def _mime(b):
@@ -120,14 +181,23 @@ def aplica(path, nou_titol=None, nou_artista=None, nou_any=None, nova_caratula=N
         tags.delall("APIC")
         tags.add(APIC(encoding=3, mime=_mime(nova_caratula), type=3, desc="Cover", data=nova_caratula))
         fets.append("caratula")
-    tags.save(path, v2_version=3)
+    desa(tags, path)
     return fets
 
 
 def copia_etiquetes(orig, desti):
     """Copia EXACTA de les etiquetes d'un fitxer a un altre (per a _MILLORS)."""
     from mutagen.id3 import ID3
-    ID3(orig).save(desti, v2_version=3)
+    if es_mp3(orig) and es_mp3(desti):
+        desa(ID3(orig), desti)
+        return
+    # formats diferents: els camps de text, un per un
+    from mutagen import File as MFile
+    a = MFile(orig, easy=True)
+    if a is None or a.tags is None:
+        return
+    escriu_camps(desti, {camp: (a.tags.get(facil) or [""])[0] for camp, facil in CAMPS_FACILS.items()
+                         if hasattr(a.tags, "get")})
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +220,7 @@ def info_backup():
 
 def desfes(feina):
     from mutagen.id3 import ID3, Frames
+    from . import biblioteca
     d = config.llegeix_json(ruta_backup(), None)
     if not d:
         feina.say("   No hi ha cap copia de seguretat. No hi ha res a desfer.")
@@ -163,6 +234,9 @@ def desfes(feina):
             continue
         try:
             tags = ID3(p)
+            for k in ("TIT2", "TPE1", "TDRC"):      # el que hi va posar el programa i abans no hi era
+                if k not in it["frames"]:
+                    tags.delall(k)
             for k, val in it["frames"].items():
                 cls = Frames.get(k.split(":")[0])
                 if cls is None:
@@ -171,7 +245,8 @@ def desfes(feina):
                     tags.add(cls(encoding=3, text=val))
                 except Exception:
                     pass
-            tags.save(p, v2_version=3)
+            desa(tags, p)
+            biblioteca.oblida(p)
             n += 1
         except Exception as e:
             feina.say("   !! %s : %s" % (os.path.basename(p), e))

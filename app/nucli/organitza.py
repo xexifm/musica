@@ -298,7 +298,7 @@ def per_moure(f, altres=None):
     """Biblioteca: les cancons de '1 Noves' (i Remixos), amb el que els falta per
        poder anar a la col.leccio, i les de '2 Musica' (per escoltar-les, comparar-les
        amb Spotify i corregir-ne les etiquetes)."""
-    from .accions import _espectre
+    from .comu import _espectre, mesura_khz
     cfg = config.carrega()
     k = config.carpetes(cfg)
     if not k["noves"]:
@@ -314,13 +314,10 @@ def per_moure(f, altres=None):
     gok = biblioteca.generes_valids(cfg)
     esp = _espectre() if cfg["moure"].get("qualitat_ok") else None
     if esp is not None:
-        sense = [(p, e) for p, e in items if e.get("khz") is None and p.lower().endswith(".mp3")]
-        for i, (p, e) in enumerate(sense, 1):
-            if f.aturant:            # si l'atures, ensenya el que hi ha (sense mesurar la resta)
-                break
-            f.progres(i - 1, len(sense), "Mirant la qualitat: " + os.path.basename(p))
-            e["khz"] = esp.talla_khz(p)
-        biblioteca.desa_cau()
+        per_path = dict(items)
+        # (si l'atures, ensenya el que hi ha sense mesurar la resta)
+        for p, t in mesura_khz(f, [p for p, e in items if e.get("khz") is None and p.lower().endswith(".mp3")], esp):
+            per_path[p]["khz"] = t
     files = [_fila(p, e, cfg, k, gok) for p, e in sorted(items, key=lambda x: -x[1].get("m", 0))]
     col = biblioteca.escaneja([k["coleccio"]], f) if k["coleccio"] and os.path.isdir(k["coleccio"]) else []
     if _dins(k["noves"], k["coleccio"]):
@@ -353,7 +350,7 @@ def per_moure(f, altres=None):
 def desa_etiquetes(canvis):
     """Escriu els camps editats a la taula de Moure.
        canvis: [{path, titol?, artista?, energia?, genere?, any?}]"""
-    from mutagen.id3 import ID3, ID3NoHeaderError, TALB, TCON, TDRC, TIT2, TPE1
+    from . import etiquetes
     cfg = config.carrega()
     k = config.carpetes(cfg)
     gok = biblioteca.generes_valids(cfg)
@@ -363,26 +360,16 @@ def desa_etiquetes(canvis):
         if not p or not os.path.isfile(p):
             continue
         try:
-            try:
-                tags = ID3(p)
-            except ID3NoHeaderError:
-                tags = ID3()
-            for camp, Frame, clau in (("titol", TIT2, "TIT2"), ("artista", TPE1, "TPE1"),
-                                      ("energia", TALB, "TALB"), ("genere", TCON, "TCON"),
-                                      ("any", TDRC, "TDRC")):
+            camps = {}
+            for camp in etiquetes.CAMPS_ID3:
                 if camp in c:
                     v = (c[camp] or "").strip()
                     if camp == "energia" and v and not v.startswith("+"):
                         v = "+" + v
-                    tags.delall(clau)
-                    if v:
-                        tags.add(Frame(encoding=3, text=v))
-            tags.save(p, v2_version=3)
-            khz = biblioteca.khz_de(p)
+                    camps[camp] = v
+            etiquetes.escriu_camps(p, camps)
             biblioteca.oblida(p)             # que es torni a llegir (pot tenir la mateixa mida i hora)
             e = biblioteca.info(p) or {}
-            if khz is not None:
-                e["khz"] = khz
             out.append(_fila(p, e, cfg, k, gok))
         except Exception as e:
             errors.append("%s: %s" % (os.path.basename(p), e))
@@ -397,14 +384,15 @@ def mou(f, paths):
     if not k["coleccio"]:
         raise RuntimeError("No hi ha carpeta de col.leccio configurada.")
     comprova_carpetes(k)
-    from .comu import _espectre, qualitat_tupla
+    from .comu import _espectre, mou_amb_paciencia, posa_al_lloc, qualitat_tupla
     esp = _espectre()
     os.makedirs(k["coleccio"], exist_ok=True)
     f.say("== Movent %d cancons a %s ==" % (len(paths), k["coleccio"]))
     moguts, paperera, ja = [], [], []
     f.parcial = lambda: {"moguts": len(moguts), "desti": k["coleccio"], "rekordbox": None}
     for i, p in enumerate(paths, 1):
-        f.comprova()
+        if f.aturant:            # les que ja s'han mogut han de sortir igualment al rekordbox.xml
+            break
         f.progres(i - 1, len(paths), os.path.basename(p))
         if not os.path.isfile(p):
             continue
@@ -416,8 +404,8 @@ def mou(f, paths):
             if os.path.exists(desti):
                 # la mateixa canco (mateix nom) ja hi es: es queda la de mes qualitat, sense "(2)"
                 if qualitat_tupla(p, esp) > qualitat_tupla(desti, esp):
-                    sistema.a_la_paperera(desti)
-                    biblioteca.oblida(desti)
+                    posa_al_lloc(p, desti)
+                    biblioteca.oblida(desti, so_nou=True)
                     paperera.append(os.path.basename(desti) + "  (la que hi havia, pitjor)")
                     f.say("   ~~ %s: la nova es millor, la d'abans a la paperera" % os.path.basename(p))
                 else:
@@ -426,8 +414,8 @@ def mou(f, paths):
                     paperera.append(os.path.basename(p) + "  (ja hi era igual o millor)")
                     f.say("   == %s: ja hi era (igual o millor); la de 1 Noves a la paperera" % os.path.basename(p))
                     continue
-            from .baixar import mou_amb_paciencia
-            mou_amb_paciencia(p, desti)        # a Windows, un fitxer que acaba de sonar pot estar agafat
+            else:
+                mou_amb_paciencia(p, desti)    # a Windows, un fitxer que acaba de sonar pot estar agafat
         except Exception as e:
             f.say("   !! %s: %s" % (os.path.basename(p), e))
             continue
@@ -443,6 +431,7 @@ def mou(f, paths):
             xml = exporta_rekordbox(f)
         except Exception as e:
             f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % e)
+    f.comprova()
     dj = None
     if moguts:
         from . import llistes_dj         # les llistes DJ d'Spotify, iguals que les del rekordbox
@@ -551,11 +540,13 @@ def exporta_rekordbox(f):
     if rb.get("per_llista", True):
         comp = config.llegeix_json(config.ruta_dades("ultima_comparacio.json"), {}) or {}
         idx = biblioteca.Index(items)
+        per_sid = {e["sid"]: p for p, e in items if e.get("sid")}
         grups = []
         for l in comp.get("llistes", []):
             ps = []
-            for a, t in l.get("cancons", []):
-                p = idx.te(a, t)
+            for a, t, *sid in l.get("cancons", []):
+                # primer pel fitxer que se sap que es aquesta canco (encara que li hagis canviat el nom)
+                p = per_sid.get(sid[0] if sid else None) or idx.te(a, t)
                 if p and p in ids and p not in ps:
                     ps.append(p)
             grups.append((l.get("nom") or l.get("id"), ps))

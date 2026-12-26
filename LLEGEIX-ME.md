@@ -145,7 +145,11 @@ mires l'espectre i, si una és millor, *Substituir la meva*: la nova ocupa el se
 lloc amb el mateix nom i la teva va a la paperera de Windows.
 
 ### Inici
-Un quadre de comandament: les xifres del que toca fer (el que et falta de les
+**Posa'm al dia** ho fa tot d'un clic: mira les llistes marcades, baixa el que hi
+falta, descarta el que no és bo i et prepara les propostes de gènere i energia. En
+acabar et porta a *Revisar les noves*, on només has d'escoltar i acceptar.
+
+A sota, un quadre de comandament: les xifres del que toca fer (el que et falta de les
 llistes, la qualitat dubtosa, el que hi ha per completar i per moure), les
 carpetes i el rekordbox.xml (clica-les per anar-hi), i els gràfics d'**energia**,
 **gèneres**, **dècades**, **qualitat** i **bitrate** de `2 Música` o de `1 Noves`.
@@ -157,7 +161,8 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   o només les preferides. *Mirar què em falta* et diu, per llista, què tens i
   què no. Pots desmarcar cançons, **ignorar-les** (no te les tornarà a
   proposar) i veure també **les que ja tens** per escoltar-les i comprovar que
-  és la mateixa. Si desmarques una llista, les seves cançons surten del llistat.
+  és la mateixa. Si només en tens **una altra versió** (l'original quan la llista
+  porta un remix, o al revés), t'ho diu i surt sense marcar. Si desmarques una llista, les seves cançons surten del llistat.
 - **Cerca**: a Spotify (per línies o enllaços de cançó, àlbum o llista) o
   directament a Soulseek, triant tu el fitxer. Et diu si **ja la tens** (i la
   pots escoltar) i, amb el carretó, **on la pots aconseguir**: Beatport,
@@ -168,15 +173,17 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   `1 Noves\Remixos` amb «REMIX» davant de l'artista; els altres s'esborren.
 - **Mode festa**: vegeu el punt 5.
 
-En baixar, **cada cançó passa el control de qualitat** (bitrate i tall de
-freqüències). Les tallades s'esborren i es busca una altra font (fins a 3).
+En baixar, **cada cançó passa el control de qualitat** (bitrate, tall de
+freqüències i que sigui la versió que demanaves: ni karaoke, ni un altre remix, ni
+a mitges). Les que no el passen s'esborren i es busca una altra font (fins a 3
+vegades). Si és bona però no dura el mateix que la d'Spotify, t'ho avisa en groc.
 Es busquen amb el primer artista i el títol net (sense «Radio Edit»,
 «Remastered», «with ...»), que és com surten a Soulseek. Les que no surten es
 tornen a buscar amb noms encara més simples; només s'ofereixen fitxers on surt
 l'artista (al nom o a les carpetes) o que duren el mateix.
 
 **Descartades pel control de qualitat**: fitxers que s'havien baixat però no
-eren bons (tallats, de menys kbps, duplicats o que no se sap de quina cançó
+eren bons (tallats, de menys kbps, trencats, una altra versió, duplicats o que no se sap de quina cançó
 són). S'esborren i, si era per qualitat, es busca una altra font.
 
 **Per triar** (la manera de fer quan el programa no pot estar segur): baixa fins
@@ -220,7 +227,8 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   poses un que no, l'editor t'avisa). Si una cançó no encaixa en cap subgènere,
   l'etiqueta és el gènere sol. La llista la reanomenes, ajuntes o treus i la
   deses. Després, per a cada cançó, et proposa el **subgènere** i l'**energia**
-  (+1 a +5, aprenent de les teves cançons que ja en tenen: com sonen).
+  (+1 a +5, aprenent de les teves cançons que ja en tenen: com sonen). El programa es
+  posa a prova amb les teves cançons i et diu **quantes n'encerta**.
   Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que desmarques
   o descartes no te'l torna a proposar, i el que apliques li serveix per encertar
   més la propera vegada. Opcional: un **token de Discogs** (gratis; Configuració › Soulseek i
@@ -345,7 +353,8 @@ el tornes a obrir el mateix dia, pots *Continuar la festa d'avui*.
 ## 6. Baixada programada
 A Configuració › Baixada programada: hora i dies. Una tasca del Programador de
 tasques de Windows mira què falta de les llistes marcades (menys les
-ignorades), ho baixa a `1 Noves` i t'avisa amb una notificació.
+ignorades), ho baixa a `1 Noves` i t'avisa amb una notificació. És el mateix que
+*Posa'm al dia*; si obres el programa mentre baixa, veuràs la baixada en marxa.
 
 Soulseek només deixa una connexió per usuari: si tens obert un altre programa de
 Soulseek amb el mateix usuari, un dels dos queda fora.

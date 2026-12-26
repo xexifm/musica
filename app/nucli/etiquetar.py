@@ -25,12 +25,11 @@ def descartats():
 
 def descarta_etiquetes(claus):
     """claus: les 'descart' dels canvis que has tret (canco + camp + valor proposat)."""
-    d = descartats()
-    for c in claus:
-        if c:
-            d[c] = time.strftime("%Y-%m-%d")
-    config.escriu_json(_ruta_descarts(), d)
-    return len(d)
+    with config.canvia_json(_ruta_descarts(), {}) as d:
+        for c in claus:
+            if c:
+                d[c] = time.strftime("%Y-%m-%d")
+        return len(d)
 
 
 def _clau_descart(art, tit, camp, valor):
@@ -148,7 +147,10 @@ def etiquetar_aplica(f, feina_proposta, decisions):
     copia, fets = [], []
     f.parcial = {"fets": fets}
     for i, d in enumerate(decisions, 1):
-        f.comprova()
+        if f.aturant:            # la copia de seguretat del que ja s'ha canviat s'ha de desar igualment
+            if copia:
+                etiquetes.desa_backup(copia)
+            f.comprova()
         p = d["path"]
         prop = per_path.get(p)
         if not prop or not os.path.exists(p):

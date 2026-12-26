@@ -23,14 +23,27 @@ async function bucleNovetats() {
     } catch (e) { /* la finestra s'està tancant */ }
   }
 }
+// la mateixa feina que el botó «Posa'm al dia» d'Inici: mirar les llistes i baixar el que falta
 async function autoDesDeFinestra() {
-  const cfg = S.ini.config;
-  if (!cfg.llistes.seleccionades.length) return;
-  const e = await feina("compara", { ids: cfg.llistes.seleccionades, _titol: "Baixada programada: mirant què falta" });
-  if (!teResultat(e)) return;
-  const tracks = e.resultat.llistes.flatMap((l) => l.falten.filter((t) => !t.ignorada && !t.repetida));
-  if (!tracks.length) return toast("Baixada programada: no falta res.", "ok");
-  await feina("baixar", { tracks, opcions: { soundcloud: cfg.programada.inclou_soundcloud }, _titol: `Baixada programada: ${tracks.length} cançons` });
+  S.ini.config = (await api().estat_inicial()).config;
+  if (!S.ini.config.llistes.seleccionades.length) return;
+  acabaAlDia(await feina("al_dia", { soundcloud: S.ini.config.programada.inclou_soundcloud, _titol: "Baixada programada" }));
+}
+async function posaAlDia() {
+  mostra("activitat");
+  const e = await feina("al_dia", { _titol: "Posant-me al dia" });
+  if (acabaAlDia(e) && S.vista === "activitat" && S.actSel === e.id) mostra("noves");
+}
+// torna true si hi ha res per revisar
+function acabaAlDia(e) {
+  if (!teResultat(e)) return false;
+  const r = e.resultat, n = (r.fets || []).length, t = (r.per_triar || []).length;
+  S.tauler = null; S.comparacio = null; S.nov = null; S.moure = null;
+  (r.no_llegides || []).forEach((l) => toast(`No he pogut llegir la llista <b>${h(l.nom)}</b>: ${h(l.error)}`, "avis"));
+  if (e.estat !== "fet") return false;
+  if (!n && !t) { toast((r.fallats || []).length ? `Cap de les ${num(r.fallats.length)} que falten no s'ha trobat ara. Torna-ho a provar al vespre.` : (r.no_llegides || []).length ? "De les llistes que he pogut llegir, no falta res." : "Ja ho tens tot: no falta res de les teves llistes.", "ok"); return false; }
+  toast(`<b>Fet!</b> ${num(n)} cançons noves${t ? ` i ${num(t)} per triar` : ""}. Ara revisa-les i passa-les a ${h(S.ini.noms.coleccio)}.`, "ok", () => mostra("noves"));
+  return true;
 }
 
 /* ------------------------------------------------------------------ inici */
@@ -43,7 +56,13 @@ async function arrenca() {
   actualitzaXips();
   mostra("inici");
   if (S.ini.falta.includes("carpeta_musica") && !S.ini.importat) assistent();
-  if (S.ini.feina && S.ini.feina.estat === "corrent") toast("Hi ha una feina en marxa: " + h(S.ini.feina.titol));
+  // una feina que ja corria (la baixada programada, o la finestra que s'ha tornat a carregar): es
+  // veu a Activitat i al menú com si l'haguessis començat aquí
+  const ja = S.ini.feina;
+  if (ja && ja.estat === "corrent" && !S.feines[ja.id]) {
+    toast(`Hi ha una feina en marxa: <b>${h(ja.titol)}</b>`, "", () => { S.actSel = ja.id; mostra("activitat"); });
+    segueixFeina({ id: ja.id, titol: ja.titol }, ja.tipus, { _titol: ja.titol }).then((e) => { if (ja.tipus === "al_dia") acabaAlDia(e); });
+  }
   bucleNovetats();
   if (S.ini.config.energia_per_migrar) migraEnergia();
   if ((S.ini.config.actualitzacions || {}).en_obrir !== false) setTimeout(miraActualitzacions, 4000);

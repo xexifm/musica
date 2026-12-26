@@ -175,7 +175,7 @@ async function proposaGeneres() {
   });
   if (!S.gen) return;
   S.gen.buscant = false;
-  if (teResultat(e)) { S.gen.apresos = e.resultat.apresos; afegeix(e.resultat.propostes); }
+  if (teResultat(e)) { S.gen.apresos = e.resultat.apresos; S.gen.encert_energia = e.resultat.encert_energia; afegeix(e.resultat.propostes); }
   if ($("#g-proposa")) $("#g-proposa").disabled = false;
   if (S.vista === "generes") pintaPropostesGen();
 }
@@ -220,7 +220,7 @@ function pintaPropostesGen() {
   const nMarcats = props.reduce((s, p) => s + ["genere", "energia"].filter((k) => p[k] && G.dec[p.path][k].on).length, 0);
   const ap = G.apresos;
   c.innerHTML = `<div class="fila mb"><h2 style="margin:0">${G.buscant ? `<span class="vinil petit gira" style="display:inline-block;vertical-align:middle"><span></span></span> ` : ""}${num(props.length)} propostes</h2>
-      ${ap ? `<span class="suau petit">Aprenc de ${num(ap.energia)} cançons teves amb energia i ${num(ap.genere)} amb un dels teus gèneres.</span>` : ""}
+      ${ap ? `<span class="suau petit">Aprenc de ${num(ap.energia)} cançons teves amb energia i ${num(ap.genere)} amb un dels teus gèneres.${G.encert_energia ? ` <span title="Amago l'energia de ${num(G.encert_energia.n)} cançons teves i miro si la torno a endevinar (comparant ${h(G.encert_energia.com)}).">Energia: n'encerto el <b>${G.encert_energia.exacte}%</b> exactes i el <b>${G.encert_energia.un}%</b> amb un grau de marge.</span>` : ""}</span>` : ""}
 </div>
     <div class="targeta"><div class="mb">${filtrePunts("gen", m, S.genAmaga, EXPLICA_GEN)}</div>
     ${props.length ? `<table class="taula g-taula"><thead><tr><th>Cançó</th><th>Gènere</th><th>Energia</th><th></th></tr></thead><tbody>
@@ -314,7 +314,7 @@ async function proposaDJ() {
   });
   if (!S.dj) return;
   S.dj.buscant = false;
-  if (teResultat(e)) Object.assign(S.dj, { cancons: e.resultat.cancons, generes: e.resultat.generes, fetes: e.resultat.fetes || {} });
+  if (teResultat(e)) Object.assign(S.dj, { cancons: e.resultat.cancons, generes: e.resultat.generes, fetes: e.resultat.fetes || {}, no_tocar: e.resultat.no_tocar || [], esborrades: e.resultat.esborrades || [] });
   if (S.vista === "generes") pintaDJ();
 }
 function pintaResultatDJ() {
@@ -359,10 +359,11 @@ async function creaDJ() {
   const subDe = (x) => { const G = generesDesats().find((g) => g.nom === x.generes[0]); return G && x.subgenere && G.subgeneres.some((s) => s.nom === x.subgenere) ? x.subgenere : x.generes[0]; };
   const etiquetes = D.etiq ? D.cancons.filter((x) => x.path && ["internet", "teu"].includes(x.de) && x.generes.length).map((x) => ({ path: x.path, genere: subDe(x) })) : [];
   if (etiquetes.length) deixaAnar(etiquetes.map((x) => x.path));
-  const e = await feina("llistes_dj_crea", { llistes, etiquetes, _titol: `Fent ${llistes.length} llistes DJ a Spotify` });
+  const e = await feina("llistes_dj_crea", { llistes, etiquetes, no_tocar: D.no_tocar || [], esborrades: D.esborrades || [], _titol: `Fent ${llistes.length} llistes DJ a Spotify` });
   if (!teResultat(e)) return;
   D.fet = e.resultat.llistes; D.xml = e.resultat.xml;
   if (e.resultat.etiquetes) { etiquetes.forEach((x) => { const c = D.cancons.find((y) => y.path === x.path); if (c) c.de = "etiqueta"; }); S.moure = null; S.tauler = null; }
-  toast(`Fet: ${D.fet.length} llistes a Spotify.`, "ok");
+  D.esborrades = [];       // les que s'han tornat a fer ja hi són
+  toast(`Fet: ${D.fet.length} llistes a Spotify.${(D.no_tocar || []).length ? `<br>No he tocat ${D.no_tocar.map((g) => h(prefixDJ() + g)).join(", ")}: no les he pogut llegir senceres. Torna-ho a provar més tard.` : ""}`, (D.no_tocar || []).length ? "avis" : "ok");
   if (S.vista === "generes") pintaResultatDJ();
 }

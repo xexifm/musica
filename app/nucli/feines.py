@@ -194,8 +194,11 @@ class Gestor:
             f.exclusiva = exclusiva
             f.gestor = self
             self.anteriors[f.id] = f
-            # nomes en guardem unes quantes (mai les de la cua ni la que corre)
-            vives = {x[0].id for x in self.cua} | ({self.actual.id} if self.actual else set())
+            # nomes en guardem unes quantes, i mai les de la cua ni cap que encara corri (tambe
+            # les lleugeres: una de llarga s'oblidava si obries moltes pantalles i la finestra
+            # la perdia, sense resultat ni manera d'aturar-la)
+            vives = ({x[0].id for x in self.cua} | ({self.actual.id} if self.actual else set())
+                     | {k for k, x in self.anteriors.items() if x.estat == "corrent"})
             for k in [k for k in list(self.anteriors)[:-16] if k not in vives]:
                 self.anteriors.pop(k, None)
             f.funcio, f.args, f.kw = funcio, args, kw

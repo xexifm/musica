@@ -208,7 +208,10 @@ function pintaResultat(e) {
   const r = e.resultat, d = $("#a-resultat");
   if (!r || !d) return;
   const minim = S.ini.config.qualitat.khz_minim;
-  if (e.tipus === "baixar" || e.tipus === "remixos") {
+  if (e.tipus === "al_dia" && !r.demanades) {       // encara mira les llistes
+    const ll = r.llistes || [];
+    d.innerHTML = `<div class="targeta"><h2>Mirant què et falta</h2><table class="taula"><tbody>${ll.map((l) => `<tr><td>${h(l.nom)}</td><td class="suau petit">${l.error ? `<span class="etiqueta err" title="${h(l.error)}">no l'he pogut llegir</span>` : `${num(l.tens)} de ${num(l.total)}`}</td></tr>`).join("")}</tbody></table></div>`;
+  } else if (["baixar", "remixos", "al_dia"].includes(e.tipus)) {
     const enMarxa = e.estat === "corrent";
     // les que ja has triat de "Per triar" passen a les baixades
     const triades = (r.per_triar || []).map((g) => S.tgTriades.get(g.grup)).filter(Boolean);
@@ -217,12 +220,12 @@ function pintaResultat(e) {
     const perTriar = (r.per_triar || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
     // el que encara falta: les que es van demanar menys les que ja han sortit
     const fetes = new Set([...fets, ...fallats].map((t) => t.clau).filter(Boolean));
-    const falta = e.tipus === "baixar" && e.params && e.params.tracks ? e.params.tracks.filter((t) => !fetes.has(t.clau)) : [];
+    const falta = (r.demanades || (e.params && e.params.tracks) || []).filter((t) => !fetes.has(t.clau));
     const rebutjats = r.rebutjats || [];
     d.innerHTML =
       seccio("baixades", `Baixades${enMarxa ? " fins ara" : ""}`, fets.length,
         fets.length ? `<p class="apagat petit">Han passat el control de qualitat (bitrate i tall de freqüències) i són a ${h(e.tipus === "remixos" ? S.ini.noms.noves + " › " + S.ini.noms.remixos : S.ini.noms.noves)}, etiquetades.</p>
-          <table class="taula"><tbody>${fets.map((t) => `<tr><td>${t.title ? canco(t, t.grup ? ` <span class="etiqueta lila">triada</span>` : "") : h(t.nom)}</td><td>${khzBarra(t.khz, minim, t.path)}</td><td class="acc">${t.path ? botonsFitxer(t.path, { track: t.title ? t : null }) : t.title ? botoSpotify(t) : ""}</td></tr>`).join("")}</tbody></table>`
+          <table class="taula"><tbody>${fets.map((t) => `<tr><td>${t.title ? canco(t, t.grup ? ` <span class="etiqueta lila">triada</span>` : t.avis ? ` <span class="etiqueta avis" title="No dura el mateix que la d'Spotify: potser és l'Extended o una altra versió. Escolta-la.">${h(t.avis)}</span>` : "") : h(t.nom)}</td><td>${khzBarra(t.khz, minim, t.path)}</td><td class="acc">${t.path ? botonsFitxer(t.path, { track: t.title ? t : null }) : t.title ? botoSpotify(t) : ""}</td></tr>`).join("")}</tbody></table>`
           : `<p class="suau">${enMarxa ? "Encara cap. Van sortint a mesura que es baixen." : "Cap."}</p>`) +
       ((r.per_triar || []).length ? seccio("pertriar", "Per triar", perTriar.length, `<div id="a-tg"></div>`,
         { extra: perTriar.some((g) => g.tipus === "baixar" && g.opcions[0].semblanca === "alta") ? `<button class="btn petit" id="a-tg-clares">${ico("check")}Triar les clares</button>` : "" }) : "") +
@@ -239,7 +242,7 @@ function pintaResultat(e) {
             <p class="apagat petit">Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">Totes trobades!</p>`)) +
       ((r.gates || []).length ? seccio("gates", "Descàrrega gratuïta a SoundCloud (a mà)", r.gates.length,
         `<p class="suau petit">L'artista la regala però demana seguir-lo abans. Fes-ho des del navegador:</p><table class="taula"><tbody>${r.gates.map((g) => `<tr><td><b>${h(g.title)}</b><div class="suau petit">${h(g.artists.join(", "))}${g.per ? " · per a " + h(g.per) : ""}</div></td><td class="acc"><button class="btn petit" data-url="${h(g.gate)}">${ico("link")}Obrir</button></td></tr>`).join("")}</tbody></table>`) : "") +
-      (fets.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('moure')">${ico("moure")}Següent pas: completar i moure</button></div>` : "");
+      (fets.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('noves')">${ico("moure")}Següent pas: revisar les noves</button></div>` : "");
     lligaSeccions(d);
     if ($("#a-tg", d)) {
       const repinta = () => pintaResultat(e);

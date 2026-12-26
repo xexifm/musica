@@ -20,15 +20,14 @@ def ignorades():
 
 
 def ignora(tracks, si=True):
-    d = ignorades()
-    for t in tracks:
-        k = t.get("clau") or clau_canco(t["artists"], t["title"])
-        if si:
-            d[k] = {"artistes": t["artists"], "titol": t["title"], "quan": time.strftime("%d/%m/%Y")}
-        else:
-            d.pop(k, None)
-    config.escriu_json(config.ruta_dades("ignorades.json"), d)
-    return d
+    with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
+        for t in tracks:
+            k = t.get("clau") or clau_canco(t["artists"], t["title"])
+            if si:
+                d[k] = {"artistes": t["artists"], "titol": t["title"], "quan": time.strftime("%d/%m/%Y")}
+            else:
+                d.pop(k, None)
+        return d
 
 
 # ---------------------------------------------------------------------------
@@ -86,10 +85,11 @@ def compara(f, ids):
         f.comprova()
         nom = noms.get(pid) or ("Cancons que m'agraden" if pid == LIKED else pid)
         f.progres(i - 1, len(ids), "Llegint " + nom)
-        avis = ""
+        avis, error = "", ""
         try:
             tr, avis = sp.cancons_llista(pid)
         except ErrorSpotify as e:
+            error = str(e)
             f.say("   [!] %s: %s" % (nom, e))
             if e.codi == 403:
                 f.say("       Spotify no deixa llegir aquesta llista. Si no es teva, des del febrer del")
@@ -98,8 +98,10 @@ def compara(f, ids):
         falten, tens, les_tens = [], 0, []
         for t in tr:
             t["clau"] = clau_canco(t["artists"], t["title"])
-            path = per_sid.get(t.get("id")) or idx.te(t["artists"], t["title"])
-            if path:
+            path, mateixa = per_sid.get(t.get("id")), True
+            if not path:
+                path, mateixa = idx.busca(t["artists"], t["title"])
+            if path and mateixa:
                 tens += 1
                 les_tens.append(track_publica(t) | {"path": path, "nom": os.path.basename(path)})
                 continue
@@ -107,13 +109,18 @@ def compara(f, ids):
             t["ignorada"] = t["clau"] in ign
             t["repetida"] = t["clau"] in vistos
             vistos.add(t["clau"])
+            # altra_versio: nomes en tens un remix (o tens l'original i la llista en porta el remix).
+            # Abans sortia com si ja la tinguessis i no ho sabies mai. S'ensenya, sense marcar
             falten.append(track_publica(t) | {"repetida": t["repetida"],
-                                              "per_triar": "b:" + t["clau"] in espera})
-        total[0] += sum(1 for t in falten if not t["ignorada"] and not t["repetida"] and not t["per_triar"])
-        f.say("   %-24s %4d cancons, en falten %3d%s" % (nom[:24], len(tr), len(falten),
-                                                         ("   [!] " + avis) if avis else ""))
+                                              "per_triar": "b:" + t["clau"] in espera,
+                                              "altra_versio": os.path.basename(path) if path else "",
+                                              "altra_path": path or ""})
+        total[0] += sum(1 for t in falten if not (t["ignorada"] or t["repetida"] or t["per_triar"] or t["altra_versio"]))
+        if not error:
+            f.say("   %-24s %4d cancons, en falten %3d%s" % (nom[:24], len(tr), sum(1 for t in falten if not t["altra_versio"]),
+                                                             ("   [!] " + avis) if avis else ""))
         out.append({"id": pid, "nom": nom, "total": len(tr), "tens": tens,
-                    "falten": falten, "les_tens": les_tens, "avis": avis})
+                    "falten": falten, "les_tens": les_tens, "avis": avis, "error": error})
     total_falten = total[0]
     f.progres(len(ids), len(ids), "")
     f.say("")
@@ -121,20 +128,29 @@ def compara(f, ids):
     # es combina amb l'anterior: si avui mires nomes una llista, les altres no desapareixen
     # del rekordbox.xml ("Llistes Spotify") ni d'Inici (nomes les que encara tens marcades)
     abans = config.llegeix_json(config.ruta_dades("ultima_comparacio.json"), {}) or {}
-    ara = {l["id"] for l in out}
+    # una que no s'ha pogut llegir (sense connexio, Spotify no respon...) tampoc: abans quedava
+    # desada amb 0 cancons, desapareixia del rekordbox.xml i semblava que no hi faltava res
+    llegides = [l for l in out if not l["error"]]
+    ara = {l["id"] for l in llegides}
     marcades = set(cfg["llistes"].get("seleccionades") or [])
     config.escriu_json(config.ruta_dades("ultima_comparacio.json"), {
         "quan": time.time(),
         "llistes": [{"id": l["id"], "nom": l["nom"], "total": l["total"], "tens": l["tens"],
-                     "falten": len([t for t in l["falten"] if not t["ignorada"] and not t["per_triar"]]),
-                     "cancons": [[t["artists"], t["title"]] for t in l["les_tens"] + l["falten"]]}
-                    for l in out] + [l for l in abans.get("llistes", [])
+                     "falten": len([t for t in l["falten"] if not (t["ignorada"] or t["per_triar"] or t["altra_versio"])]),
+                     "cancons": [[t["artists"], t["title"], t.get("id") or ""] for t in l["les_tens"] + l["falten"]]}
+                    for l in llegides] + [l for l in abans.get("llistes", [])
                                      if l.get("id") not in ara and l.get("id") in marcades]})
     linies = []
     for l in out:
         for t in l["falten"]:
             if not t["ignorada"] and not t["repetida"]:
                 linies.append("   [%-14s] %s - %s" % (l["nom"][:14], ", ".join(t["artists"]), t["title"]))
-    escriu_report(f, "Mirar que falta", [("Llistes", len(out)), ("Et falten", total_falten)],
-                  [("ET FALTEN", "", linies)])
+    no_llegides = [l for l in out if l["error"]]
+    if out and len(no_llegides) == len(out):
+        raise RuntimeError("No he pogut llegir cap llista: %s" % no_llegides[0]["error"])
+    escriu_report(f, "Mirar que falta", [("Llistes", len(out)), ("Et falten", total_falten),
+                                         ("No s'han pogut llegir", len(no_llegides))],
+                  [("NO S'HAN POGUT LLEGIR", "Torna-ho a provar mes tard: no s'ha tocat el que se'n sabia.",
+                    ["   %s: %s" % (l["nom"], l["error"]) for l in no_llegides] or None),
+                   ("ET FALTEN", "", linies)])
     return {"llistes": out, "total_falten": total_falten}

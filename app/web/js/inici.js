@@ -89,7 +89,11 @@ function pintaTauler(comp) {
     }).join("") || `<span class="apagat petit">Res</span>`}</div>`;
   };
   const graf = (camp, titol, llista, cls = "") => `<div class="targeta graf ${cls}"><h3>${titol}</h3>${barresDe(camp, llista)}</div>`;
+  const marcades = S.ini.config.llistes.seleccionades.length, aPunt = passosPosada().every((x) => x.fet || x.id === "connecta");
+  const enMarxa = S.feinaAct && S.feinaAct.estat === "corrent";
   $("#tauler").innerHTML = `
+    ${aPunt ? `<div class="targeta mb al-dia"><div class="al-dia-txt"><b>Posa'm al dia</b><div class="suau petit">${marcades ? `Miro ${marcades === 1 ? "la llista marcada" : `les ${num(marcades)} llistes marcades`}, baixo tot el que hi falta i et preparo el gènere i l'energia. Després només has de revisar-les.` : "Primer marca quines llistes d'Spotify vols seguir (només cal fer-ho un cop)."}</div></div>
+      ${marcades ? `<button class="btn fantasma" data-anar="llistes">Triar-ne només algunes</button><button class="btn prim gran" id="b-aldia" ${enMarxa ? `title="Ara hi ha una feina en marxa: es posarà a la cua"` : ""}>${ico("baixa")}Posa'm al dia</button>` : `<button class="btn prim gran" data-anar="llistes">${ico("spotify")}Marcar llistes</button>`}</div>` : ""}
     <div class="kpis2">
       ${kpi({ pas: 1, etiq: "Et falten", xifra: falten == null ? "–" : num(falten), sub: comp ? `de les llistes · mirat ${haFet(comp.quan)}` : "encara no ho has mirat", anar: "llistes" })}
       ${kpi({ pas: 2, etiq: "Per triar", xifra: num(S.nTriar || 0), sub: S.nTriar ? "escolta-les i tria la bona" : "cap opció esperant", extra: S.nTriar ? `data-tg-obre` : "" })}
@@ -111,6 +115,7 @@ function pintaTauler(comp) {
       <div class="targeta graf"><h3>Qualitat (fins on arriba el so)</h3>${barresDe("khz", de.khz || [])}<h3>Bitrate (kbps)</h3>${barresDe("bitrate", de.bitrates || [])}</div>
     </div>
     <div id="tauler-llista" class="mt"></div>`;
+  if ($("#b-aldia")) $("#b-aldia").onclick = posaAlDia;
   $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = (ev) => { if (ev.target.closest("[data-carpeta]")) return; ev.preventDefault(); mostra(b.dataset.anar); }));
   $$("[data-bib]", $("#tauler")).forEach((b) => (b.onclick = (ev) => {
     if (ev.target.closest("[data-carpeta]")) return;

@@ -52,7 +52,8 @@ if entrada.lower().endswith(".csv"):
                 print("[058] SongJob: downloading: %s - %s: usuari_lent\\x.mp3" % (r["Artist"], r["Title"]), flush=True)
                 import time
                 time.sleep(3600)
-            orig = tallat if "fake" in r["Title"].lower() else bo
+            bandejats = a[a.index("--banned-users") + 1].split(",") if "--banned-users" in a else []
+            orig = tallat if "fake" in r["Title"].lower() and "usuari_dolent" not in bandejats else bo
             print("Downloading: %s - %s from 'usuari_%s'" % (r["Artist"], r["Title"], "dolent" if orig == tallat else "bo"))
             # 'nomestrany': el fitxer es diu d'una altra manera (com "03.-Amante bandido.mp3");
             # nomes el "succeeded" del sockseek diu de quina canco es
