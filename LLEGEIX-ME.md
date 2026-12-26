@@ -227,6 +227,15 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   Spotify, on hi ha els passos) millora molt els gèneres i sobretot els subgèneres
   (Discogs té l'estil de cada disc: Tech House, Deep House, Afro House...). Una
   clau de Last.fm també ajuda, però ara Last.fm demana subscripció per fer-ne.
+  **D'on treu el gènere** (per ordre de pes): 1) **com sona** (45%): el programa
+  escolta cada cançó amb el model Discogs-EffNet d'Essentia (400 estils; es baixa
+  un cop, 18 MB, i va sense internet); 2) **la cançó** (35%): Apple Music (gratis,
+  sense compte), Discogs i d'on la vas baixar de Soulseek (moltes carpetes porten el
+  gènere); 3) **l'artista** (20%): Discogs, MusicBrainz, Deezer. Això fa el 65% de la
+  proposta; l'altre 35% són **les teves cançons que sonen igual** i ja tenen gènere.
+  *El model és del Music Technology Group (Universitat Pompeu Fabra), llicència
+  CC BY-NC-SA 4.0: només per a ús no comercial. Alonso-Jiménez, Serra i Bogdanov,
+  «Music Representation Learning Based on Editorial Metadata from Discogs», ISMIR 2022.*
 - **Puntuació de 0 a 10** (la mateixa a Gènere i energia i a Dades d'Spotify):
   com de segur n'està el programa. Per sota del **mínim** (7.5, es canvia a la
   mateixa pantalla) la proposta surt desmarcada, i pots amagar-les. A *Què vol

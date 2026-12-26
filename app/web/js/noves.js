@@ -65,7 +65,7 @@ function cellaNova(f, k) {
   if (!cal && !p) return `<td class="petit">${h(actual || "—")}</td>`;
   if (k === "g" && !N.te_llista) return `<td class="petit apagat" title="Primer fes la teva llista de gèneres a Gènere i energia">${h(actual || "—")}</td>`;
   const opc = k === "g" ? opcionsGenere(d.v) : `<option value="" ${d.v ? "" : "selected"}>—</option>` + ENERGIES.map((o) => `<option ${o === d.v ? "selected" : ""}>${o}</option>`).join("");
-  const det = !p ? "" : k === "g" ? [p.de_internet != null && `internet ${p.de_internet}`, p.de_so != null && `so ${p.de_so}`].filter(Boolean).join(" · ") : `mitjana dels veïns ${p.mitjana}`;
+  const det = !p ? "" : k === "g" ? [p.de_model != null && `com sona ${p.de_model}`, p.de_internet != null && `internet ${p.de_internet}`, p.de_so != null && `les teves semblants ${p.de_so}`].filter(Boolean).join(" · ") : `mitjana dels veïns ${p.mitjana}`;
   return `<td><div class="g-cel ${d.on ? "" : "off"}"><input type="checkbox" data-nk="${k}" data-p='${q(f.path)}' ${d.on ? "checked" : ""} ${d.v ? "" : "disabled"}>
       ${actual ? `<span class="vell" title="Ara">${h(actual)}</span>→` : ""}
       <select data-nv="${k}" data-p='${q(f.path)}'>${opc}</select>

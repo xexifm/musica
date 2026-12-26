@@ -6,3 +6,4 @@ imageio-ffmpeg>=0.5
 Pillow>=10.0
 pywin32>=306; sys_platform == "win32"
 pystray>=0.19     # icona a la safata (segon pla)
+onnxruntime>=1.17  # el model que reconeix l'estil pel so (nucli/estils.py)

@@ -37,6 +37,7 @@ from collections import Counter
 
 from . import biblioteca, config, espectre
 from .comu import _arrels, _carpetes, _spotify_si_pot, fitxers_de
+from . import estils
 from .feines import Aturada, escriu_report
 from .text import artista_principal, sa
 
@@ -627,16 +628,47 @@ NOMS_FT = ["volum", "dinamica", "brillantor", "greus", "aguts", "atac", "tempo",
 SEGONS = 45
 
 
+# Quant pesa cada font en el repartiment d'una canco (es tornen a repartir entre les que hi son).
+PES_FONTS = (("model", 0.45),      # el model d'Essentia: escolta AQUESTA canco (estils.py)
+             ("canco", 0.35),      # internet per a aquesta canco (Apple Music, Discogs) + d'on es va baixar
+             ("artista", 0.20))    # internet per a l'artista (Discogs, MusicBrainz, Deezer...)
+
+
+def reps_canco(et, art, tit, path=None):
+    """{font: repartiment per families} d'UNA canco (les que en diuen alguna cosa)."""
+    from . import estils
+    out = {}
+    so = repartiment(estils.etiquetes(estils.estils(path))) if path else {}
+    if so:
+        out["model"] = so
+    de_art = et.artista(art) if et is not None and art else {}
+    if et is not None and art and tit:
+        de_c = et.canco(art, tit, de_art, path)
+    else:
+        de_c = pistes_fitxer(path) if path else {}
+    for nom, tags in (("canco", de_c), ("artista", de_art)):
+        r = repartiment(tags)
+        if r:
+            out[nom] = r
+    return out
+
+
+def barreja(reps):
+    """Els repartiments de cada font -> un de sol, amb PES_FONTS."""
+    tot, pesos = Counter(), 0.0
+    for nom, w in PES_FONTS:
+        r = reps.get(nom)
+        if r:
+            pesos += w
+            for k, v in r.items():
+                tot[k] += w * v
+    return {k: v / pesos for k, v in tot.items()} if pesos else {}
+
+
 def rep_canco(et, art, tit, path=None):
-    """Repartiment per families d'UNA canco. El de la canco (Apple Music, Discogs, d'on es va
-       baixar) pesa el doble que el de l'artista: un artista pot fer tech house i afro house."""
-    if not art:
-        return repartiment(pistes_fitxer(path)) if path else {}
-    de_art = et.artista(art)
-    de_c = et.canco(art, tit, de_art, path) if tit else {}
-    if repartiment(de_c):
-        return repartiment(Counter(de_art) + Counter({k: 2 * v for k, v in de_c.items()}))
-    return repartiment(de_art)
+    """Repartiment per families d'UNA canco: el model (com sona), el que diu internet de la
+       canco i el de l'artista (un artista pot fer tech house i afro house)."""
+    return barreja(reps_canco(et, art, tit, path))
 
 
 def caracteristiques(p):
@@ -725,10 +757,14 @@ def _mesura(p):
 #  Veins mes propers (el que ja has classificat tu ensenya el programa)
 # ---------------------------------------------------------------------------
 class Veins:
-    def __init__(self, X, y, k=K_VEINS):
+    def __init__(self, X, y, k=K_VEINS, cosinus=False):
         import numpy as np
         self.np = np
+        self.cosinus = cosinus
         self.X = np.array(X, dtype=float)
+        if cosinus and len(y):
+            # vectors del model (1280): s'assemblen si apunten cap al mateix lloc
+            self.X = self.X / (np.linalg.norm(self.X, axis=1, keepdims=True) + 1e-9)
         self.y = list(y)
         self.k = k
         self.mu = self.X.mean(axis=0) if len(self.y) else None
@@ -744,15 +780,19 @@ class Veins:
         np = self.np
         if not len(self.y) or ft is None:
             return {}
-        z = (np.array(ft, dtype=float) - self.mu) / self.sd
-        d = np.sqrt(((self.Z - z) ** 2).sum(axis=1))
+        if self.cosinus:
+            v = np.array(ft, dtype=float)
+            d = 1.0 - self.X @ (v / (np.linalg.norm(v) + 1e-9))      # 0 = igual, 1 = res a veure
+        else:
+            z = (np.array(ft, dtype=float) - self.mu) / self.sd
+            d = np.sqrt(((self.Z - z) ** 2).sum(axis=1))
         if exclou is not None:
             d[exclou] = np.inf
         ordre = np.argsort(d)[:self.k]
         vots = Counter()
         for i in ordre:
             if np.isfinite(d[i]):
-                vots[self.y[i]] += 1.0 / (0.25 + d[i])
+                vots[self.y[i]] += 1.0 / ((0.05 if self.cosinus else 0.25) + d[i])
         s = sum(vots.values())
         return {k: v / s for k, v in vots.items()} if s else {}
 
@@ -970,37 +1010,67 @@ def _proposa_generes(f, quina=None):
         x for x, si in (("Spotify", et.sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
                         ("Apple Music (per canco, en proposar-la)", et.itunes),
                         ("Discogs", et.token_dg)) if si))
-    per_artista, complet = Counter(), {}
+    per_artista, complet, canco_art = Counter(), {}, []
     for p in fitxers:
         art, _tit = biblioteca.art_tit(p)
         if art:
             per_artista[artista_principal(art)] += 1
             complet.setdefault(artista_principal(art), art)     # "KC & The Sunshine Band" (per Discogs)
+        canco_art.append((p, artista_principal(art) if art else ""))
     t0 = time.time()
     res = {"grups": [], "artistes": len(per_artista), "cancons": len(fitxers), "sense": 0}
     f.parcial = lambda: res
     de_art = {}
 
+    # 1) Com sona cada canco (el model d'Essentia, sense internet): el que mes pesa
+    model = _model_a_punt(f, cfg.get("classificacio") or {})
+    if model:
+        falten = [p for p in fitxers if estils.estils(p) is None]
+        f.say("")
+        f.say("== Escoltant com sona cada canco (%d de %d encara no les havia escoltat) ==" % (len(falten), len(fitxers)))
+        for i, p in enumerate(falten, 1):
+            f.comprova()
+            f.progres(i - 1, len(falten), "Escoltant: " + os.path.basename(p))
+            _escolta(f, p)
+            if i % 100 == 0:
+                biblioteca.desa_cau()
+                f.say("   %d de %d escoltades (%s)" % (i, len(falten), _durada(time.time() - t0)))
+        biblioteca.desa_cau()
+        f.say("")
+        f.say("== Preguntant a internet per cada artista ==")
+
     def suma():
+        """Per CANCO: el model (com sona) i el que diu internet de l'artista, amb PES_FONTS."""
         comptes, exemples, etiquetes, sense = Counter(), {}, {}, 0
-        for art, n in per_artista.most_common():
-            if art not in de_art:
-                continue
-            tags_art = de_art[art]
-            rep = repartiment(tags_art)
+        for p, art in canco_art:
+            reps = {}
+            if art in de_art:
+                r = repartiment(de_art[art])
+                if r:
+                    reps["artista"] = r
+            tags_so = estils.etiquetes(estils.estils(p)) if model else {}
+            r = repartiment(tags_so)
+            if r:
+                reps["model"] = r
+            rep = barreja(reps)
             if not rep:
-                sense += n
+                sense += 1
                 continue
             for k, w in rep.items():
-                comptes[k] += w * n
-                if w >= 0.3:
+                comptes[k] += w
+                if w >= 0.3 and art:
                     exemples.setdefault(k, [])
-                    if len(exemples[k]) < 6:
+                    if len(exemples[k]) < 6 and art not in exemples[k]:
                         exemples[k].append(art)
-            for t, w in tags_art.items():
+            n_art = per_artista.get(art) or 1
+            for t, w in (de_art.get(art) or {}).items():
                 k = familia(t)
                 if k:
-                    etiquetes.setdefault(k, Counter())[t.lower()] += w * n
+                    etiquetes.setdefault(k, Counter())[t.lower()] += w / n_art
+            for t, w in tags_so.items():
+                k = familia(t)
+                if k:
+                    etiquetes.setdefault(k, Counter())[t.lower()] += 2 * w
         return comptes, exemples, etiquetes, sense
 
     for i, (art, n) in enumerate(per_artista.most_common(), 1):
@@ -1048,7 +1118,7 @@ def _proposa_generes(f, quina=None):
         f.say("   %-24s %5d cancons (%4.1f%%)   %s" % (g["nom"], g["n"], g["pct"], ", ".join(g["exemples"][:4])))
         f.say("      %s" % " · ".join(x["nom"] for x in g["subgeneres"]))
     if sense[0]:
-        f.say("   (%d cancons d'artistes sense cap etiqueta a internet)" % sense[0])
+        f.say("   (%d cancons sense cap pista d'estil: ni internet ni el model)" % sense[0])
     res["no_mirats"] = et.no_mirats
     if et.no_mirats:
         f.say("")
@@ -1163,6 +1233,39 @@ def tria_sub(G, rep_net, vots_so):
     return (sub if pes >= 0.4 else G["nom"]), pes
 
 
+def _norm_genere(rep, generes):
+    p = {g: v for g, v in _per_genere(rep, generes).items() if v > 0}
+    s = sum(p.values())
+    return {g: v / s for g, v in p.items()} if s else {}
+
+
+def _model_a_punt(f, cl):
+    """El model que escolta (estils.py): el baixa la primera vegada. False si no es pot."""
+    from . import estils
+    if not cl.get("model_so", True):
+        return False
+    if not estils.disponible():
+        f.say("   (No puc fer servir el model que reconeix l'estil pel so: %s.)" % estils.per_que_no())
+        return False
+    try:
+        return estils.prepara(f)
+    except Aturada:
+        raise
+    except Exception as e:      # noqa: BLE001 - sense model es fa com abans
+        f.say("   (No he pogut baixar el model que reconeix l'estil pel so: %s. Ho faig sense.)" % e)
+        return False
+
+
+def _escolta(f, p):
+    from . import estils
+    try:
+        estils.analitza(p)
+    except Aturada:
+        raise
+    except Exception as e:      # noqa: BLE001
+        f.say("   (no he pogut escoltar %s: %s)" % (os.path.basename(p), e))
+
+
 def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, minim=None,
             paths=None, parcial=True, report=True):
     """paths: nomes aquests fitxers (Revisar les noves); parcial/report a False quan
@@ -1192,12 +1295,14 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     if parcial:
         f.parcial = res
     so = espectre.disponible()
+    model = vol_gen and _model_a_punt(f, cl)
 
     # --- el que ja tens classificat ensenya el programa (veins) ---
     f.say("== Aprenent de les teves cancons ==")
     if not so:
         f.say("   (Sense ffmpeg/numpy no puc escoltar com sonen: l'energia no es pot proposar.)")
     X_en, y_en, X_gen, y_gen, y_sub, idx = [], [], [], [], [], {}
+    X_em, y_em, y_em_sub = [], [], []
     if so:
         totes = fitxers_de(base)
         mostra_ = [p for p in totes if _te_classificacio(p, mapa)]
@@ -1209,6 +1314,8 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
             if i % 20 == 1:
                 f.progres(i - 1, len(mostra_), "Escoltant: " + os.path.basename(p))
             ft = caracteristiques(p)
+            if model:
+                _escolta(f, p)
             if i % 200 == 0:
                 biblioteca.desa_cau()
             if ft is None:
@@ -1225,10 +1332,21 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
                 X_gen.append(ft)
                 y_gen.append(gs[0])
                 y_sub.append(gs[1])
+                em = estils.vector(p) if model else None
+                if em is not None:
+                    idx[os.path.normcase(p)]["gem"] = len(y_em)
+                    X_em.append(em)
+                    y_em.append(gs[0])
+                    y_em_sub.append(gs[1])
         biblioteca.desa_cau()
     v_en = Veins(X_en, y_en) if len(y_en) >= 20 else None
-    v_gen = Veins(X_gen, y_gen) if len(y_gen) >= 30 else None
-    v_sub = Veins(X_gen, y_sub) if len(y_gen) >= 30 else None
+    amb_em = len(y_em) >= 30           # com sona segons el model: molt millor que les 9 mesures
+    if amb_em:
+        v_gen, v_sub = Veins(X_em, y_em, cosinus=True), Veins(X_em, y_em_sub, cosinus=True)
+        f.say("   Les compararé amb el model que escolta (%d cancons teves amb genere)." % len(y_em))
+    else:
+        v_gen = Veins(X_gen, y_gen) if len(y_gen) >= 30 else None
+        v_sub = Veins(X_gen, y_sub) if len(y_gen) >= 30 else None
     res["apresos"] = {"energia": len(y_en), "genere": len(y_gen)}
     f.say("   %d cancons amb energia i %d amb un dels teus generes per comparar." % (len(y_en), len(y_gen)))
     if vol_en and v_en is None:
@@ -1246,18 +1364,21 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
         e = biblioteca.info(p) or {}
         art, tit = biblioteca.art_tit(p)
         ft = caracteristiques(p) if so else None
+        if model:
+            _escolta(f, p)
         jo = idx.get(os.path.normcase(p), {})
+        vg, jg = (estils.vector(p), jo.get("gem")) if amb_em else (ft, jo.get("gen"))
         fila = {"path": p, "nom": os.path.basename(p), "artista": art, "titol": tit,
                 "genere_actual": e.get("g", ""), "energia_actual": biblioteca.energia(e.get("al")),
                 "khz": e.get("khz"), "dur": e.get("d")}
         hi_ha = False
         if vol_gen:
-            rep_net = rep_canco(et, art, tit, p)
-            p_net = _per_genere(rep_net, generes)
-            p_net = {g: v for g, v in p_net.items() if v > 0}
-            s_net = sum(p_net.values())
-            p_net = {g: v / s_net for g, v in p_net.items()} if s_net else {}
-            p_so = v_gen.vota(ft, jo.get("gen")) if v_gen is not None else {}
+            reps = reps_canco(et, art, tit, p)
+            rep_net = barreja(reps)
+            p_net = _norm_genere(rep_net, generes)
+            p_model = _norm_genere(reps.get("model") or {}, generes)
+            p_int = _norm_genere(barreja({k: v for k, v in reps.items() if k != "model"}), generes)
+            p_so = v_gen.vota(vg, jg) if v_gen is not None and vg is not None else {}
             if p_net and p_so:
                 pg = Counter({g: 0.65 * v for g, v in p_net.items()}) + Counter({g: 0.35 * v for g, v in p_so.items()})
             elif p_net:
@@ -1267,13 +1388,14 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
             if pg:
                 g, pes = pg.most_common(1)[0]
                 G = per_nom[g]
-                sub, psub = tria_sub(G, rep_net, v_sub.vota(ft, jo.get("gen")) if v_sub is not None and ft is not None else {})
+                sub, psub = tria_sub(G, rep_net, v_sub.vota(vg, jg) if v_sub is not None and vg is not None else {})
                 if sub.lower() != (fila["genere_actual"] or "").strip().lower():
                     clau = _clau_descart(p, "genere", sub)
                     if clau not in desc:
                         fila["genere"] = {"proposat": sub, "genere": g, "punts": round(10 * pes, 1), "descart": clau,
                                           "punts_sub": round(10 * psub, 1) if len(G["subgeneres"]) > 1 else None,
-                                          "de_internet": round(10 * p_net.get(g, 0), 1) if p_net else None,
+                                          "de_model": round(10 * p_model.get(g, 0), 1) if p_model else None,
+                                          "de_internet": round(10 * p_int.get(g, 0), 1) if p_int else None,
                                           "de_so": round(10 * p_so.get(g, 0), 1) if p_so else None,
                                           "altres": [x for x, _ in pg.most_common(3)[1:]]}
                         hi_ha = True

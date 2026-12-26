@@ -204,7 +204,7 @@ function cellaGen(p, k, opcions) {
   if (!x) return `<td class="apagat petit">${h(k === "genere" ? p.genere_actual || "" : p.energia_actual || "")}</td>`;
   const d = S.gen.dec[p.path][k], m = minimGen();
   const actual = k === "genere" ? p.genere_actual : p.energia_actual;
-  const det = k === "genere" ? [x.de_internet != null && `internet ${x.de_internet}`, x.de_so != null && `so ${x.de_so}`].filter(Boolean).join(" · ") : `mitjana dels veïns ${x.mitjana}`;
+  const det = k === "genere" ? [x.de_model != null && `com sona ${x.de_model}`, x.de_internet != null && `internet ${x.de_internet}`, x.de_so != null && `les teves semblants ${x.de_so}`].filter(Boolean).join(" · ") : `mitjana dels veïns ${x.mitjana}`;
   return `<td><div class="g-cel ${d.on ? "" : "off"}"><input type="checkbox" data-gk="${k}" data-p='${q(p.path)}' ${d.on ? "checked" : ""}>
       <span class="vell" title="Ara">${h(actual || "—")}</span>→
       <select data-gv="${k}" data-p='${q(p.path)}'>${k === "genere" ? opcionsGenere(d.v) : [...new Set([d.v, ...opcions])].map((o) => `<option ${o === d.v ? "selected" : ""}>${h(o)}</option>`).join("")}</select>

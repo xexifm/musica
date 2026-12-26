@@ -73,6 +73,9 @@ VISTES.config = async (anar) => {
           <li><div><b>Create app</b>. Nom: el que vulguis. Redirect URI: <span class="mono copia" data-copia="${h(S.ini.redirect)}">${h(S.ini.redirect)}</span>, <b>Add</b>. Marca <b>Web API</b> i desa.</div></li>
           <li><div>A <b>Settings</b> hi ha el Client ID; el secret, a <b>View client secret</b>. Enganxa'ls aquí i clica <b>Connectar</b>.</div></li>
           <li><div>Spotify demana que el propietari de l'app tingui Premium, i les llistes que no són teves només es poden llegir per la pàgina pública (fins a 100 cançons).</div></li></ol></details>`) +
+      grup(`Com sona ${estat((c.classificacio || {}).model_so !== false, "activat", "desactivat")}`,
+        fila("Reconèixer l'estil pel so", "El programa escolta cada cançó amb un model que distingeix 400 estils de Discogs (Tech House, Afro House, Melodic Techno, Reggaeton...). És la font que més pesa. Es baixa un sol cop (18 MB) i després funciona sense internet (menys d'un segon per cançó).", interr("classificacio.model_so", (c.classificacio || {}).model_so !== false)) +
+        `<div class="suau petit cf-nota">Model Discogs-EffNet d'Essentia (Music Technology Group, Universitat Pompeu Fabra), llicència CC BY-NC-SA 4.0: <b>només per a ús no comercial</b>.</div>`) +
       grup(`Apple Music ${estat((c.classificacio || {}).apple_music !== false, "activat", "desactivat")}`,
         fila("Gènere de cada cançó", "Gratis i sense compte. Apple Music té el gènere que hi posa la discogràfica a cada cançó (House, Techno, Hip-Hop/Rap, Urbano latino...). Va lent (unes 20 cançons per minut) però només es pregunta un cop per cançó.", interr("classificacio.apple_music", (c.classificacio || {}).apple_music !== false))) +
       grup(`Last.fm ${estat(!!(c.classificacio || {}).lastfm_key_posat, "posada", "opcional")}`,

@@ -20,6 +20,8 @@ def dades_temporals(tmp_path, monkeypatch):
     monkeypatch.setitem(classifica.FONTS, "deezer_artista", lambda art: {})
     monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
     monkeypatch.setitem(classifica.FONTS, "itunes", lambda *a: {})
+    from nucli import estils
+    monkeypatch.setattr(estils, "prepara", lambda f=None: False)     # el model (18 MB) no es baixa a les proves
     yield tmp_path / "dades"
     biblioteca._cau = None
 

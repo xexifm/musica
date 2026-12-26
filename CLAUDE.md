@@ -36,6 +36,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 3: `carpetes.base` + derivades). Secrets DPAPI. Migracions v1 i v2 i importacio del sistema antic. |
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
+| `app/nucli/estils.py` | El model que escolta (Essentia Discogs-EffNet, ONNX): 400 estils i un vector per canco (regla 53). |
 | `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet (memoria per font) -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
 | `app/nucli/noves.py` | Revisar les noves: propostes preparades en acabar la baixada (`precalcula`), `revisa` i `aplica` (etiquetes + moure). |
 | `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (NOMES 2 Musica, genere de l'etiqueta; + el que hi ha a ma a les llistes DJ; id d'Spotify per fitxer, `sid`), `actualitza` (sola despres de moure) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
@@ -418,6 +419,22 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Aturar la proposta de generes deixa report amb el trobat (`proposa_generes` -> "(aturada)");
      les esperes de les fonts van amb `_dorm` (s'aturen de seguida). Activitat: "Report fins ara"
      (`feines.report_ara`, `api.report_ara`).
+
+53. **Model que escolta** (26/12, demanat per l'usuari; us NO comercial, CC BY-NC-SA 4.0):
+   `nucli/estils.py`. Discogs-EffNet d'Essentia en ONNX (`discogs-effnet-bsdynamic-1.onnx`, 18 MB,
+   sha256 a `MODEL`) + `.json` amb els 400 estils, baixats a `<dades>\models` la primera vegada
+   (`prepara`). onnxruntime (requirements). L'entrada la fa `mel()` amb numpy IGUAL que
+   TensorflowInputMusiCNN (Hann simetrica 512/256, potencia, 96 mel Slaney "unit_tri", log10(1+1e4x));
+   comprovat contra Essentia (`proves/test_estils.py` te valors de referencia): NO ho toquis sense
+   tornar-ho a comparar. Trossos de 128 trames cada 62, mitjana. Fins a 6 min del mig.
+   Memoria de la biblioteca: `st` (estils >= 0.05), `em` (vector 1280 float16 base64), `stv`
+   (versio); sobreviuen a reescriure etiquetes (`_GUARDA`). `estils.etiquetes` -> noms per a `familia`.
+   **Pesos** (`classifica.PES_FONTS`, `reps_canco`/`barreja`): model 0.45, canco (Apple, Discogs,
+   d'on ve) 0.35, artista 0.20 = "internet" (65%) + veins 35%. Veins: amb >= 30 cancons amb vector,
+   `Veins(cosinus=True)` sobre els vectors del model (si no, les 9 mesures `ft`). L'energia segueix
+   amb `ft`. La llista de generes (`proposa_generes`) es fa per CANCO (model + artista).
+   `classificacio.model_so` (Configuracio > Soulseek i Spotify > Com sona). Les proves no el baixen
+   (conftest posa `estils.prepara` a False; `test_estils` fa servir una sessio falsa).
 
 ## Coses externes que canvien
 
