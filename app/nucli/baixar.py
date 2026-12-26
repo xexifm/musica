@@ -307,14 +307,22 @@ def _lot(f, b, ss, tracks, tmp, total, bandejats=(), simple=False):
                     break
 
     res = {}
-    fil = threading.Thread(target=lambda: res.setdefault("r", ss.baixa_llista(
-        tracks, dir_lot, en_linia, bandejats=bandejats, quiet_max=None if primer else SILENCI_REINTENT)), daemon=True)
+
+    def corre():
+        try:
+            res["r"] = ss.baixa_llista(tracks, dir_lot, en_linia, bandejats=bandejats,
+                                       quiet_max=None if primer else SILENCI_REINTENT)
+        except Exception as e:      # noqa: BLE001 - es torna a llancar al fil de la feina
+            res["error"] = e
+    fil = threading.Thread(target=corre, daemon=True)
     fil.start()
     while fil.is_alive():
         passa_les_llestes()
         fil.join(2)
     passa_les_llestes(final=True)
     f.comprova()
+    if res.get("error"):
+        raise res["error"]
     return res.get("r") or (None, "")
 
 

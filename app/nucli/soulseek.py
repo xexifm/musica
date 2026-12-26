@@ -119,6 +119,17 @@ TEMPS_CANCO = 420        # s: com a molt per canco, sumant tots els intents
 SILENCI_LOT = 8 * 60     # s sense cap linia del sockseek en un lot: encallat, el paro
 SILENCI_REINTENT = 4 * 60     # en els lots curts de despres (reintents, noms simples)
 
+# Report del 27/12: el servidor no responia a l'entrada i el sockseek ho anava reintentant cada
+# 8 s, sense fi. Com que sempre deia alguna cosa, el control de silenci no saltava. Un tall
+# curt a mitja baixada es recupera sol: nomes es para si passa aquesta estona sense poder entrar.
+SENSE_ENTRAR = 60        # s
+_NO_ENTRA = re.compile(r'failed to ensure soulseek connection|soulseek login failed', re.I)
+_TREBALLA = re.compile(r'searching|downloading|succeeded|logged in', re.I)
+
+
+class SenseSoulseek(RuntimeError):
+    """No s'ha pogut entrar a Soulseek (el servidor no respon): no te sentit provar la resta."""
+
 
 class Sockseek:
     def __init__(self, feina, c=None):
@@ -192,6 +203,8 @@ class Sockseek:
             temporitzador.start()
         darrera = [time.time()]
         encallat = []
+        no_entra = []                      # hores dels intents d'entrar fallits seguits
+        fora = False
         if quiet_max:
             def vigila():
                 while p.poll() is None:
@@ -206,6 +219,13 @@ class Sockseek:
                 darrera[0] = time.time()
                 line = line.rstrip()
                 linies.append(line)
+                if _NO_ENTRA.search(line):
+                    no_entra.append(time.time())
+                    if not fora and len(no_entra) >= 4 and no_entra[-1] - no_entra[0] >= SENSE_ENTRAR:
+                        fora = True
+                        p.kill()
+                elif _TREBALLA.search(line):
+                    no_entra = []
                 if line and not es_soroll(line):
                     if en_linia:
                         en_linia(line)
@@ -217,6 +237,12 @@ class Sockseek:
                 temporitzador.cancel()
             if self.feina:
                 self.feina.oblida_proces(p)
+        if fora:
+            raise SenseSoulseek(
+                "No he pogut entrar a Soulseek: el servidor no respon (ho he provat %d vegades). Les cancons que "
+                "falten segueixen pendents. Tanca qualsevol altre programa de Soulseek, espera una estona i torna-ho "
+                "a provar; si fas servir una VPN, treu-la. Intentar-ho moltes vegades seguides ho pot empitjorar."
+                % len(no_entra))
         if encallat and self.feina:
             self.feina.say("   !! El sockseek s'ha quedat encallat %d min sense dir res (una baixada que no "
                            "acaba mai): l'he parat i continuo amb les que falten." % (quiet_max // 60))

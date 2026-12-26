@@ -489,6 +489,11 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Mesurat amb soroll sintetic (no amb musica): un 192 inflat a 320 dona 19,1 kHz, un 320 de debo 20,4. El
      minim de 19 els deixa passar; pujar-lo a 19,5 es decisio de l'usuari (proposat, pendent).
 
+57. **Soulseek que no respon** (report del 27/12: 3 min "Logging in... timed out after 5000 milliseconds" i no
+   parava): `soulseek.corre` compta els intents d'entrar fallits seguits; si duren `SENSE_ENTRAR` (60 s) el para i
+   llanca `SenseSoulseek` amb una frase clara. `_lot` torna a llancar l'error del fil; la festa no plega (la peticio
+   queda pendent sense gastar intent). No era la contrasenya: el servidor no contestava. Les que faltaven surten a `demanades` del resultat.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

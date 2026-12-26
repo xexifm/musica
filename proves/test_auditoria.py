@@ -219,6 +219,22 @@ def test_substituir_la_copia_pitjor_conserva_genere_i_energia(entorn, mp3_tallat
     assert os.path.isfile(os.path.join(config.carpeta_dades(), "paperera", os.path.basename(vella)))
 
 
+def test_soulseek_no_respon_no_es_queda_provant_per_sempre(entorn, monkeypatch):  # noqa: F811
+    from nucli import soulseek
+    from nucli.feines import Gestor
+    monkeypatch.setenv("FALS_SENSE", "1")
+    monkeypatch.setattr(soulseek, "SENSE_ENTRAR", 0.5)
+    g = Gestor()
+    t0 = time.time()
+    f = g.comenca("baixar", "p", accions.baixar, [{"title": "Losing It", "artists": ["Fisher"], "dur": 8}], {"soundcloud": False})
+    while f.estat == "corrent" and time.time() - t0 < 15:
+        time.sleep(0.05)
+    assert f.estat == "error" and "No he pogut entrar a Soulseek" in f.error, "\n".join(f.log)
+    assert f.resultat["fets"] == [] and len(f.resultat["demanades"]) == 1      # segueix pendent, no "no trobada"
+    with soulseek.Sockseek(None) as ss, pytest.raises(soulseek.SenseSoulseek):
+        ss.cerca("Fisher Losing It")
+
+
 def test_una_repetida_no_es_torna_a_buscar(entorn, mp3_bo):  # noqa: F811
     teva = os.path.join(config.carpetes()["noves"], "Fisher - Losing It.mp3")
     _posa(teva, mp3_bo, "Fisher", "Losing It", energia="+5")

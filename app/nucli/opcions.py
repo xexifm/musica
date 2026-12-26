@@ -27,6 +27,7 @@ import time
 
 from . import biblioteca, config, sistema
 from .comu import _bitrate, _carpetes, _durada, _tags_fitxer, posa_al_lloc
+from .soulseek import SenseSoulseek
 from .text import art_tit_de_nom, sa
 
 N = 3     # quantes opcions per triar
@@ -67,6 +68,8 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=No
         f.progres(text="Buscant: " + q)
         try:
             res = ss.cerca(q)
+        except SenseSoulseek:
+            raise                      # sense connexio no cal provar les altres
         except Exception as e:
             f.say("   !! cerca '%s': %s" % (q, e))
             res = []

@@ -24,6 +24,15 @@ if os.environ.get("FALS_FALLA"):
     print("Login failed: INVALIDPASS")
     sys.exit(3)
 
+if os.environ.get("FALS_SENSE"):            # el servidor no respon a l'entrada (report 27/12): ho prova sempre
+    import time
+    while True:
+        print("[soulseek] Logging in as jo..", flush=True)
+        print("[error] [soulseek] Failed to ensure Soulseek connection and login: System.TimeoutException: "
+              "The wait timed out after 5000 milliseconds", flush=True)
+        print("[warn] [soulseek] Connection lost. Retrying in 8s...", flush=True)
+        time.sleep(0.1)
+
 if "--print" in a:
     # uns quants resultats: tres de diferents i un de repetit (amb numero de pista)
     print("log que no es json")

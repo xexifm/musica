@@ -22,7 +22,7 @@ import time
 
 from . import biblioteca, config, dades, etiquetes
 from .feines import escriu_report
-from .soulseek import Sockseek
+from .soulseek import SenseSoulseek, Sockseek
 from .spotify import ErrorSpotify, Spotify
 from .text import clau_canco, netexja, titol_net, unic
 
@@ -214,7 +214,13 @@ def _ronda(f, sp, ss, e, tmp, minim, genere, max_intents):
         f.progres(text="Baixant: %s - %s" % (art, p["title"]))
         primer = p["artists"][0].split(",")[0].split("&")[0].strip() if p["artists"] else ""
         query = "%s %s" % (primer, titol_net(p["title"]))
-        path, _sortida = ss.baixa_cerca(query, tmp, minim=minim, extra=["--pref-min-bitrate", "320"], timeout=300)
+        try:
+            path, _sortida = ss.baixa_cerca(query, tmp, minim=minim, extra=["--pref-min-bitrate", "320"], timeout=300)
+        except SenseSoulseek as ex:        # la festa continua: la peticio no gasta intent i es torna a provar
+            p["estat"], p["intents"] = PENDENT, p["intents"] - 1
+            _desa(e)
+            f.say("   [!] %s" % ex)
+            return canvis
         if not path:
             p["estat"] = NO_TROBADA
             f.say("   ..  No surt (intent %d): %s - %s" % (p["intents"], art, p["title"]))
