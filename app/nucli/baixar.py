@@ -36,6 +36,7 @@ class Baixada:
         self.min_khz = float(q["khz_minim"])
         self.fets, self.rebutjats, self.reintentar, self.gates = [], [], [], []
         self.mapa = {}          # nom del fitxer -> canco (el que diu el sockseek en baixar-la)
+        self.rutes = {}         # nom del fitxer -> d'on ve a Soulseek ("usuari\\...\\Afro House\\x.mp3")
 
     def rebutja(self, fitxer, motiu):
         """Una baixada que no passa el control: s'esborra (nomes en queda el motiu)."""
@@ -85,6 +86,7 @@ class Baixada:
         self.a_nou(fitxer, t, khz=tall)
 
     def a_nou(self, fitxer, t, carpeta=None, prefix="", khz=None):
+        """(Abans d'etiquetar-la es guarda el genere que portava i d'on ve: pista de genere.)"""
         carpeta = carpeta or self.k["noves"]
         artist = ", ".join(t["artists"])
         if not t.get("year") or not t.get("cover"):
@@ -110,6 +112,7 @@ class Baixada:
             else:
                 t["_ja_hi_era"] = desti       # (Per triar: no es un error, ja la tens)
                 return self.rebutja(fitxer, "duplicat: ja hi ha una copia igual o millor")
+        orig_gen, ruta = _genere_original(fitxer), self.rutes.get(os.path.basename(fitxer).lower(), "")
         try:
             mou_amb_paciencia(fitxer, desti)
         except Exception as e:
@@ -125,6 +128,8 @@ class Baixada:
         t["_ok"] = True
         t["_path"] = desti
         self.fets.append(t)
+        if orig_gen or ruta:
+            biblioteca.desa_origen(desti, orig_gen, ruta)
         if t.get("id") and not prefix:          # un remix ja no es aquella canco d'Spotify
             biblioteca.desa_sid(desti, t["id"])   # per fitxer: segueix encara que li canviis el titol
             try:
@@ -221,6 +226,7 @@ def baixar(f, tracks, opcions=None):
                         if resta.startswith(etiq + ": "):
                             nom = resta[len(etiq) + 2:].replace("\\", "/").split("/")[-1].strip()
                             b.mapa[nom.lower()] = t
+                            b.rutes[nom.lower()] = resta[len(etiq) + 2:].strip()
                             break
 
             res = {}
@@ -549,3 +555,14 @@ def automatic(f):
         return {"fets": 0, "fallats": 0}
     res = baixar(f, pend, {"soundcloud": prog.get("inclou_soundcloud", True)})
     return {"fets": len(res["fets"]), "fallats": len(res["fallats"])}
+
+
+def _genere_original(path):
+    """El genere que portava el fitxer tal com l'ha compartit l'altre usuari (sovint d'una
+       botiga per a DJs: "Afro House", "Melodic House & Techno"). Es llegeix abans d'etiquetar."""
+    try:
+        from mutagen import File as MFile
+        a = MFile(path, easy=True)
+        return "; ".join(a.get("genre") or []) if a is not None else ""
+    except Exception:          # noqa: BLE001
+        return ""

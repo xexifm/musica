@@ -52,12 +52,14 @@ K_VEINS = 12
 # ---------------------------------------------------------------------------
 FAMILIES = [
     ("catala", "Català", "local", ["catalan", "català", "catala", "rumba catalana", "catalan pop", "catalan rock",
-                                   "catalan indie", "musica catalana"]),
+                                   "catalan indie", "musica catalana", "catalán", "en catalán"]),
     ("tech_house", "Tech House", "house", ["tech house", "tech-house", "minimal tech house"]),
     ("deep_house", "Deep House", "house", ["deep house", "deep-house", "soulful house", "lo-fi house", "deep tech"]),
-    ("afro_house", "Afro House", "house", ["afro house", "afro tech", "amapiano", "afrohouse", "3 step"]),
+    ("afro_house", "Afro House", "house", ["afro house", "afro tech", "amapiano", "afrohouse", "3 step",
+                                           "afro & organic", "afro / organic", "afro-house"]),
     ("melodic", "Melodic / Progressive", "techno", ["melodic techno", "melodic house", "progressive house",
-                                                    "progressive", "organic house", "indie dance", "melodic"]),
+                                                    "progressive", "organic house", "indie dance", "melodic",
+                                                    "melodic house & techno", "melodic house and techno"]),
     ("bass", "Bass / Garage / DnB", "bass", ["drum and bass", "drum & bass", "dnb", "jungle", "uk garage",
                                              "speed garage", "2-step", "2 step", "dubstep", "bass house",
                                              "bassline", "breakbeat", "breaks", "uk funky", "garage", "bass music"]),
@@ -85,7 +87,7 @@ FAMILIES = [
     ("hiphop", "Hip hop / Rap", "urban", ["hip hop", "hip-hop", "hiphop", "rap", "trap", "drill", "grime",
                                           "boom bap", "spanish hip hop", "gangsta", "conscious",
                                           "hardcore hip-hop", "hardcore hip hop"]),
-    ("rnb", "R&B", "urban", ["r&b", "rnb", "r and b", "contemporary r&b", "neo soul", "neo-soul"]),
+    ("rnb", "R&B", "urban", ["r&b", "rnb", "r and b", "contemporary r&b", "neo soul", "neo-soul", "r&b/soul"]),
     ("afro", "Afrobeats / Dancehall", "urban", ["afrobeats", "afrobeat", "afropop", "afro pop", "dancehall",
                                                 "afroswing", "soca", "ragga"]),
     ("reggae", "Reggae / Ska", "reggae", ["reggae", "ska", "dub", "roots reggae", "rocksteady", "lovers rock",
@@ -357,12 +359,70 @@ def _tags_deezer(artista, titol):
 
 
 # Les fonts es poden canviar a les proves (sense xarxa)
+_it_ultim = [0.0]
+GENERICS = {"dance", "electronic", "electronica", "electronic dance", "pop", "music", "alternative",
+            "worldwide", "world", "vocal", "club"}     # diuen poc: pesen menys
+
+
+def _tags_itunes(artista, titol):
+    """Apple Music (cerca publica d'iTunes, sense clau): el genere de CADA CANCO, el que hi posa la
+       discografica en publicar-la ("House", "Techno", "Hip-Hop/Rap", "Urbano latino"...).
+       Apple demana unes 20 consultes per minut com a molt: una cada 3,2 s."""
+    import urllib.error
+    net = lambda x: sa(re.sub(r'\s*[\(\[].*$', '', x or "")).strip()
+    for intent in range(2):
+        espera = 3.2 - (time.time() - _it_ultim[0])
+        if espera > 0:
+            _dorm(espera)
+        _it_ultim[0] = time.time()
+        try:
+            d = _http_json("https://itunes.apple.com/search?media=music&entity=song&limit=15&country=ES&lang=en_us"
+                           "&term=" + urllib.parse.quote("%s %s" % (artista, net(titol) or titol)))
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (403, 429) or intent:      # 403/429 = massa de pressa: espero i un reintent
+                raise
+            _dorm(60)
+    jo, tt, remix = sa(artista), net(titol), "remix" in (titol or "").lower() or "mix)" in (titol or "").lower()
+    millor, punts = None, 0
+    for r in d.get("results") or []:
+        a, t = sa(r.get("artistName", "")), r.get("trackName", "")
+        if not (jo and (jo in a or a in jo)) or net(t) != tt:
+            continue
+        p = 2 + (1 if remix == ("remix" in t.lower()) else 0)
+        if p > punts:
+            millor, punts = r, p
+    g = (millor or {}).get("primaryGenreName") or ""
+    if not g:
+        return {}
+    return {g: 1.0 if g.lower() in GENERICS else 3.0}
+
+
+def pistes_fitxer(path):
+    """Pistes de genere del mateix fitxer, sense internet: el genere que portava a Soulseek i les
+       carpetes d'on ve (les de botigues i "pools" de DJ porten el genere: "Afro House 23 AUG",
+       "Melodic House & Techno"). Nomes les que encaixen amb una familia."""
+    og = biblioteca.origen_de(path) if path else {}
+    out = Counter()
+    for g in re.split(r'[;,/|]', og.get("g") or ""):
+        g = g.strip()
+        if g and familia(g):
+            out[g] += 1.0 if g.lower() in GENERICS else 2.5
+    carpetes = (og.get("r") or "").replace("/", "\\").split("\\")[1:-1]   # sense l'usuari ni el fitxer
+    for i, c in enumerate(reversed(carpetes[-4:])):
+        c = re.sub(r'\s+', ' ', re.sub(r'[\d_\-\.\[\]\(\)]+', ' ', c)).strip()
+        if c and familia(c) and c.lower() not in GENERICS:
+            out[c] += 1.5 if i == 0 else 0.8
+    return dict(out)
+
+
 FONTS = {"spotify": _tags_spotify, "musicbrainz": _tags_musicbrainz, "lastfm": _tags_lastfm, "deezer": _tags_deezer,
-         "deezer_artista": _tags_deezer_artista, "discogs": _tags_discogs, "discogs_canco": _tags_discogs_canco}
+         "deezer_artista": _tags_deezer_artista, "discogs": _tags_discogs, "discogs_canco": _tags_discogs_canco,
+         "itunes": _tags_itunes}
 SEGUITS_PER_PLEGAR = 4      # errors seguits d'una font: la deixo estar fins a la passada seguent
 ESPERES_REINTENT = (60, 180, 600)   # passades al final per als artistes que han fallat (segons d'espera)
 NOMS_FONT = {"spotify": "Spotify", "musicbrainz": "MusicBrainz", "lastfm": "Last.fm", "deezer": "Deezer",
-             "deezer_artista": "Deezer", "discogs": "Discogs", "discogs_canco": "Discogs"}
+             "deezer_artista": "Deezer", "discogs": "Discogs", "discogs_canco": "Discogs", "itunes": "Apple Music"}
 
 
 class Etiquetes:
@@ -393,6 +453,8 @@ class Etiquetes:
         self._canvis = 0
         self._ara = {}                # el que ja s'ha mirat en aquesta feina (no tornar a provar el que falla)
         self.fallats = set()          # artistes amb alguna font que ha fallat (es tornen a provar al final)
+        self.fallats_c = set()        # cancons amb alguna font que ha fallat
+        self.itunes = (cfg.get("classificacio") or {}).get("apple_music", True)
 
     @classmethod
     def _migra(cls, cau):
@@ -531,8 +593,9 @@ class Etiquetes:
         self._ara["a:" + k] = tags
         return tags
 
-    def canco(self, art, tit, de_artista):
-        """Etiquetes de la canco (Last.fm, Discogs; Deezer si no hi ha res mes). Nomes quan cal."""
+    def canco(self, art, tit, de_artista, path=None):
+        """Etiquetes de la CANCO: Apple Music, Discogs, Last.fm; Deezer si no hi ha res mes; i les
+           pistes del fitxer (d'on es va baixar)."""
         k = sa(artista_principal(art or "")) + "|" + sa(re.sub(r'[\(\[].*$', '', tit or ""))
         if "c:" + k in self._ara:
             return self._ara["c:" + k]
@@ -542,13 +605,18 @@ class Etiquetes:
             pet.append(("lastfm", (self.clau_lfm, artista_principal(art), tit)))
         if self.token_dg:
             pet.append(("discogs_canco", (self.token_dg, artista_principal(art), tit)))
-        self._consulta("fc", k, pet)
+        if self.itunes:
+            pet.append(("itunes", (artista_principal(art), tit)))
+        if self._consulta("fc", k, pet):
+            self.fallats_c.add(k)
         tags = self._junta("fc", k)
         if not antic and not repartiment(de_artista) and not repartiment(tags):
             self._consulta("fc", k, [("deezer", (artista_principal(art), tit))])
             tags = self._junta("fc", k)
         self.desa()
         self._ara["c:" + k] = tags
+        if path:
+            tags = dict(Counter(tags) + Counter(pistes_fitxer(path)))
         return tags
 
 
@@ -557,6 +625,18 @@ class Etiquetes:
 # ---------------------------------------------------------------------------
 NOMS_FT = ["volum", "dinamica", "brillantor", "greus", "aguts", "atac", "tempo", "pols", "soroll"]
 SEGONS = 45
+
+
+def rep_canco(et, art, tit, path=None):
+    """Repartiment per families d'UNA canco. El de la canco (Apple Music, Discogs, d'on es va
+       baixar) pesa el doble que el de l'artista: un artista pot fer tech house i afro house."""
+    if not art:
+        return repartiment(pistes_fitxer(path)) if path else {}
+    de_art = et.artista(art)
+    de_c = et.canco(art, tit, de_art, path) if tit else {}
+    if repartiment(de_c):
+        return repartiment(Counter(de_art) + Counter({k: 2 * v for k, v in de_c.items()}))
+    return repartiment(de_art)
 
 
 def caracteristiques(p):
@@ -888,6 +968,7 @@ def _proposa_generes(f, quina=None):
     f.say("== Mirant de quin estil es la teva musica (%d cancons) ==" % len(fitxers))
     f.say("   Fonts: %s (i Deezer de reserva)" % ", ".join(
         x for x, si in (("Spotify", et.sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
+                        ("Apple Music (per canco, en proposar-la)", et.itunes),
                         ("Discogs", et.token_dg)) if si))
     per_artista, complet = Counter(), {}
     for p in fitxers:
@@ -1171,9 +1252,7 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
                 "khz": e.get("khz"), "dur": e.get("d")}
         hi_ha = False
         if vol_gen:
-            rep_net = repartiment(et.artista(art)) if art else {}
-            if art and tit and (not rep_net or max(rep_net.values()) < 0.6):
-                rep_net = repartiment(Counter(et.artista(art)) + Counter(et.canco(art, tit, et.artista(art))))
+            rep_net = rep_canco(et, art, tit, p)
             p_net = _per_genere(rep_net, generes)
             p_net = {g: v for g, v in p_net.items() if v > 0}
             s_net = sum(p_net.values())

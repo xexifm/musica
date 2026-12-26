@@ -107,11 +107,13 @@ def info(p, cau=None):
     d["s"] = st.st_size
     if e and "khz" in e and e.get("s") == st.st_size:
         d["khz"] = e["khz"]          # el so no ha canviat (nomes les etiquetes)
-    vell = e if (e and (e.get("ft") or e.get("sid"))) else _ft_oblidats.pop(p, None)
+    vell = e if (e and (e.get("ft") or e.get("sid") or e.get("og"))) else _ft_oblidats.pop(p, None)
     if vell and vell.get("ft") and vell.get("d") == d.get("d"):
         d["ft"] = vell["ft"]         # com sona (classifica.py): no canvia en reescriure etiquetes
     if vell and vell.get("sid"):
         d["sid"] = vell["sid"]       # quina canco d'Spotify es (encara que li canviis el titol)
+    if vell and vell.get("og"):
+        d["og"] = vell["og"]         # d'on va venir (etiqueta i carpeta de Soulseek): pista de genere
     cau[p] = d
     return d
 
@@ -121,7 +123,7 @@ _ft_oblidats = {}     # path -> entrada oblidada que tenia "ft" o "sid" (es recu
 
 def oblida(p):
     e = _carrega_cau().pop(p, None)
-    if e and (e.get("ft") or e.get("sid")):
+    if e and (e.get("ft") or e.get("sid") or e.get("og")):
         _ft_oblidats[p] = e
 
 
@@ -154,6 +156,20 @@ def desa_sid(p, sid):
     e = info(p)
     if e is not None and sid:
         e["sid"] = sid
+
+
+def desa_origen(p, genere="", ruta=""):
+    """El que deia el fitxer original de Soulseek abans d'etiquetar-lo: el genere que hi va
+       posar qui el compartia i la carpeta d'on ve ("...\\Afro House 23 AUG\\..."). Es una
+       pista de genere per CANCO (classifica.pistes_fitxer); l'etiqueta es reescriu i es perdria."""
+    e = info(p)
+    if e is not None and (genere or ruta):
+        e["og"] = {"g": (genere or "")[:120], "r": (ruta or "")[:400]}
+
+
+def origen_de(p):
+    e = info(p)
+    return (e or {}).get("og") or {}
 
 
 def sid_de(p):

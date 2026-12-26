@@ -51,14 +51,11 @@ def llistes_fetes():
 # ---------------------------------------------------------------------------
 #  1. PROPOSAR
 # ---------------------------------------------------------------------------
-def _generes_internet(et, generes, art, tit):
+def _generes_internet(et, generes, art, tit, path=None):
     """([(genere, pes)] ordenats segons les etiquetes d'internet (pes 0-1), repartiment per families)."""
     if not art:
         return [], {}
-    de_art = et.artista(art)
-    rep = classifica.repartiment(de_art)
-    if tit and (not rep or max(rep.values()) < 0.6):
-        rep = classifica.repartiment(Counter(de_art) + Counter(et.canco(art, tit, de_art)))
+    rep = classifica.rep_canco(et, art, tit, path)
     pg = classifica._per_genere(rep, generes)
     pg = {g: v for g, v in pg.items() if v > 0}
     s = sum(pg.values())
@@ -191,7 +188,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
         if g_et:
             c.update(generes=[g_et[0]], subgenere=g_et[1], de="etiqueta", punts=10.0, alternatives=[])
         elif et is not None:
-            gs, rep = _generes_internet(et, generes, artista_principal(c["artista"]), c["titol"])
+            gs, rep = _generes_internet(et, generes, artista_principal(c["artista"]), c["titol"], c.get("path"))
             if gs:
                 sub, _p = classifica.tria_sub(per_nom[gs[0][0]], rep, {})
                 c.update(generes=[gs[0][0]], subgenere=sub, de="internet", punts=round(10 * gs[0][1], 1),

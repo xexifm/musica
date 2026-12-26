@@ -283,3 +283,38 @@ def test_reintenta_els_que_fallen(tmp_path, monkeypatch, mp3_bo):
     r = classifica.proposa_generes(f, ["coleccio"])
     assert crides == {"A": 1, "B": 3, "C": 1} and r["no_mirats"] == 0 and r["sense"] == 0
     assert any("Torno a provar 1 artistes" in x for x in f.log)
+
+
+def test_apple_music_per_canco(monkeypatch):
+    """Apple Music dona el genere de cada canco: nomes si l'artista i el titol coincideixen."""
+    resultats = {"results": [
+        {"artistName": "Altre", "trackName": "Losing It", "primaryGenreName": "Pop"},
+        {"artistName": "FISHER", "trackName": "Losing It (Extended Mix)", "primaryGenreName": "House"},
+        {"artistName": "Fisher", "trackName": "Losing It", "primaryGenreName": "Dance"}]}
+    monkeypatch.setattr(classifica, "_http_json", lambda url, timeout=15: resultats)
+    monkeypatch.setattr(classifica, "_dorm", lambda s: None)
+    t = classifica._tags_itunes
+    assert t("Fisher", "Losing It") in ({"House": 3.0}, {"Dance": 1.0})
+    assert t("Fisher", "Losing It (Extended Mix)") == {"House": 3.0}       # el remix/mix, si n'hi ha
+    assert t("Ningu", "Losing It") == {}
+
+
+def test_pistes_del_fitxer(tmp_path, monkeypatch, mp3_bo):
+    """D'on es va baixar: el genere original i les carpetes de Soulseek."""
+    p = str(tmp_path / "2 Música" / "x.mp3")
+    _mp3(p, mp3_bo, "Tom Enzy", "El Alma")
+    biblioteca.desa_origen(p, "Afro House", "g4b4g00l\\..\\selex_tagged\\House - Afro & Organic\\Tom Enzy - El Alma.mp3")
+    pi = classifica.pistes_fitxer(p)
+    assert classifica.familia("House - Afro & Organic") == "afro_house"
+    assert set(pi) == {"Afro House", "House Afro & Organic"} and classifica.repartiment(pi) == {"afro_house": 1.0}
+    # sobreviu a reescriure les etiquetes
+    biblioteca.oblida(p)
+    etiquetes.escriu_nova(p, "Tom Enzy", "El Alma", "2021", None)
+    assert biblioteca.origen_de(p)["g"] == "Afro House"
+    # la canco pesa mes que l'artista
+    et = classifica.Etiquetes(None, config.carrega())
+    monkeypatch.setattr(et, "artista", lambda a: {"tech house": 2.0})
+    monkeypatch.setattr(et, "_consulta", lambda *a: False)
+    r = classifica.rep_canco(et, "Tom Enzy", "El Alma", p)
+    assert max(r, key=r.get) == "afro_house"
+    assert classifica.familia("Melodic House & Techno") == "melodic" and classifica.familia("R&B/Soul") == "rnb"

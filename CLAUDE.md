@@ -402,6 +402,23 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    baixada continua (reintents, cerca simple). Les esperes normals ("Search rate limit
    reached, resuming in 140s") son mes curtes. Prova: `fals_sockseek` amb "penja" al titol.
 
+52. **Generes per CANCO** (26/12, l'usuari: "el tema dels generes es clau"; estudi de fonts):
+   - Last.fm: des de l'1/12/2026 una clau nova demana Pro (de pagament). Beatport: l'API nomes per
+     a socis (no). Spotify: res public. Essentia (Discogs-EffNet, 400 estils pel so): el millor,
+     pero llicencia CC BY-NC-SA (no comercial) i sense roda de Windows; pendent de l'usuari.
+   - **Apple Music** (`_tags_itunes`, cerca publica d'iTunes, sense clau, ~20/min: una cada 3,2 s;
+     `classificacio.apple_music`): el genere de la discografica per canco. Nomes si artista i
+     titol coincideixen. `GENERICS` (Dance, Electronic...) pesen menys.
+   - **D'on ve el fitxer** (`biblioteca.desa_origen/origen_de`, clau `og` de la memoria, sobreviu
+     com `sid`): `baixar.a_nou` desa el genere que portava el fitxer de Soulseek (abans
+     d'`escriu_nova`, que l'esborra) i la ruta remota (`Baixada.rutes`, de la linia "succeeded:").
+     `pistes_fitxer` en treu les que encaixen amb una familia ("Afro House 23 AUG").
+   - `rep_canco`: el de la canco pesa el doble que el de l'artista (abans nomes es mirava la canco
+     si l'artista era dubtos). El fan servir la proposta per canco i les llistes DJ.
+   - Aturar la proposta de generes deixa report amb el trobat (`proposa_generes` -> "(aturada)");
+     les esperes de les fonts van amb `_dorm` (s'aturen de seguida). Activitat: "Report fins ara"
+     (`feines.report_ara`, `api.report_ara`).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

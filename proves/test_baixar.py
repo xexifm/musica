@@ -62,6 +62,9 @@ def test_baixar_filtra_reintenta_i_etiqueta(entorn):
     k = config.carpetes()
     a = MFile(os.path.join(k["noves"], "Fisher - Losing It.mp3"), easy=True)
     assert a["artist"] == ["Fisher"] and a["title"] == ["Losing It"] and a["date"] == ["2020"]
+    from nucli import biblioteca
+    # d'on ve a Soulseek (pista de genere per canco): es guarda abans d'etiquetar-la
+    assert biblioteca.origen_de(os.path.join(k["noves"], "Fisher - Losing It.mp3"))["r"].endswith("Musica\\Fisher - Losing It.mp3")
     assert not os.path.exists(os.path.join(k["noves"], "_tmp"))
     # la tallada rebutjada s'ha esborrat: nomes queden les bones (i la confirmada)
     assert sum(1 for _d, _n, fs in os.walk(str(entorn)) for x in fs if x.endswith(".mp3")) == 4

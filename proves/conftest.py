@@ -19,6 +19,7 @@ def dades_temporals(tmp_path, monkeypatch):
     # sense xarxa: les fonts de generes de reserva no diuen res (les proves que en volen, les canvien)
     monkeypatch.setitem(classifica.FONTS, "deezer_artista", lambda art: {})
     monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
+    monkeypatch.setitem(classifica.FONTS, "itunes", lambda *a: {})
     yield tmp_path / "dades"
     biblioteca._cau = None
 
