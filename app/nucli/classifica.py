@@ -37,7 +37,7 @@ from collections import Counter
 
 from . import biblioteca, config, espectre
 from .comu import _arrels, _carpetes, _spotify_si_pot, fitxers_de
-from .feines import escriu_report
+from .feines import Aturada, escriu_report
 from .text import artista_principal, sa
 
 ENERGIES = ["+1", "+2", "+3", "+4", "+5"]
@@ -161,6 +161,21 @@ def repartiment(tags):
 # ---------------------------------------------------------------------------
 UA = "MusicaApp/2.0 (eina personal d'etiquetatge)"
 _mb_ultim = [0.0]
+_FEINA = [None]        # la feina que pregunta a internet: les esperes miren si l'han aturada
+
+
+def _dorm(s):
+    """time.sleep que s'atura de seguida si l'usuari atura la feina (abans una espera de
+       MusicBrainz podia fer que 'Aturar' trigues 2 minuts)."""
+    fi = time.time() + s
+    while True:
+        f = _FEINA[0]
+        if f is not None:
+            f.comprova()
+        resta = fi - time.time()
+        if resta <= 0:
+            return
+        time.sleep(min(0.25, resta))
 
 
 def _http_json(url, timeout=15):
@@ -175,7 +190,7 @@ def _musicbrainz(url):
     for intent in range(4):
         espera = 1.15 - (time.time() - _mb_ultim[0])      # MusicBrainz: una consulta per segon
         if espera > 0:
-            time.sleep(espera)
+            _dorm(espera)
         _mb_ultim[0] = time.time()
         try:
             return _http_json(url)
@@ -183,7 +198,7 @@ def _musicbrainz(url):
             # 503 = massa consultes (o el servidor ple): esperar una mica i tornar-ho a provar un cop
             if e.code != 503 or intent == 3:
                 raise
-            time.sleep((3, 10, 30)[intent])
+            _dorm((3, 10, 30)[intent])
 
 
 def _tags_spotify(sp, artista):
@@ -230,7 +245,7 @@ def _discogs(url, token):
     for intent in range(2):
         espera = 1.05 - (time.time() - _dg_ultim[0])
         if espera > 0:
-            time.sleep(espera)
+            _dorm(espera)
         _dg_ultim[0] = time.time()
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json",
                                                    "Authorization": "Discogs token=%s" % token})
@@ -240,7 +255,7 @@ def _discogs(url, token):
         except urllib.error.HTTPError as e:
             if e.code != 429 or intent:       # 429 = massa de pressa: esperar i tornar-hi un cop
                 raise
-            time.sleep(5)
+            _dorm(5)
 
 
 def _artista_discogs(titol):
@@ -405,6 +420,8 @@ class Etiquetes:
             r = FONTS[nom](*args) or {}
             self.seguits[nom] = 0
             return r
+        except Aturada:
+            raise
         except Exception as e:      # noqa: BLE001 - una font que falla no atura res
             self.errors[nom] += 1
             self.seguits[nom] += 1
@@ -833,7 +850,36 @@ def avisos_noms(generes):
     return out
 
 
+def _linies_grups(grups):
+    return ["   %s  (%d, %.1f%%)\n        %s\n        %s" % (
+        g["nom"], g["n"], g["pct"],
+        " · ".join("%s [%s]" % (x["nom"], ", ".join(NOM_FAMILIA[k] for k in x["families"]))
+                   for x in g.get("subgeneres") or []),
+        ", ".join(g.get("exemples") or [])) for g in grups]
+
+
 def proposa_generes(f, quina=None):
+    """Aturada a mig cami (o pausada): report amb el que s'havia trobat fins aleshores."""
+    _FEINA[0] = f
+    try:
+        return _proposa_generes(f, quina)
+    except Aturada:
+        r = f.instantania() or {}
+        try:
+            escriu_report(f, "Proposta de generes (aturada)",
+                          [("Estat", "aturada a peticio teva"), ("Artistes", r.get("artistes", 0)),
+                           ("Artistes mirats", "%d de %d" % (f.fet, f.total) if f.total else "-")],
+                          [("GENERES PROPOSATS FINS ARA", "Amb els artistes mirats abans d'aturar. El que "
+                            "s'havia mirat queda desat: la propera vegada no es torna a preguntar.",
+                            _linies_grups(r.get("grups") or []))])
+        except Exception as e:      # noqa: BLE001 - el report no ha de tapar l'aturada
+            f.say("   (no he pogut escriure el report: %s)" % e)
+        raise
+    finally:
+        _FEINA[0] = None
+
+
+def _proposa_generes(f, quina=None):
     cfg = config.carrega()
     arrels = _arrels(cfg, quina or ["noves", "coleccio"])
     fitxers = fitxers_de(arrels)
@@ -932,11 +978,7 @@ def proposa_generes(f, quina=None):
                                             ("Generes", len(grups)),
                                             ("Artistes que no s'han pogut mirar", et.no_mirats)],
                   [("GENERES PROPOSATS", "Genere (cancons), subgeneres (el que va a l'etiqueta) i artistes d'exemple.",
-                    ["   %s  (%d, %.1f%%)\n        %s\n        %s" % (
-                        g["nom"], g["n"], g["pct"],
-                        " · ".join("%s [%s]" % (x["nom"], ", ".join(NOM_FAMILIA[k] for k in x["families"]))
-                                   for x in g["subgeneres"]),
-                        ", ".join(g["exemples"])) for g in grups])])
+                    _linies_grups(grups))])
     return res
 
 

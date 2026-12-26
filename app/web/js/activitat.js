@@ -150,6 +150,7 @@ function pintaDetallFeina() {
   const acabada = !["corrent", "en_cua"].includes(R.estat);
   d.innerHTML = `<div class="targeta"><div class="fila mb"><div class="vinil petit ${R.estat === "corrent" ? "gira" : ""}"><span></span></div><div><b>${h(R.titol)}</b><div class="suau petit" id="a-estat">${ESTAT_TXT[R.estat] || ""}</div></div><span class="espai"></span>
       ${e.report ? `<button class="btn" data-obre-report='${q(e.report)}'>${ico("reports")}Report</button>` : ""}
+      ${R.estat === "corrent" ? `<button class="btn" id="a-report-ara" title="Desa el report del que ha fet fins ara, sense aturar-la (per enviar-lo a Claude)">${ico("reports")}Report fins ara</button>` : ""}
       ${botonsFeina(R, true)}</div>
     ${R.estat === "en_cua" ? `<div class="info-caixa">Espera torn: començarà sola quan acabi el que hi ha en marxa (només en pot anar una alhora, per Soulseek). Amb <b>Passar davant</b> serà la següent.</div>` : ""}
     ${R.estat === "pausada" ? `<div class="info-caixa">En pausa: no començarà sola. Amb <b>Reprendre</b> passa davant de tot (i si no hi ha res en marxa, comença ara). Només farà el que faltava.</div>` : ""}
@@ -159,6 +160,16 @@ function pintaDetallFeina() {
     <div id="a-resultat" class="mt"></div>`;
   lligaBotonsFeina(d);
   $$("[data-obre-report]", d).forEach((b) => (b.onclick = () => api().obre(JSON.parse(b.dataset.obreReport))));
+  const ra = $("#a-report-ara", d);
+  if (ra) ra.onclick = async () => {
+    ra.disabled = true;
+    const r = await api().report_ara(R.id);
+    ra.disabled = false;
+    if (r.error) return toast(h(r.error), "err");
+    S.reports = await api().reports();
+    pintaLlistaFeines();
+    toast(`Report desat: <b>${h(r.path.split(/[\\/]/).pop())}</b><br><small>La feina continua. El trobaràs a la llista de reports (Seleccionar → .zip). Clica per obrir-lo.</small>`, "ok", () => api().obre(r.path));
+  };
   if (["en_cua", "pausada"].includes(R.estat)) return;
   pintaConsola(acabada && e.logComplet ? e.logComplet : R.log, R.e);
   if (acabada) pintaResultat({ ...e, params: R.params });

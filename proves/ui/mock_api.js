@@ -157,6 +157,7 @@
     reports: () => [{ nom: "2026-12-01 195203 - Baixar", path: "r1" }, { nom: "2026-11-30 181500 - Mirar que falta", path: "r2" }, { nom: "2026-11-29 120000 - Qualitat real (aturat)", path: "r3" }, { nom: "2026-11-28 100000 - Baixar (error)", path: "r4" }],
     reports_zip: (ps) => ({ path: "C:\\Users\\jo\\Downloads\\Reports Musica 2026-12-12 1030.zip", n: ps.length }),
     cerca_reports: (t) => (t.toLowerCase().includes("tyets") ? ["r1"] : []),
+    report_ara: (id) => ({ path: "C:\\Musica\\reports\\2026-12-26 190000 - Proposant (en marxa).txt" }),
     families_generes: () => [["catala", "Català"], ["tech_house", "Tech House"], ["deep_house", "Deep House"], ["afro_house", "Afro House"], ["melodic", "Melodic / Progressive"], ["bass", "Bass / Garage / DnB"], ["trance", "Trance / Hard"], ["techno", "Techno"], ["edm", "EDM / Dance"], ["house", "House"], ["disco", "Disco / Funk / Soul"], ["reggaeton", "Reggaeton"], ["latin", "Llatí"], ["hiphop", "Hip hop / Rap"], ["rnb", "R&B"], ["afro", "Afrobeats / Dancehall"], ["chill", "Chill / Downtempo"], ["rock", "Rock / Indie"], ["pop", "Pop"], ["other", "Altres"]].map(([clau, nom]) => ({ clau, nom })),
     desa_generes: (g) => g, descarta_classifica: () => 1,
     per_triar: () => PERTRIAR, descarta_opcions: () => 1,

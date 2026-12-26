@@ -12,7 +12,7 @@ import threading
 import time
 
 from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, llistes_dj, noves, organitza, reproductor, sistema, spotify
-from nucli.feines import GESTOR, escriu_report, llista_reports
+from nucli.feines import GESTOR, escriu_report, llista_reports, report_ara
 
 _IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
 
@@ -500,6 +500,13 @@ class Api:
     # ------------------------------------------------------------ reports
     def reports(self):
         return llista_reports()
+
+    def report_ara(self, fid):
+        """El report d'una feina que encara corre (sense aturar-la): torna el path."""
+        f = GESTOR.troba(fid)
+        if not f:
+            return {"error": "Aquesta feina ja no hi es."}
+        return {"path": report_ara(f)}
 
     def cerca_reports(self, text):
         """Els reports que contenen 'text' (Activitat > cercador)."""

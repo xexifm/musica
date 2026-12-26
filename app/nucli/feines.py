@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import threading
+import sys
 import time
 import traceback
 
@@ -286,13 +287,16 @@ class Gestor:
                 f.resultat = f.instantania()
                 f.say("")
                 if getattr(f, "pausar", False):
-                    self._deixa_en_pausa(f)
+                    try:
+                        self._deixa_en_pausa(f)
+                    except Exception as e:      # noqa: BLE001
+                        f.say("   (no he pogut deixar-la en pausa: %s)" % e)
                 f.say("   Aturat a peticio teva." + (" Es conserva el que ja s'havia fet." if f.resultat else ""))
                 if not f.report:
                     try:
                         escriu_report(f, f.titol + " (aturat)", [("Estat", "aturat a peticio teva")], [])
-                    except Exception:
-                        pass
+                    except Exception as e:      # noqa: BLE001
+                        _registra_error("report de '%s': %s" % (f.titol, e))
                 f.estat = "aturada"
             except Exception as e:
                 f.error = missatge_error(e)
@@ -303,8 +307,8 @@ class Gestor:
                 if not f.report:
                     try:
                         escriu_report(f, f.titol + " (error)", [("Error", f.error)], [])
-                    except Exception:
-                        pass
+                    except Exception as e2:      # noqa: BLE001
+                        _registra_error("report de '%s': %s" % (f.titol, e2))
                 f.estat = "error"        # l'ultim: la finestra ja hi trobara el report
             finally:
                 f.fi = time.time()
@@ -487,6 +491,28 @@ def escriu_report(feina, titol, resum=None, seccions=None):
             pass
     feina.report = path
     return path
+
+
+def _registra_error(text):
+    """Un report que no s'ha pogut escriure va a errors.log (abans es perdia sense dir res)."""
+    try:
+        sys.stderr.write("%s  %s\n" % (time.strftime("%H:%M:%S"), text))
+    except Exception:
+        pass
+
+
+def report_ara(feina):
+    """El report d'una feina que encara corre (boto d'Activitat): el registre fins ara,
+       sense tocar la feina. Si ja ha acabat, el seu report de sempre."""
+    if feina.report and feina.estat != "corrent":
+        return feina.report
+    guarda = feina.report
+    try:
+        fet = (" - %d de %d" % (feina.fet, feina.total)) if feina.total else ""
+        return escriu_report(feina, "%s (en marxa)" % feina.titol,
+                             [("Estat", "en marxa%s: %s" % (fet, feina.text_progres or "..."))], [])
+    finally:
+        feina.report = guarda          # no es el report final: aquell es fara en acabar
 
 
 def llista_reports():
