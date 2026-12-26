@@ -87,3 +87,70 @@ def test_pes_de_les_fonts():
     b = classifica.barreja(reps)
     assert max(b, key=b.get) == "afro_house" and abs(sum(b.values()) - 1) < 1e-9
     assert classifica.barreja({"artista": {"techno": 1.0}}) == {"techno": 1.0}
+
+
+def test_les_fonts_no_s_esperen_entre_elles(tmp_path, monkeypatch):
+    """Cada font va pel seu compte: si MusicBrainz es lent amb uns artistes i Discogs amb uns
+       altres, abans es sumaven (s'esperava la mes lenta de cada artista); ara no."""
+    import time as _t
+    import unittest.mock as um
+    from nucli import config as cfgm
+    monkeypatch.setenv("MUSICA_DADES", str(tmp_path))
+    arts = ["Artista%d" % i for i in range(10)]
+
+    def mb(nom):
+        _t.sleep(0.3 if int(nom[-1]) % 2 == 0 else 0)
+        return {"house": 1.0}
+
+    def dg(_tok, nom, _c=""):
+        _t.sleep(0.3 if int(nom[-1]) % 2 == 1 else 0)
+        return {"Techno": 1.0}
+    cfg = {"classificacio": {"discogs_token": "x", "apple_music": False}}
+    with um.patch.dict(classifica.FONTS, {"musicbrainz": mb, "discogs": dg}):
+        f = Feina("g", "prova")
+        et = classifica.Etiquetes(f, cfg, None)
+        t0 = _t.time()
+        pre = et.precarrega(arts)
+        pre.espera(f, t0)
+        dur = _t.time() - t0
+        assert dur < 2.4, dur            # junts haurien estat 10 x 0.3 = 3 s
+        t1 = _t.time()
+        for a in arts:
+            tags = et.artista(a)
+            assert tags.get("house") and tags.get("Techno"), tags
+        assert _t.time() - t1 < 0.5      # ja era tot a la memoria
+
+
+def test_una_font_que_falla_no_es_torna_a_preguntar_a_la_mateixa_passada(tmp_path, monkeypatch):
+    import unittest.mock as um
+    monkeypatch.setenv("MUSICA_DADES", str(tmp_path))
+    crides = []
+
+    def mb(nom):
+        crides.append(nom)
+        raise OSError("503")
+    with um.patch.dict(classifica.FONTS, {"musicbrainz": mb, "deezer_artista": lambda *a: {}}):
+        f = Feina("g", "prova")
+        et = classifica.Etiquetes(f, {"classificacio": {}}, None)
+        pre = et.precarrega(["A", "B"])
+        pre.espera(f, 0)
+        et.artista("A")
+        et.artista("B")
+        assert sorted(crides) == ["A", "B"]          # un cop cadascun, no dos
+        assert et.fallats == {"A", "B"}               # es tornaran a provar al final
+        assert et.torna_a_provar() == ["A", "B"]
+
+
+def test_escolta_moltes_en_ordre(tmp_path, model, mp3_bo):
+    if not espectre.disponible():
+        pytest.skip("cal ffmpeg")
+    ps = []
+    for i in range(5):
+        p = str(tmp_path / ("c%d.mp3" % i))
+        shutil.copy(mp3_bo, p)
+        ps.append(p)
+    vistos = []
+    n = estils.escolta_moltes(ps, None, lambda i, t, p: vistos.append(p))
+    assert vistos == ps and n == 5
+    assert all(estils.estils(p) for p in vistos)
+    assert estils.escolta_moltes(ps) == 0            # ja escoltades

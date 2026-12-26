@@ -31,6 +31,7 @@ import math
 import os
 import re
 import subprocess
+import threading
 import time
 import urllib.parse
 from collections import Counter
@@ -163,7 +164,7 @@ def repartiment(tags):
 #  Etiquetes d'internet (amb memoria: generes_cau.json)
 # ---------------------------------------------------------------------------
 UA = "MusicaApp/2.0 (eina personal d'etiquetatge)"
-_mb_ultim = [0.0]
+_mb_ultim = [0.0, threading.Lock()]
 _FEINA = [None]        # la feina que pregunta a internet: les esperes miren si l'han aturada
 
 
@@ -181,6 +182,16 @@ def _dorm(s):
         time.sleep(min(0.25, resta))
 
 
+def _torn(ultim, interval):
+    """Una consulta cada `interval` s a una font, encara que la demanin diversos fils
+       (ultim = [hora de l'ultima, candau])."""
+    with ultim[1]:
+        espera = interval - (time.time() - ultim[0])
+        if espera > 0:
+            _dorm(espera)
+        ultim[0] = time.time()
+
+
 def _http_json(url, timeout=15):
     import urllib.request
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
@@ -190,18 +201,16 @@ def _http_json(url, timeout=15):
 
 def _musicbrainz(url):
     import urllib.error
-    for intent in range(4):
-        espera = 1.15 - (time.time() - _mb_ultim[0])      # MusicBrainz: una consulta per segon
-        if espera > 0:
-            _dorm(espera)
-        _mb_ultim[0] = time.time()
+    for intent in range(2):
+        _torn(_mb_ultim, 1.15)                             # MusicBrainz: una consulta per segon
         try:
             return _http_json(url)
         except urllib.error.HTTPError as e:
-            # 503 = massa consultes (o el servidor ple): esperar una mica i tornar-ho a provar un cop
-            if e.code != 503 or intent == 3:
+            # 503 = saturat: un reintent rapid i prou. Si torna a fallar, l'artista es torna a
+            # provar al final amb esperes llargues (abans s'esperava fins a 43 s aqui mateix)
+            if e.code != 503 or intent:
                 raise
-            _dorm((3, 10, 30)[intent])
+            _dorm(3)
 
 
 def _tags_spotify(sp, artista):
@@ -238,7 +247,7 @@ def _tags_lastfm(clau, artista, titol=None):
     return {t["name"]: 3.0 * int(t.get("count", 0) or 0) / 100.0 for t in tags if t.get("name")}
 
 
-_dg_ultim = [0.0]
+_dg_ultim = [0.0, threading.Lock()]
 
 
 def _discogs(url, token):
@@ -246,10 +255,7 @@ def _discogs(url, token):
     import urllib.error
     import urllib.request
     for intent in range(2):
-        espera = 1.05 - (time.time() - _dg_ultim[0])
-        if espera > 0:
-            _dorm(espera)
-        _dg_ultim[0] = time.time()
+        _torn(_dg_ultim, 1.05)
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json",
                                                    "Authorization": "Discogs token=%s" % token})
         try:
@@ -360,7 +366,7 @@ def _tags_deezer(artista, titol):
 
 
 # Les fonts es poden canviar a les proves (sense xarxa)
-_it_ultim = [0.0]
+_it_ultim = [0.0, threading.Lock()]
 GENERICS = {"dance", "electronic", "electronica", "electronic dance", "pop", "music", "alternative",
             "worldwide", "world", "vocal", "club"}     # diuen poc: pesen menys
 
@@ -372,10 +378,7 @@ def _tags_itunes(artista, titol):
     import urllib.error
     net = lambda x: sa(re.sub(r'\s*[\(\[].*$', '', x or "")).strip()
     for intent in range(2):
-        espera = 3.2 - (time.time() - _it_ultim[0])
-        if espera > 0:
-            _dorm(espera)
-        _it_ultim[0] = time.time()
+        _torn(_it_ultim, 3.2)
         try:
             d = _http_json("https://itunes.apple.com/search?media=music&entity=song&limit=15&country=ES&lang=en_us"
                            "&term=" + urllib.parse.quote("%s %s" % (artista, net(titol) or titol)))
@@ -456,6 +459,8 @@ class Etiquetes:
         self.fallats = set()          # artistes amb alguna font que ha fallat (es tornen a provar al final)
         self.fallats_c = set()        # cancons amb alguna font que ha fallat
         self.itunes = (cfg.get("classificacio") or {}).get("apple_music", True)
+        self._lock = threading.Lock()
+        self._fallat_ara = set()      # (on, font, clau) que han fallat en aquesta passada: no insistir
 
     @classmethod
     def _migra(cls, cau):
@@ -505,6 +510,7 @@ class Etiquetes:
         for a in arts:
             self._ara.pop("a:" + sa(artista_principal(a)), None)
         self.fallats.clear()
+        self._fallat_ara.clear()
         self.no_mirats = 0
         return arts
 
@@ -516,15 +522,34 @@ class Etiquetes:
             self.f.say("   (%s %s: la deixo estar per aquesta vegada)" % (NOMS_FONT.get(nom, nom), perque))
 
     def desa(self, forca=False):
-        if self._canvis and (forca or self._canvis >= 25):
-            config.escriu_json(self.ruta, self.cau)
-            self._canvis = 0
+        with self._lock:
+            if self._canvis and (forca or self._canvis >= 25):
+                config.escriu_json(self.ruta, self.cau)
+                self._canvis = 0
+
+    def _desa_resp(self, on, n, k, r):
+        if r is None:
+            with self._lock:
+                self._fallat_ara.add((on, n, k))
+            return
+        with self._lock:
+            self.cau[on].setdefault(n, {})[k] = dict(r)
+            self._canvis += 1
+            if on == "fa" and r:
+                self.respostes[n] += 1
+        if n == "spotify":
+            self._spotify_util(bool(r))
+
+    def _ja(self, on, n, k):
+        return k in self.cau[on].get(n, {})
 
     def _consulta(self, on, k, peticions):
         """Pregunta (alhora, cada font te el seu limit) les fonts que encara no s'han mirat
            per a k; desa el que responen. Torna True si alguna ha fallat."""
-        falten = [(n, a) for n, a in peticions if k not in self.cau[on].get(n, {}) and n not in self.plegades]
-        fallat = any(n in self.plegades and k not in self.cau[on].get(n, {}) for n, _a in peticions)
+        falten = [(n, a) for n, a in peticions if not self._ja(on, n, k) and n not in self.plegades
+                  and (on, n, k) not in self._fallat_ara]
+        fallat = any((n in self.plegades or (on, n, k) in self._fallat_ara) and not self._ja(on, n, k)
+                     for n, _a in peticions)
         if not falten:
             return fallat
         if len(falten) == 1:
@@ -534,15 +559,8 @@ class Etiquetes:
             with ThreadPoolExecutor(max_workers=len(falten)) as ex:
                 res = list(ex.map(lambda x: self._font(x[0], *x[1]), falten))
         for (n, _a), r in zip(falten, res):
-            if r is None:
-                fallat = True
-                continue
-            self.cau[on].setdefault(n, {})[k] = dict(r)
-            self._canvis += 1
-            if on == "fa" and r:
-                self.respostes[n] += 1
-            if n == "spotify":
-                self._spotify_util(bool(r))
+            fallat = fallat or r is None
+            self._desa_resp(on, n, k, r)
         return fallat
 
     def _spotify_util(self, amb_estils):
@@ -564,13 +582,9 @@ class Etiquetes:
                 tot.update(d[k])
         return dict(tot)
 
-    def artista(self, art):
+    def _pet_artista(self, art):
         nom = artista_principal(art or "")
         k = sa(nom)
-        if not k:
-            return {}
-        if "a:" + k in self._ara:
-            return self._ara["a:" + k]
         antic = k in self.cau["fa"].get("antic", {})      # ja te Spotify, MusicBrainz i Last.fm
         pet = []
         if not antic:
@@ -581,6 +595,49 @@ class Etiquetes:
                 pet.append(("lastfm", (self.clau_lfm, nom)))
         if self.token_dg:
             pet.append(("discogs", (self.token_dg, nom, art or "")))
+        return nom, k, antic, pet
+
+    def _pet_canco(self, art, tit):
+        k = sa(artista_principal(art or "")) + "|" + sa(re.sub(r'[\(\[].*$', '', tit or ""))
+        antic = k in self.cau["fc"].get("antic", {})
+        pet = []
+        if self.clau_lfm and not antic:
+            pet.append(("lastfm", (self.clau_lfm, artista_principal(art), tit)))
+        if self.token_dg:
+            pet.append(("discogs_canco", (self.token_dg, artista_principal(art), tit)))
+        if self.itunes:
+            pet.append(("itunes", (artista_principal(art), tit)))
+        return k, antic, pet
+
+    def precarrega(self, artistes=(), cancons=()):
+        """Ho pregunta TOT d'entrada, cada font pel seu compte: un fil per font, que va fent
+           artista rere artista al seu ritme (Discogs 1 per segon, Apple Music 1 cada 3,2 s...).
+           Aixi una font lenta o saturada no fa esperar les altres (abans, per a cada artista
+           s'esperava la mes lenta). Despres artista()/canco() ja ho troben a la memoria."""
+        cues, vist = {}, set()
+
+        def posa(on, k, pet):
+            for n, a in pet:
+                if (on, n, k) in vist or self._ja(on, n, k) or n in self.plegades:
+                    continue
+                vist.add((on, n, k))
+                cues.setdefault(MATEIX_RITME.get(n, n), []).append((on, k, n, a))
+        for art in artistes:
+            _nom, k, _antic, pet = self._pet_artista(art)
+            if k:
+                posa("fa", k, pet)
+        for art, tit in cancons:
+            if art and tit:
+                k, _antic, pet = self._pet_canco(art, tit)
+                posa("fc", k, pet)
+        return Precarrega(self, cues)
+
+    def artista(self, art):
+        nom, k, antic, pet = self._pet_artista(art)
+        if not k:
+            return {}
+        if "a:" + k in self._ara:
+            return self._ara["a:" + k]
         fallat = self._consulta("fa", k, pet)
         tags = self._junta("fa", k)
         if not repartiment(tags) and not antic:
@@ -597,17 +654,9 @@ class Etiquetes:
     def canco(self, art, tit, de_artista, path=None):
         """Etiquetes de la CANCO: Apple Music, Discogs, Last.fm; Deezer si no hi ha res mes; i les
            pistes del fitxer (d'on es va baixar)."""
-        k = sa(artista_principal(art or "")) + "|" + sa(re.sub(r'[\(\[].*$', '', tit or ""))
+        k, antic, pet = self._pet_canco(art, tit)
         if "c:" + k in self._ara:
             return self._ara["c:" + k]
-        antic = k in self.cau["fc"].get("antic", {})
-        pet = []
-        if self.clau_lfm and not antic:
-            pet.append(("lastfm", (self.clau_lfm, artista_principal(art), tit)))
-        if self.token_dg:
-            pet.append(("discogs_canco", (self.token_dg, artista_principal(art), tit)))
-        if self.itunes:
-            pet.append(("itunes", (artista_principal(art), tit)))
         if self._consulta("fc", k, pet):
             self.fallats_c.add(k)
         tags = self._junta("fc", k)
@@ -619,6 +668,68 @@ class Etiquetes:
         if path:
             tags = dict(Counter(tags) + Counter(pistes_fitxer(path)))
         return tags
+
+
+MATEIX_RITME = {"discogs_canco": "discogs", "deezer": "deezer_artista"}   # comparteixen el limit
+
+
+class Precarrega:
+    """Els fils de Etiquetes.precarrega: un per font."""
+
+    def __init__(self, et, cues):
+        self.et, self.cues = et, cues
+        self.fets = Counter()
+        self.parat = False
+        self.total = sum(len(v) for v in cues.values())
+        self.fils = [threading.Thread(target=self._corre, args=(g, v), daemon=True) for g, v in cues.items()]
+        for t in self.fils:
+            t.start()
+
+    def _corre(self, g, items):
+        et = self.et
+        for on, k, n, a in items:
+            if self.parat or n in et.plegades or (n == "spotify" and et.sp is None):
+                break
+            if not et._ja(on, n, k):
+                try:
+                    r = et._font(n, *a)
+                except Aturada:
+                    self.parat = True
+                    break
+                except Exception:      # noqa: BLE001
+                    r = None
+                et._desa_resp(on, n, k, r)
+                et.desa()
+            self.fets[g] += 1
+
+    def viu(self):
+        return any(t.is_alive() for t in self.fils)
+
+    def atura(self):
+        self.parat = True
+
+    def com_va(self):
+        return ", ".join("%s %d/%d" % (NOMS_FONT.get(g, g), self.fets[g], len(v)) for g, v in self.cues.items())
+
+    def espera(self, f, t0, cada=None):
+        """Espera que totes les fonts acabin, dient com van. cada(): cada 40 s (resultats parcials)."""
+        if not self.total:
+            return
+        if self.viu():
+            f.say("")
+            f.say("== Acabant de preguntar a internet (cada font al seu ritme) ==")
+        ultim = time.time()
+        while self.viu():
+            f.comprova()
+            f.progres(sum(self.fets.values()), self.total, "Internet: " + self.com_va())
+            if time.time() - ultim >= 60:
+                f.say("   %s (%s)" % (self.com_va(), _durada(time.time() - t0)))
+                ultim = time.time()
+                if cada:
+                    cada()
+            time.sleep(0.5)
+        self.et.desa(forca=True)
+        f.say("   Internet fet: %s (%s)" % (self.com_va(), _durada(time.time() - t0)))
 
 
 # ---------------------------------------------------------------------------
@@ -1022,22 +1133,39 @@ def _proposa_generes(f, quina=None):
     f.parcial = lambda: res
     de_art = {}
 
+    # Internet: cada font comenca ja pel seu compte (fils), mentre aqui s'escolta
+    pre = et.precarrega([complet.get(a, a) for a in per_artista])
+    try:
+        return _proposa_generes_2(f, fitxers, per_artista, complet, canco_art, et, pre, t0, res, de_art)
+    finally:
+        pre.atura()
+
+
+def _escolta_totes(f, fitxers, t0, de=""):
+    """El model escolta les que encara no ha escoltat (ffmpeg i model alhora), dient com va."""
+    falten = [p for p in fitxers if estils.estils(p) is None]
+    if not falten:
+        return
+    f.say("")
+    f.say("== Escoltant com sona cada canco%s (%d de %d encara no les havia escoltat) ==" % (de, len(falten), len(fitxers)))
+
+    def cada(i, n, p):
+        if i % 10 == 1:
+            f.progres(i - 1, n, "Escoltant: " + os.path.basename(p))
+        if i % 100 == 0:
+            biblioteca.desa_cau()
+            f.say("   %d de %d escoltades (%s)" % (i, n, _durada(time.time() - t0)))
+    estils.escolta_moltes(falten, f.comprova, cada, lambda t: f.say("   (%s)" % t))
+    biblioteca.desa_cau()
+    f.say("   Escoltades (%s)" % _durada(time.time() - t0))
+
+
+def _proposa_generes_2(f, fitxers, per_artista, complet, canco_art, et, pre, t0, res, de_art):
     # 1) Com sona cada canco (el model d'Essentia, sense internet): el que mes pesa
+    cfg = et.cfg
     model = _model_a_punt(f, cfg.get("classificacio") or {})
     if model:
-        falten = [p for p in fitxers if estils.estils(p) is None]
-        f.say("")
-        f.say("== Escoltant com sona cada canco (%d de %d encara no les havia escoltat) ==" % (len(falten), len(fitxers)))
-        for i, p in enumerate(falten, 1):
-            f.comprova()
-            f.progres(i - 1, len(falten), "Escoltant: " + os.path.basename(p))
-            _escolta(f, p)
-            if i % 100 == 0:
-                biblioteca.desa_cau()
-                f.say("   %d de %d escoltades (%s)" % (i, len(falten), _durada(time.time() - t0)))
-        biblioteca.desa_cau()
-        f.say("")
-        f.say("== Preguntant a internet per cada artista ==")
+        _escolta_totes(f, fitxers, t0)
 
     def suma():
         """Per CANCO: el model (com sona) i el que diu internet de l'artista, amb PES_FONTS."""
@@ -1073,6 +1201,15 @@ def _proposa_generes(f, quina=None):
                     etiquetes.setdefault(k, Counter())[t.lower()] += 2 * w
         return comptes, exemples, etiquetes, sense
 
+    def parcial():
+        with et._lock:
+            for a in per_artista:
+                de_art[a] = et._junta("fa", sa(a))
+        c, e, t, sn = suma()
+        res.update(grups=_amb_exemples(agrupa(c), e, t), sense=sn)
+    pre.espera(f, t0, parcial)
+    f.say("")
+    f.say("== Ajuntant el que diu cada font per a cada artista ==")
     for i, (art, n) in enumerate(per_artista.most_common(), 1):
         f.comprova()
         f.progres(i - 1, len(per_artista), art)
@@ -1096,6 +1233,11 @@ def _proposa_generes(f, quina=None):
         while time.time() < fi:
             f.comprova()
             time.sleep(min(1.0, max(0.0, fi - time.time())))
+        p2 = et.precarrega(torna)
+        try:
+            p2.espera(f, t0)
+        finally:
+            p2.atura()
         for j, a in enumerate(torna, 1):
             f.comprova()
             f.progres(j - 1, len(torna), a)
@@ -1296,7 +1438,24 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
         f.parcial = res
     so = espectre.disponible()
     model = vol_gen and _model_a_punt(f, cl)
+    t0 = time.time()
+    # Internet comenca ja, cada font pel seu compte (fils), mentre aqui s'escolta i s'apren
+    sp = _spotify_si_pot(f, cfg) if vol_gen else None
+    et = Etiquetes(f, cfg, sp) if vol_gen else None
+    pre = None
+    if et is not None:
+        at = [biblioteca.art_tit(p) for p in fitxers]
+        pre = et.precarrega([a for a, _t in at if a], [(a, t) for a, t in at if a and t])
+    try:
+        return _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrels, fitxers, base,
+                          desc, propostes, res, so, model, t0, et, pre, totes_energia, parcial, report, camps)
+    finally:
+        if pre is not None:
+            pre.atura()
 
+
+def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrels, fitxers, base,
+               desc, propostes, res, so, model, t0, et, pre, totes_energia, parcial, report, camps):
     # --- el que ja tens classificat ensenya el programa (veins) ---
     f.say("== Aprenent de les teves cancons ==")
     if not so:
@@ -1306,6 +1465,9 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     if so:
         totes = fitxers_de(base)
         mostra_ = [p for p in totes if _te_classificacio(p, mapa)]
+        if model:
+            ja = set(mostra_)
+            _escolta_totes(f, mostra_ + [p for p in fitxers if p not in ja], t0)
         noves = [p for p in mostra_ if not (biblioteca.info(p) or {}).get("ft")]
         if noves:
             f.say("   Escoltant %d cancons que encara no coneixia (nomes la primera vegada)..." % len(noves))
@@ -1353,8 +1515,8 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
         f.say("   Per proposar l'energia em calen almenys 20 cancons teves que ja en tinguin.")
 
     # --- les propostes ---
-    sp = _spotify_si_pot(f, cfg) if vol_gen else None
-    et = Etiquetes(f, cfg, sp) if vol_gen else None
+    if pre is not None:
+        pre.espera(f, t0)
     f.say("")
     f.say("== Proposant per a %d cancons de %s ==" % (len(fitxers), ", ".join(arrels)))
     f.say("   Nomes et proposo canvis: no toco res fins que no ho apliquis.")

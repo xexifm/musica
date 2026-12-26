@@ -436,6 +436,16 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `classificacio.model_so` (Configuracio > Soulseek i Spotify > Com sona). Les proves no el baixen
    (conftest posa `estils.prepara` a False; `test_estils` fa servir una sessio falsa).
 
+54. **Fonts en paral.lel** (report del 26/12: 36 min i nomes 216 de 606 artistes; MusicBrainz amb 503
+   a estones feia esperar 43 s a cada artista i Discogs l'esperava). `Etiquetes.precarrega` = UN FIL
+   PER FONT (`Precarrega`, `MATEIX_RITME`: discogs i discogs_canco comparteixen limit) que fa tots els
+   artistes/cancons al seu ritme; comenca en obrir la feina i va ALHORA que escoltar. `espera()` diu
+   com va cada font cada minut; despres `artista()/canco()` ho troben a la memoria. El que falla va a
+   `_fallat_ara` (no es torna a preguntar a la mateixa passada) i a `fallats` -> passades del final
+   (tambe amb `precarrega`). Els limits (`_torn`, amb candau) son segurs entre fils. MusicBrainz: un
+   sol reintent de 3 s (la paciencia es al final). `estils.escolta_moltes`: ffmpeg descodifica les
+   seguents mentre el model escolta (2 fils; ~40% mes rapid).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

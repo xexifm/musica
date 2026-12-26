@@ -197,8 +197,11 @@ def analitza(p):
         return e["st"]
     if _ses[0] is None:
         return None
+    return _desa(e, _audio(p))
+
+
+def _desa(e, y):
     np = espectre._numpy()
-    y = _audio(p)
     if y is None:
         e["st"], e["stv"] = {}, VERSIO     # no es pot escoltar: no ho tornem a provar cada cop
         return {}
@@ -208,6 +211,47 @@ def analitza(p):
     e["em"] = base64.b64encode(emb.astype(np.float16).tobytes()).decode("ascii")
     e["stv"] = VERSIO
     return e["st"]
+
+
+def escolta_moltes(paths, comprova=None, cada=None, avis=None):
+    """Escolta les que encara no s'han escoltat. Mentre el model n'escolta una, ffmpeg ja
+       descodifica les seguents (cada cosa es la meitat del temps): gairebe el doble de rapid.
+       comprova(): pot llancar Aturada. cada(fetes, total, path). avis(text) si una falla."""
+    import collections
+    import itertools
+    from concurrent.futures import ThreadPoolExecutor
+    if _ses[0] is None:
+        return 0
+    falten = []
+    for p in paths:
+        e = biblioteca.info(p)
+        if e is not None and not (e.get("st") is not None and e.get("stv") == VERSIO):
+            falten.append(p)
+    it = iter(falten)
+    ex = ThreadPoolExecutor(max_workers=2)
+    pend = collections.deque((p, ex.submit(_audio, p)) for p in itertools.islice(it, 3))
+    n = 0
+    try:
+        while pend:
+            p, fu = pend.popleft()
+            seg = next(it, None)
+            if seg is not None:
+                pend.append((seg, ex.submit(_audio, seg)))
+            if comprova:
+                comprova()
+            try:
+                e = biblioteca.info(p)
+                if e is not None:
+                    _desa(e, fu.result())
+            except Exception as err:      # noqa: BLE001 - una canco que falla no atura res
+                if avis:
+                    avis("no he pogut escoltar %s: %s" % (os.path.basename(p), err))
+            n += 1
+            if cada:
+                cada(n, len(falten), p)
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    return n
 
 
 def estils(p):
