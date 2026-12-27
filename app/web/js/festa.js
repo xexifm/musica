@@ -100,9 +100,9 @@ function pintaPassar() {
       ${P.cancons.map((x) => `<tr><td style="width:34px"><input type="checkbox" data-p="${h(x.path)}" ${T.has(x.path) ? "checked" : ""} ${x.tens ? "disabled" : ""}></td>
         <td>${canco({ title: x.titol, artists: [x.artista] }, x.tens ? ` <span class="etiqueta ok" title="${h(x.tens)}">ja la tens</span>` : "")}</td><td class="suau petit" style="white-space:nowrap">${h(x.festa)}</td>
         <td class="num" ${x.br && x.br < P.kbps - 5 ? `style="color:var(--err)"` : ""}>${x.br || ""}</td><td>${khzBarra(x.khz, P.minim, x.path)}</td>
-        <td class="acc">${botonsFitxer(x.path, { track: { artista: x.artista, titol: x.titol } })}</td></tr>`).join("")}</tbody></table></div>
-    <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="fs-n">${T.size}</b> marcades</span><span class="espai"></span>
-      <button class="btn prim gran" id="fs-passa">${ico("moure")}Passar a la col·lecció</button></div>`;
+        <td class="acc">${botonsFitxer(x.path, { track: { artista: x.artista, titol: x.titol } })}</td></tr>`).join("")}</tbody></table>
+    <div class="barra-accio estatica"><span class="suau"><b style="color:var(--text)" id="fs-n">${T.size}</b> marcades</span><span class="espai"></span>
+      <button class="btn prim gran" id="fs-passa">${ico("moure")}Passar a la col·lecció</button></div></div>`;
   lligaMarca("passar", () => P.cancons.filter((x) => !x.tens).map((x) => x.path), T, pintaPassar);
   $$("input[data-p]", c).forEach((x) => (x.onchange = () => { x.checked ? T.add(x.dataset.p) : T.delete(x.dataset.p); $("#fs-n").textContent = T.size; }));
   $("#fs-passa").onclick = async () => {
