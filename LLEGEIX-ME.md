@@ -169,8 +169,11 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   Traxsource, Bandcamp, Juno, Apple Music, SoundCloud i les de subscripció
   (DJcity, ZIPDJ, VOLUMO). Quines surten es tria a Configuració › Botigues.
 - **Remixos**: tries cançons de la col·lecció i de cadascuna et baixa fins a
-  **3 remixos diferents** per triar (vegeu *Per triar*). El que tries va a
-  `1 Noves\Remixos` amb «REMIX» davant de l'artista; els altres s'esborren.
+  **3 remixos diferents** (de tres persones diferents, els que més gent té) per
+  triar (vegeu *Per triar*). Si a Soulseek n'hi ha menys de tres, mira les
+  descàrregues obertes de SoundCloud. No t'ofereix els que ja tens, siguin a
+  `Remixos` o a `2 Música`. El que tries va a `1 Noves\Remixos` amb «REMIX»
+  davant de l'artista; els altres s'esborren.
 - **Mode festa**: vegeu el punt 5.
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate, tall de
@@ -275,7 +278,11 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   i MusicBrainz) i et proposa any, caràtula (les dues de costat), títol/artista i
   treure brossa, cada canvi amb la seva **puntuació**; tu tries quins
   s'apliquen. El que desmarques (o descartes amb la ✕) **no te'l torna a
-  proposar**. Es pot desfer.
+  proposar**. L'**any** és el de la cançó, no el d'una reedició: només te'l
+  proposa si no en tens o si és més antic que el teu. El que ja ha preguntat ho
+  recorda dos mesos; si una font no contesta, t'ho diu. *Desfer l'últim* torna
+  enrere cada *Aplicar* (fins als 5 últims), també la caràtula i el nom del
+  fitxer, sense tocar el gènere ni l'energia.
 - **Duplicats**: agrupa les còpies de la mateixa cançó i proposa quedar-se la
   de més qualitat (si empaten, la de `2 Música`). Pots triar **diverses carpetes**
   alhora (p. ex. `2 Música` i `1 Noves`, per trobar una cançó nova que ja tenies)
@@ -332,13 +339,17 @@ rekordbox.
    d'Spotify. Al rekordbox, crea un cop una **llista intel·ligent** amb la regla
    *Gènere és «Automatic»* i activa l'anàlisi automàtica en importar.
 2. **Durant**: a *Mode festa*, tria la llista i *Començar la festa*. Cada 30
-   segons mira si hi ha cançons noves:
+   segons mira si hi ha cançons noves (també mentre en baixa d'altres):
    - les que ja tens no es baixen, però surten a la llista de la festa;
    - les altres es busquen a Soulseek (prefereix 320 kbps, accepta des de 192,
-     **sense** mirar els kHz: a la festa mana la rapidesa) i es desen a
+     **sense** mirar els kHz: a la festa mana la rapidesa; però sí que sigui la
+     cançó demanada i no un karaoke, un directe o un altre remix) i es desen a
      `2 Música\Festa\<data>` amb títol, artista, any, caràtula i el gènere
-     **«Automatic»**. Cada una triga d'1 a 5 minuts; les que no surten es tornen
-     a buscar cada 5 minuts (3 cops).
+     **«Automatic»**. Se'n baixen fins a 10 alhora i cada una triga d'1 a 5
+     minuts; les que no surten es tornen a buscar de seguida amb un nom més simple
+     i, si cal, al cap de 5 minuts. Amb els botons de la fila les pots tornar a
+     buscar o treure. Si algú treu una cançó de la llista abans que es baixi, ja
+     no es baixa.
    - quan n'arriba una, t'avisa (també amb una notificació de Windows si no
      estàs mirant el programa).
 3. Al rekordbox: **rekordbox xml › Musica › Festes › Festa <data>** › clic
@@ -348,8 +359,10 @@ rekordbox.
    les pots repassar (Qualitat, Dades d'Spotify) i quedar-te-les, o esborrar la carpeta.
 
 Mentre la festa està en marxa, la resta de baixades esperen (Soulseek només
-deixa una connexió per usuari) i el programa ha d'estar obert. Si el tanques i
-el tornes a obrir el mateix dia, pots *Continuar la festa d'avui*.
+deixa una connexió per usuari) i el programa ha d'estar obert. Si en comences una
+mentre hi ha una altra baixada, la pantalla et deixa **pausar-la i començar la
+festa**. Si tanques el programa, la pots *Continuar* durant 12 hores, encara que
+hagi passat la mitjanit.
 
 ---
 

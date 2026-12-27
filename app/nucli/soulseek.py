@@ -139,6 +139,8 @@ class Sockseek:
         q = self.c["qualitat"]
         self.min_bitrate = int(q.get("kbps_minim") or 320)
         self._conf = None
+        self._proc = None
+        self.extra = []                 # opcions de mes en els lots (mode festa)
         self._bloq = threading.Lock()
 
     def disponible(self):
@@ -194,6 +196,7 @@ class Sockseek:
             if self.feina:
                 self.feina.say("   !! no he pogut engegar el sockseek: %s" % e)
             return 1, str(e)
+        self._proc = p
         if self.feina:
             self.feina.registra_proces(p)
         linies = []
@@ -248,6 +251,11 @@ class Sockseek:
                            "acaba mai): l'he parat i continuo amb les que falten." % (quiet_max // 60))
         return p.returncode, "\n".join(linies)
 
+    def talla(self):
+        """Para el lot que corre (mode festa: una de lenta no fa esperar les peticions noves)."""
+        if self._proc is not None and self._proc.poll() is None:
+            self._proc.kill()
+
     def args_qualitat(self, minim=None):
         return ["--format", "mp3", "--min-bitrate", str(minim or self.min_bitrate)]
 
@@ -265,7 +273,7 @@ class Sockseek:
                 w.writerow([t.get("_ca") or ", ".join(t["artists"]), t.get("_ct") or t["title"], "",
                             t.get("dur") or ""])
         try:
-            args = [tmpcsv, "-o", outdir] + self.args_qualitat()
+            args = [tmpcsv, "-o", outdir] + self.args_qualitat() + self.extra
             if bandejats:
                 args += ["--banned-users", ",".join(sorted(bandejats))]
             return self.corre(args, en_linia=en_linia, quiet_max=quiet_max or SILENCI_LOT)

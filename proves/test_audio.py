@@ -39,17 +39,23 @@ def test_aplicar_i_desfer(tmp_path, mp3_bo):
     t.add(COMM(encoding=3, lang="eng", desc="", text="brossa"))
     t.save(p, v2_version=3)
     assert etiquetes.brossa(p) == ["COMM"]
-    guarda = etiquetes.copia_frames(p)
+    guarda = etiquetes.copia_tag(p)
     etiquetes.aplica(p, nou_any="1999", treu_brossa=True)
     t = ID3(p)
     assert str(t["TDRC"].text[0]) == "1999" and "TALB" in t and "TCON" in t and not t.getall("COMM")
-    etiquetes.desa_backup([{"path": p, "frames": guarda}])
+    etiquetes.desa_backup([{"path": p, "canvis": ["any", "brossa"], "tag": guarda}])
+    t.delall("TCON")
+    t.add(TCON(encoding=3, text="House"))          # el genere que hi poses despres no s'ha de perdre
+    t.save(p, v2_version=3)
 
     class F:
         def say(self, *a):
             pass
     etiquetes.desfes(F())
-    assert ID3(p).getall("COMM")
+    t = ID3(p)
+    assert str(t.getall("COMM")[0].text[0]) == "brossa" and "TDRC" not in t
+    assert t["TCON"].text == ["House"] and t["TALB"].text == ["+3"]
+    assert etiquetes.info_backup() is None
 
 
 def test_estadistiques(tmp_path, mp3_bo):

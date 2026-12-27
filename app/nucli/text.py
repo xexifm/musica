@@ -174,11 +174,70 @@ def unic(path):
     return "%s (%d)%s" % (a, i, e)
 
 
-def clau_canco(artistes, titol):
-    """Clau estable d'una canco (per ignorar-la, per no repetir-la...)."""
+def clau_canco(artistes, titol, versio=True):
+    """Clau estable d'una canco (per ignorar-la, per no repetir-la...). Un remix en te una altra:
+       "Levels (Skrillex Remix)" quedava igual que "Levels" i, amb totes dues a les llistes (o
+       demanades a la festa), la segona es donava per repetida i no es baixava mai.
+       versio=False: la clau d'abans (per reconeixer el que es va desar amb aquella)."""
     if isinstance(artistes, (list, tuple)):
         artistes = ", ".join(artistes)
-    return "%s|%s" % (" ".join(sorted(atoks(artistes))), _nucli(titol) or sa(titol).strip() or brut(titol))
+    nucli = _nucli(titol) or sa(titol).strip() or brut(titol)
+    de = sorted(versio_de(titol) - set(nucli.split())) if versio else []
+    return "%s|%s" % (" ".join(sorted(atoks(artistes))), " ".join([nucli] + de))
+
+
+# ---------------------------------------------------------------------------
+#  Remixos: de quina canco es un fitxer i de qui es el remix (remixos.py, opcions.py)
+# ---------------------------------------------------------------------------
+_EXT = re.compile(r'\.(mp3|wav|flac|m4a|aac|ogg|aiff?|opus)$', re.I)
+_ES_REMIX = re.compile(r"\b(?:remix(?:ed|es)?|rmx|bootleg|rework(?:ed)?|re-?edit|flip|mash-?up|dub mix)\b|"
+                       r"\bvip\b(?=\s*(?:mix|edit|remix|[\)\]]|$))", re.I)
+_NO_REMIX = {'acoustic', 'live', 'instrumental', 'karaoke', 'acapella', 'cappella', 'piano', 'unplugged', 'demo',
+             'orchestral', 'symphonic', 'lyric', 'lyrics', 'cover', 'backing', 'tribute', 'nightcore', 'slowed'}
+
+
+def pla(s):
+    """El text per comparar noms de fitxer: sense accents, signes, guions baixos ni apostrofs
+       ("Don't Start Now" = "dont_start_now")."""
+    return brut(re.sub(r"['\u2018\u2019`\u00b4]", "", _EXT.sub("", s or "")))
+
+
+def sense_prefix(artista, prefix):
+    """"REMIX Fisher" -> "Fisher" (el prefix que posa Remixos davant de l'artista)."""
+    p = (prefix or "").strip()
+    return re.sub(r'^%s\s+' % re.escape(p), '', artista or "", flags=re.I) if p else (artista or "")
+
+
+def remix_de(nom, titol=""):
+    """De qui es el remix que hi ha en un fitxer: {"chris", "lake"}; {"remix"} si no ho diu; None si
+       no es cap remix (l'original, una Extended Mix, una Radio Edit, un directe...)."""
+    s = _EXT.sub("", nom or "").replace("_", " ")
+    te = _ES_REMIX.search(s)
+    qui = set()
+    for m in _VERSIO_DE.finditer(s):
+        if te or m.group(2).lower() in ("edit", "mix", "dub"):       # "(Taylor's Version)" no es cap remix
+            qui |= {w for w in pla(m.group(1)).split() if len(w) > 1 and w not in _GENERIQUES and not w.isdigit()}
+    if not te and (not qui or qui & _NO_REMIX):
+        return None
+    if te and not qui:                  # "Fisher Losing It Chris Lake Remix": el que hi ha entre el titol i "remix"
+        abans, t = " %s " % pla(s[:te.start()]), " %s " % pla(titol)
+        if t.strip() and t in abans:
+            qui = {w for w in abans.split(t, 1)[1].split() if len(w) > 1 and w not in _GENERIQUES and not w.isdigit()}
+    return frozenset(qui - {"remix"}) or frozenset({"remix"})
+
+
+def es_de_la_canco(nom, ruta, artista, titol):
+    """2 si el fitxer es d'aquesta canco (titol i artista), 1 si ho sembla (el titol i prou, pero es llarg) i
+       0 si no. "Stay With Me" no es "Stay": un titol curt ha de ser sencer. nom: el del fitxer; ruta: amb les
+       carpetes, que de vegades es l'unic lloc on surt l'artista."""
+    treu = lambda x: re.sub(r"['\u2018\u2019`\u00b4]", "", _EXT.sub("", x or "").replace("_", " "))   # noqa: E731
+    net = pla(re.split(r'\s[-\u2013\u2014]\s|(?<=\S)\s*[\(\[]', titol or "")[0]) or pla(titol)
+    art = bool(atoks(artista) & atoks_tot(ruta or nom))
+    llarg = len(net) >= 8 and len(net.split()) >= 2
+    if keys_from(treu(nom)) & (keys_titol(treu(titol)) | {net}):
+        return 2 if art else (1 if llarg else 0)
+    dins = " %s " % net in " %s " % pla(nom) or (len(net) >= 10 and net.replace(" ", "") in pla(nom).replace(" ", ""))
+    return 1 if art and dins and len(net) >= 7 else 0
 
 
 VERSIO = re.compile(r'\b(remix|rmx|bootleg|rework|extended|edit|mix|version|versio|'

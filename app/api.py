@@ -350,16 +350,26 @@ class Api:
     # ------------------------------------------------------------ mode festa
     def festa_estat(self):
         from nucli import festa
+        cua = next((x for x in GESTOR.en_cua() if x["tipus"] == "festa"), None)
         e = festa.estat()
-        if not e:
+        if not e and not cua:
             return None
-        e = dict(e)
+        e = dict(e or {"data": "", "peticions": {}})
         f = GESTOR.actual
+        # a la cua: la pantalla ho diu i deixa passar-la davant (abans semblava que no feia res)
+        e["cua"] = {"id": cua["id"], "davant": f.titol if f and f.estat == "corrent" else "",
+                    "davant_id": f.id if f and f.estat == "corrent" else None} if cua else None
+        e["continuable"] = festa.pot_continuar(e)
         e["en_marxa"] = bool(f and f.tipus == "festa" and f.estat == "corrent")
         e["feina_id"] = f.id if e["en_marxa"] else None
         e["peticions"] = [dict(e["peticions"][c], clau=c) for c in reversed(e.get("ordre", []))
                           if c in e["peticions"]]
         return e
+
+    def festa_ordre(self, clau, que):
+        """Una peticio: "torna" a buscar-la o "treu"-la (no la vols a la festa)."""
+        from nucli import festa
+        return festa.ordena(clau, que)
 
     # ------------------------------------------------------------ alternatives i etiquetes
     def cancons_grup(self, on, camp, valor):

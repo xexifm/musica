@@ -32,7 +32,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/api.py` | Metodes que crida la finestra. Taula `FEINES`: tipus -> (titol, funcio, exclusiva). |
 | `app/nucli/feines.py` | Feines en segon pla (registre, progres, aturar) i reports. Nomes UNA exclusiva alhora. |
 | `app/nucli/accions.py` | Porta d'entrada (nomes reexporta). Cada tasca te el seu modul: `comu` (utilitats), `llistes`, `baixar` (+ resultat a ma, baixada programada), `remixos`, `qualitat`, `etiquetar`, `duplicats`, `cerca`, `diagnostic`, `festa`. Les que eren "s/n per consola" son PROPOSAR -> finestra -> APLICAR. |
-| `app/nucli/festa.py` | Mode festa: bucle que mira una llista compartida, baixa les peticions (>=192, sense kHz) a `2 Musica\Festa\<data>` amb genere "Automatic", estat a `festa.json`. |
+| `app/nucli/festa.py` | Mode festa (regla 59): bucle que mira una llista compartida, baixa les peticions (>=192, sense kHz) a `2 Musica\Festa\<data>` amb genere "Automatic", estat a `festa.json`. |
 | `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 3: `carpetes.base` + derivades). Secrets DPAPI. Migracions v1 i v2 i importacio del sistema antic. |
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
@@ -521,6 +521,31 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      L'encert real nomes se sap amb les cancons de l'usuari (`encert_energia`).
    - REBUTJAT per l'usuari (27/12), no ho tornis a proposar: aprendre de les seves llistes d'Spotify, llistes que
      no son un estil ("80", "Italia") i acceptar soles les propostes de nota molt alta.
+
+59. **Estudi de Remixos, Mode festa i Dades d'Spotify** (27/12/2026, ronda 16; proves a `test_eines.py` i
+   `test_festa.py`):
+   - **`clau_canco` distingeix el remix** ("avicii|levels skrillex"): abans era la de l'original i, amb tots dos a les
+     llistes (o demanats a la festa), el segon es donava per repetit. `versio=False` = la clau d'abans, per reconeixer
+     el que es va desar aixi (descarts, `ignorades()` es refa sola, `grups_pendents`).
+   - **Quin remix es**: `text.remix_de(nom, titol)` (de qui; None si no ho es: Radio Edit, Extended, directe) i
+     `text.es_de_la_canco(nom, ruta, artista, titol)` ("Stay With Me" no es "Stay"; l'artista ha de sortir al nom o a la
+     ruta). Fes-los servir en lloc d'un regex nou.
+   - **Remixos**: 3 opcions = 3 REMIXADORS (`busca(clau=)`), primer els que mes gent te (`populars`), sense els que ja
+     tens (`remixos.Tinc`: a tota la biblioteca; `rd` a la memoria = de quina canco es, sobreviu a moure i etiquetar).
+     Cada opcio es prova de `FONTS` usuaris. SoundCloud omple fins a 3 i tambe es tria. Grup "r:" + clau (no la ruta).
+     `opcions.nom_remix`: amb quin nom es desa.
+   - **Festa** (`_Festa`): lots de `LOT` amb `baixar._lot(cada=)`; mentre baixa segueix llegint la llista i escrivint el
+     rekordbox.xml; `revisa_versio` si, kHz no; el 2n intent, de seguida amb `consulta_simple`; si res arriba en `LENTA` s
+     i hi ha peticions noves, talla el lot. Sense Soulseek no es gasten intents. La finestra no toca `festa.json` mentre
+     corre: `festa.ordena(clau, "torna"|"treu")` ho encua. Es pot continuar 12 h (no per la data). A la cua, la pantalla ho diu.
+   - **L'any** (`dades.any_original`): Spotify dona el de l'ALBUM (sovint una reedicio). Mesurat amb 60 classics, +-1 any:
+     iTunes 54, el de l'album 31, MusicBrainz 7 de 20. Es pren el mes antic dels que han trobat la canco, i nomes es
+     proposa si no en tens o el teu es mes nou. Tambe en baixar (`any_de_debo` a `a_nou`; a la festa no, per rapidesa).
+   - **Fonts**: `dades.candidats` pregunta UN cop i despres es puntua com calgui; `Memoria` (`dades_cau.json`, 60 dies);
+     iTunes una cada 3 s amb reintents (dona 403 molt sovint). El que falla surt a `avisos`; `SENSE_XARXA` seguides -> error.
+     Amb `sid` no es busca pel nom ni es proposa titol (si es diferent, l'ha canviat l'usuari).
+   - **Desfer**: `etiquetes.copia_tag` (l'etiqueta sencera, a `etiquetes_abans/`), `MAX_LOTS` lots, i nomes torna els
+     camps canviats: abans tornava TOTS els camps de text i es perdia el genere i l'energia posats despres.
 
 ## Coses externes que canvien
 

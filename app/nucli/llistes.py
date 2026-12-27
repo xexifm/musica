@@ -16,7 +16,15 @@ from .comu import _carpetes, track_publica
 #  Ignorades ("no me la tornis a proposar")
 # ---------------------------------------------------------------------------
 def ignorades():
-    return config.llegeix_json(config.ruta_dades("ignorades.json"), {}) or {}
+    ruta = config.ruta_dades("ignorades.json")
+    d = config.llegeix_json(ruta, {}) or {}
+    clau = lambda k, v: clau_canco(v["artistes"], v["titol"]) if v.get("titol") else k    # noqa: E731
+    if any(clau(k, v) != k for k, v in d.items()):      # desades quan un remix tenia la clau de l'original
+        with config.canvia_json(ruta, {}) as d:
+            nou = {clau(k, v): v for k, v in d.items()}
+            d.clear()
+            d.update(nou)
+    return d
 
 
 def ignora(tracks, si=True):

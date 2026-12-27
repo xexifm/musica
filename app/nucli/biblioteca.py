@@ -141,7 +141,7 @@ def info(p, cau=None):
     return d
 
 
-_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d", "gu")
+_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d", "gu", "rd")
 
 
 def desa_genere_teu(p, genere):
@@ -199,6 +199,14 @@ def desa_sid(p, sid):
     e = info(p)
     if e is not None and sid:
         e["sid"] = sid
+
+
+def desa_remix_de(p, clau):
+    """De quina canco es aquest remix (text.clau_canco): encara que el fitxer porti un altre titol o
+       l'artista sigui qui fa el remix, i el moguis on el moguis, Remixos sap que ja en tens."""
+    e = info(p)
+    if e is not None and clau:
+        e["rd"] = clau
 
 
 def desa_origen(p, genere="", ruta=""):

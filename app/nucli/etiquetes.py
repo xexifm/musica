@@ -135,22 +135,21 @@ def brossa(path):
         return []
 
 
-def copia_frames(path):
-    """Els camps de text del fitxer (per a la copia de seguretat)."""
+FRAMES = {"titol": ("TIT2", "TPE1"), "any": ("TDRC", "TYER", "TDAT"), "caratula": ("APIC",)}   # (brossa: la resta)
+
+
+def copia_tag(path, amb_caratula=False):
+    """L'etiqueta sencera del fitxer, en bytes (per poder-la desfer tal com era)."""
     from mutagen.id3 import ID3
-    guarda = {}
+    out = io.BytesIO()
     try:
         tags = ID3(path)
+        if not amb_caratula:
+            tags.delall("APIC")
+        tags.save(out)
     except Exception:
-        return guarda
-    for k, fr in tags.items():
-        if k.split(":")[0] == "APIC":
-            continue
-        try:
-            guarda[k] = [str(x) for x in fr.text]
-        except Exception:
-            pass
-    return guarda
+        return b""
+    return out.getvalue()
 
 
 def aplica(path, nou_titol=None, nou_artista=None, nou_any=None, nova_caratula=None, treu_brossa=False):
@@ -203,28 +202,95 @@ def copia_etiquetes(orig, desti):
 # ---------------------------------------------------------------------------
 #  Copia de seguretat i desfer
 # ---------------------------------------------------------------------------
+MAX_LOTS = 5           # quants "Aplicar" es poden desfer (d'un en un)
+
+
 def ruta_backup():
     return config.ruta_dades("backup_etiquetes.json")
 
 
+def _dir_backup():
+    return os.path.join(config.carpeta_dades(), "etiquetes_abans")
+
+
+def _lots():
+    d = config.llegeix_json(ruta_backup(), None) or {}
+    return d["lots"] if "lots" in d else ([d] if d.get("items") else [])     # (la d'abans: nomes l'ultim)
+
+
+def _desa_lots(lots):
+    config.escriu_json(ruta_backup(), {"lots": lots})
+    bons = {it["tag"] for l in lots for it in l["items"] if it.get("tag")}
+    if os.path.isdir(_dir_backup()):
+        for n in os.listdir(_dir_backup()):
+            if n.endswith(".id3") and n not in bons:
+                try:
+                    os.remove(os.path.join(_dir_backup(), n))
+                except OSError:
+                    pass
+
+
 def desa_backup(items):
-    config.escriu_json(ruta_backup(), {"quan": time.strftime("%d/%m/%Y %H:%M"), "items": items})
+    """items: [{path, abans (la ruta d'abans), canvis [titol, any, caratula, brossa], tag (bytes de copia_tag)}].
+       Abans cada "Aplicar" esborrava la copia de l'anterior, i se'n fan uns quants seguits."""
+    os.makedirs(_dir_backup(), exist_ok=True)
+    lot = {"quan": time.strftime("%d/%m/%Y %H:%M"), "items": []}
+    for n, it in enumerate(items):
+        nom = ""
+        if it.get("tag"):
+            nom = "%d_%d.id3" % (time.time_ns(), n)
+            with open(os.path.join(_dir_backup(), nom), "wb") as fh:
+                fh.write(it["tag"])
+        lot["items"].append(dict(it, tag=nom))
+    _desa_lots((_lots() + [lot])[-MAX_LOTS:])
 
 
 def info_backup():
-    d = config.llegeix_json(ruta_backup(), None)
-    if not d:
+    lots = _lots()
+    if not lots:
         return None
-    return {"quan": d.get("quan", "?"), "n": len(d.get("items", []))}
+    return {"quan": lots[-1].get("quan", "?"), "n": len(lots[-1].get("items", [])), "lots": len(lots)}
+
+
+def _restaura(it):
+    """Torna NOMES el que s'havia canviat: el genere, l'energia o el que hi hagis posat despres, no es toca."""
+    from mutagen.id3 import ID3, ID3NoHeaderError, Frames
+    p = it["path"]
+    try:
+        tags = ID3(p)
+    except ID3NoHeaderError:
+        tags = ID3()
+    if "frames" in it:                         # una copia de la versio d'abans (nomes text)
+        for k in ("TIT2", "TPE1", "TDRC"):
+            if k not in it["frames"]:
+                tags.delall(k)
+        for k, val in it["frames"].items():
+            cls = Frames.get(k.split(":")[0])
+            if cls is not None and k.split(":")[0] not in ("TALB", "TCON", "TBPM", "TKEY"):
+                tags.add(cls(encoding=3, text=val))
+        return desa(tags, p)
+    abans = ID3(os.path.join(_dir_backup(), it["tag"])) if it.get("tag") else ID3()
+    for c in it.get("canvis") or []:
+        if c == "brossa":
+            for k, fr in abans.items():
+                if k.split(":")[0] not in CONSERVAR:
+                    tags.add(fr)
+            continue
+        for fid in FRAMES[c]:
+            tags.delall(fid)
+            for fr in abans.getall(fid):
+                tags.add(fr)
+    return desa(tags, p)
 
 
 def desfes(feina):
-    from mutagen.id3 import ID3, Frames
+    """L'ultim "Aplicar" que encara no s'hagi desfet: etiquetes, caratules i noms de fitxer."""
     from . import biblioteca
-    d = config.llegeix_json(ruta_backup(), None)
-    if not d:
+    lots = _lots()
+    if not lots:
         feina.say("   No hi ha cap copia de seguretat. No hi ha res a desfer.")
-        return {"restaurats": 0}
+        return {"restaurats": 0, "queden": 0}
+    d = lots[-1]
     feina.say("   Copia del %s, amb %d fitxers." % (d.get("quan", "?"), len(d["items"])))
     n = 0
     for it in d["items"]:
@@ -233,25 +299,27 @@ def desfes(feina):
             feina.say("   (ja no hi es: %s)" % p)
             continue
         try:
-            tags = ID3(p)
-            for k in ("TIT2", "TPE1", "TDRC"):      # el que hi va posar el programa i abans no hi era
-                if k not in it["frames"]:
-                    tags.delall(k)
-            for k, val in it["frames"].items():
-                cls = Frames.get(k.split(":")[0])
-                if cls is None:
-                    continue
-                try:
-                    tags.add(cls(encoding=3, text=val))
-                except Exception:
-                    pass
-            desa(tags, p)
+            _restaura(it)
             biblioteca.oblida(p)
+            abans = it.get("abans") or p
+            if abans != p and not os.path.exists(abans):
+                os.rename(p, abans)
+                biblioteca.mou_fitxer(p, abans)
             n += 1
         except Exception as e:
             feina.say("   !! %s : %s" % (os.path.basename(p), e))
+    _desa_lots(lots[:-1])
     feina.say("   Restaurats %d fitxers." % n)
-    return {"restaurats": n}
+    return {"restaurats": n, "queden": len(lots) - 1}
+
+
+def mida_imatge(b):
+    """(amplada, alcada) o (0, 0)."""
+    try:
+        from PIL import Image
+        return Image.open(io.BytesIO(b)).size
+    except Exception:
+        return 0, 0
 
 
 # ---------------------------------------------------------------------------

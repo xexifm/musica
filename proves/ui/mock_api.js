@@ -31,7 +31,7 @@
     falta: window.__FALTA || [], sockseek: "C:\\Users\\jo\\AppData\\Local\\Musica\\eines\\sockseek.exe", sockseek_hi_es: true,
     redirect: "http://127.0.0.1:48721/callback", windows: true, feina: null,
     programes: { mp3tag: "C:\\Program Files\\Mp3tag\\Mp3tag.exe" },
-    dades: "C:\\Users\\jo\\AppData\\Local\\Musica", importat: P, backup: { quan: "27/11/2026 21:10", n: 14 },
+    dades: "C:\\Users\\jo\\AppData\\Local\\Musica", importat: P, backup: { quan: "27/11/2026 21:10", n: 14, lots: 2 },
   };
   const llistes = [
     { id: "__liked__", nom: "Cançons que m'agraden", liked: true, meva: true, total: null },
@@ -82,7 +82,7 @@
     tauler: tauler, llistes: { llistes, seleccionades: ["a", "b", "__liked__"], preferides: ["a", "b", "e"] }, compara: comp,
     baixar: { per_triar: PERTRIAR.slice(0, 1), fets: comp.llistes[0].falten.slice(0, 3).map((t) => ({ ...t, path: P + "_NOU\\a.mp3" })), fallats: [comp.llistes[2].falten[1]], rebutjats: [{ nom: "Rosalia - Despecha.mp3", motiu: "tallada a 16.2 kHz (per sota de 19): possible fake", path: "x" }], gates: [{ artists: ["Mau P"], title: "Drugs From Amsterdam (VIP Edit)", gate: "https://hypeddit.com/x", per: "Mau P - Drugs From Amsterdam" }] },
     qualitat: { arrel: P + "MUSICA", minim: 19, mirades: 3184, cancons: [["Nada", "Amore Disperato", 15.9], ["La Frontera", "El Límite", 16.4], ["Van Morrison", "Moondance", 17.1], ["Mozart La Para", "Mujeres", 18.6], ["Matthias Meyer", "Tout Va Bien", 19.6]].map(([a, t, k], i) => ({ path: P + "MUSICA\\" + a + ".mp3", nom: a + " - " + t + ".mp3", khz: k, artista: a, titol: t, br: 320, dubtosa: k < 19 })) },
-    etiquetar: { feina_id: "x", arrel: P + "_NOU", minim: 7.5, propostes: [
+    etiquetar: { feina_id: "x", arrel: P + "_NOU", minim: 7.5, avisos: ["iTunes no ha contestat per a 3 cançons. Torna a clicar «Proposar canvis» d'aquí a una estona: només preguntarà per aquestes."], propostes: [
       { path: "p1", nom: "Fisher - Losing It.mp3", artista: "Fisher", titol: "Losing It", canvis: { any: { actual: "2019", proposat: "2018", font: "Spotify", punts: 8.0, descart: "d1" }, caratula: { actual: null, proposat: { src: C(1), w: 640, h: 640, kb: 88 }, font: "Cover Art Archive", punts: null, descart: "d2" }, brossa: { camps: ["COMM", "TRCK", "TPUB", "TXXX"], descart: "d3" } } },
       { path: "p2", nom: "Alok - Deep Down.mp3", artista: "Alok", titol: "Deep Down", canvis: { titol: { actual: "Alok - Deep Down", proposat: "Alok, Ella Eyre, Kenny Dope - Deep Down (feat. Never Dull)", font: "Spotify", punts: 6.4 }, caratula: { actual: { src: C(4), w: 300, h: 300, kb: 31 }, proposat: { src: C(0), w: 640, h: 640, kb: 102 }, font: "Spotify", punts: 6.4 } } }] },
     duplicats: { arrel: P + "MUSICA", grups: [{ fitxers: [{ path: "d1", nom: "Fisher - Losing It.mp3", carpeta: "Tech House", khz: 20.1, br: 320, mb: 9.6 }, { path: "d2", nom: "Fisher - Losing It (Original Mix).mp3", carpeta: "Tech House", khz: 16.0, br: 320, mb: 14.2 }] }] },
@@ -91,7 +91,7 @@
       ...(f.falta.includes("genere") ? { p_genere: { proposat: "Reggaeton Llatí", genere: "Llatí", punts: 6.4, descart: "g", de_internet: 7.0, de_so: 5.1 } } : {}),
       ...(f.falta.includes("energia") ? { p_energia: { proposat: f.titol.startsWith("Drugs") ? "+5" : "+3", punts: f.titol.startsWith("Drugs") ? 8.6 : 7.8, descart: "e", mitjana: 3.9 } } : {}) })) },
     noves_aplica: { escrites: 2, moguts: 3, no_moguts: [], errors: [], rekordbox: P + "rekordbox.xml", llistes_dj: 4 },
-    candidates_remix: { cancons: [["Dua Lipa", "Levitating", "Pop", "+3", "2020"], ["The Weeknd", "Blinding Lights", "Pop", "+3", "2019"], ["Rosalía", "Malamente", "Pop", "+2", "2018"], ["Fisher", "Losing It", "Tech House", "+4", "2018", true], ["Txarango", "Tanca els ulls", "Català", "+2", "2015"]].map(([a, t, g, e, y, te]) => ({ path: P + a + t, artista: a, titol: t, genere: g, energia: e, any: y, te_remix: !!te })) },
+    candidates_remix: { cancons: [["Dua Lipa", "Levitating", "Pop", "+3", "2020"], ["The Weeknd", "Blinding Lights", "Pop", "+3", "2019"], ["Rosalía", "Malamente", "Pop", "+2", "2018"], ["Fisher", "Losing It", "Tech House", "+4", "2018", true], ["Txarango", "Tanca els ulls", "Català", "+2", "2015", false, true]].map(([a, t, g, e, y, te, pt]) => ({ path: P + a + t, artista: a, titol: t, genere: g, energia: e, any: y, te_remix: !!te, per_triar: !!pt })) },
     diagnostic: { proves: [{ nom: "Carpeta MUSICA", ok: true, detall: P + "MUSICA" }, { nom: "sockseek", ok: true, detall: "3.1.0" }, { nom: "Spotify: connexio", ok: true, detall: "usuari_spotify (premium)" }, { nom: "Mp3tag (opcional)", ok: true, detall: "no instal.lat (no cal)" }] },
     cerca_spotify: { linies: [{ linia: "Fisher - Losing It", candidats: [Object.assign(tr(["Fisher"], "Losing It", "2018", 247, 1), { tens: true, path: P + "2 Música\\Fisher - Losing It.mp3" }), tr(["Fisher"], "Losing It - Radio Edit", "2018", 180, 2)] }] },
     millors: { mirades: [P + "MUSICA\\Nada.mp3", P + "MUSICA\\Van Morrison.mp3"], per_triar: PERTRIAR.slice(2), sense: [{ path: P + "MUSICA\\Van Morrison.mp3", nom: "Van Morrison - Moondance.mp3", motiu: "no surt a Soulseek ara mateix" }] },
@@ -112,7 +112,7 @@
       ["Desconegut", "Bootleg 2019", "1 Noves\\Desconegut - Bootleg 2019.mp3", "", [], "", 0, []],
     ].map(([artista, titol, p, id, generes, de, punts, llistes, mou_de]) => ({ artista, titol, path: p ? P + p : "", nom: p ? p.split("\\").pop() : "", id, generes, de, punts, llistes, mou_de: mou_de || [], alternatives: [] })) },
     llistes_dj_crea: { llistes: [["Tech House", 640], ["Reggaeton", 470], ["Català", 260], ["House", 410]].map(([g, n], i) => ({ genere: g, nom: "DJ " + g, id: "pl" + i, n, nova: true, url: "https://open.spotify.com/playlist/pl" + i })), etiquetes: null, xml: P + "rekordbox.xml" },
-    remixos: { fets: [], per_triar: PERTRIAR.slice(1), sense: [], gates: [], rebutjats: [] },
+    remixos: { fets: [], per_triar: PERTRIAR.slice(1), sense: [], esperant: [], gates: [], rebutjats: [] },
     tria_opcio: { fets: [{ path: P + "1 Noves\\x.mp3", nom: "x.mp3" }], descartades: 2 },
     substitueix: { substituides: 1, fetes: [{ path: P + "MUSICA\\Nada.mp3", nou: P + "MUSICA\\Nada.mp3", khz: 20.1 }] },
     cerca_soulseek: { query: "fisher losing it", resultats: [{ usuari: "djmaster", fitxer: "Music\\Fisher\\Fisher - Losing It.mp3", nom: "Fisher - Losing It.mp3", mida: 9.8e6, bitrate: 320, durada: 247, velocitat: 2.4, lliure: true, link: "slsk://x" }, { usuari: "housefan", fitxer: "a\\Losing It (Original Mix).mp3", nom: "Losing It (Original Mix).mp3", mida: 14e6, bitrate: 320, durada: 370, velocitat: 0.6, lliure: false, link: "slsk://y" }] },
@@ -146,14 +146,15 @@
       return { id, tipus: f.tipus, titol: (f.params && f.params._titol) || f.tipus, estat: corrent ? "corrent" : "fet", fet: 3, total: 7, text: "Downloading: Mau P - Drugs From Amsterdam.mp3", log: f.t === 1 ? log : [], log_n: log.length, error: "", resultat: corrent ? null : resultats[f.tipus], segons: 154, report: "x", exclusiva: true }; },
     audio: (p) => ({ url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artista: "Fisher", khz: 20.1, caratula: null }),
     espectre: () => ({ src: window.__ESPECTRE || C(5), khz: 17.1, minim: 19, durada: 360, nyquist: 22.05, br: 320, artista: "Rosalía", titol: "Despechá", nom: "x.mp3" }),
-    festa_estat: () => window.__FESTA ? ({ data: "2026-11-28", nom: "Festa d'aniversari", llista: "a", carpeta: P + "2 Música\\Festa\\2026-11-28", en_marxa: window.__FESTA === "marxa", feina_id: "festa1", propera: Date.now() / 1000 + 18,
+    festa_ordre: () => true,
+    festa_estat: () => window.__FESTA === "cua" ? ({ data: "", peticions: [], cua: { id: "festa1", davant: "Posant-me al dia", davant_id: "f1" } }) : window.__FESTA ? ({ continuable: window.__FESTA !== "marxa", data: "2026-11-28", nom: "Festa d'aniversari", llista: "a", carpeta: P + "2 Música\\Festa\\2026-11-28", en_marxa: window.__FESTA === "marxa", feina_id: "festa1", propera: Date.now() / 1000 + 18,
       peticions: [["Mau P", "Drugs From Amsterdam", "baixant", 2], ["Rosalía", "Despechá", "pendent", 6], ["Dua Lipa", "Houdini", "llesta", 1], ["Fisher", "Losing It", "ja_la_tens", 5], ["Txarango", "Tanca els ulls", "no_trobada", 3], ["Bad Bunny", "Tití Me Preguntó", "llesta", 7]]
         .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
     feina_actual: () => null, obre_spotify: () => true,
     spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), khz: () => 20.3,
     spotify_tros: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq", url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artistes: ["Fisher"], caratula: "" }), spotify_sona: () => ({ ok: true, motiu: "" }),
     cancons_grup: (on, camp, valor) => ["Dom Dolla|Saving Up", "Chris Lake|Turn Off The Lights", "Fisher|Losing It", "John Summit|Where You Are", "Mau P|Drugs From Amsterdam"].map((x, i) => { const [a, t] = x.split("|"); return { path: P + "2 Música\\" + x + ".mp3", nom: x, artista: a, titol: t, energia: "+" + (i % 5), genere: camp === "genere" ? valor : "Tech House", any: String(2018 + i), khz: 19.6 + i * 0.2, br: 320 }; }),
-    descarta_alternatives: () => 1, descarta_etiquetes: () => 1,
+    descarta_alternatives: () => 1, descarta_etiquetes: () => 1, festa_ordre: () => true,
     pla_carpetes: () => ({ base: P.slice(0, -1), programa_dins: false, programa: "", estructura: ["1 Noves", "1 Noves\\Remixos", "2 Música"], rekordbox: true,
       moviments: [{ id: "rebutjats", que: "Les rebutjades (ja no cal guardar-les)", de: P + "2 Per revisar\\Rebutjades", a: "(paperera de Windows)", n: 12 },
         { id: "millors", que: "Les millors versions (es revisen amb les noves)", de: P + "2 Per revisar\\Millors versions", a: P + "1 Noves", n: 4, fusio: true },

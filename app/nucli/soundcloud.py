@@ -104,17 +104,14 @@ def cerca(query, limit=20):
     return out
 
 
-def tria(resultats, artistes, titol, dur=0, remix=False):
+def tria(resultats, artistes, titol, dur=0):
     """El millor resultat per a una canco: (descarregable_o_None, gates[])."""
     art = ", ".join(artistes) if isinstance(artistes, (list, tuple)) else artistes
     bons = []
     for r in resultats:
-        p = puntua(r["title"], r["artists"] + [r["usuari"]], r["dur"], titol, art, dur,
-                   estricte=not remix)
-        if remix and not re.search(r'\b(remix|bootleg|rework|edit|flip|rmx)\b', r["titol_sc"], re.I):
-            continue
+        p = puntua(r["title"], r["artists"] + [r["usuari"]], r["dur"], titol, art, dur)
         r["punts"] = p
-        if p >= (4.0 if remix else 5.0):
+        if p >= 5.0:
             bons.append(r)
     bons.sort(key=lambda r: -r["punts"])
     desc = next((r for r in bons if r["descarregable"]), None)

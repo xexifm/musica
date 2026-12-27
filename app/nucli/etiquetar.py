@@ -8,8 +8,9 @@ import time
 
 from . import biblioteca, config, dades, etiquetes
 from .feines import escriu_report
-from .text import atoks, clau_canco, kt, netexja, unic
+from .text import atoks, clau_canco, kt, netexja, sense_prefix
 from .comu import _arrels, _carpetes, _durada, _spotify_si_pot, fitxers_de
+from .classifica import posa_al_dia
 
 
 # ---------------------------------------------------------------------------
@@ -32,10 +33,10 @@ def descarta_etiquetes(claus):
         return len(d)
 
 
-def _clau_descart(art, tit, camp, valor):
+def _clau_descart(art, tit, camp, valor, versio=True):
     if isinstance(valor, (bytes, bytearray)):
         valor = hashlib.md5(valor).hexdigest()[:16]
-    return "%s|%s|%s" % (clau_canco(art, tit), camp, kt(str(valor)) if camp != "caratula" else valor)
+    return "%s|%s|%s" % (clau_canco(art, tit, versio), camp, kt(str(valor)) if camp != "caratula" else valor)
 
 
 # ---------------------------------------------------------------------------
@@ -47,6 +48,15 @@ def _font(fonts, camp):
         if x.startswith(camp + ": "):
             return x[len(camp) + 2:]
     return fonts
+
+
+def _any(y):
+    """L'any com a numero, o None si no n'hi ha o no pot ser ("0", "1900" de farciment)."""
+    y = (y or "")[:4]
+    return int(y) if y.isdigit() and 1920 <= int(y) <= time.localtime().tm_year + 1 else None
+
+
+SENSE_XARXA = 5          # cancons seguides sense que contesti cap font: no hi ha connexio
 
 
 def etiquetar_proposa(f, quina, camps):
@@ -61,9 +71,16 @@ def etiquetar_proposa(f, quina, camps):
     vol_any, vol_cover, vol_bros = "any" in camps, "caratula" in camps, "brossa" in camps
     llindar = float(cfg["etiquetes"]["llindar_titol"])
     sp = _spotify_si_pot(f, cfg) if (vol_any or vol_cover or vol_tit) else None
+    avisos, falles, memoria = [], {}, dades.Memoria()
     if (vol_any or vol_cover or vol_tit) and sp is None:
         f.say("   (Sense Spotify connectat: busco a iTunes i MusicBrainz.)")
-    fitxers = fitxers_de(arrels, nomes_mp3=True)
+        avisos.append("Spotify no està connectat: busco només a iTunes i MusicBrainz.")
+    if "titol" in camps and any(not os.path.normcase(a).startswith(noves_dir) for a in arrels):
+        avisos.append("El títol i l'artista només els repasso a %s: les altres ja les has revisat." % config.NOMS["noves"])
+    tots = fitxers_de(arrels)
+    fitxers = [p for p in tots if etiquetes.es_mp3(p)]
+    if len(tots) > len(fitxers):
+        avisos.append("%d fitxers no són mp3 i no els puc repassar aquí." % (len(tots) - len(fitxers)))
     f.say("== Dades d'Spotify: %d fitxers de %s ==" % (len(fitxers), ", ".join(arrels)))
     f.say("   Nomes et proposo canvis; no toco res fins que no ho aprovis.")
     f.say("   Album (energia), genere, BPM i tonalitat no es toquen mai.")
@@ -74,17 +91,22 @@ def etiquetar_proposa(f, quina, camps):
 
     def nou(canvis, camp, valor, dada):
         clau = _clau_descart(art, tit, camp, valor)
-        if clau in desc:
+        if clau in desc or _clau_descart(art, tit, camp, valor, versio=False) in desc:
             n_desc[0] += 1
             return
         dada["descart"] = clau
         canvis[camp] = dada
-    res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id,
+    res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id, "avisos": avisos,
            "minim": float(cfg["etiquetes"].get("minim", 7.5))}
     f.parcial = res                       # la finestra les va ensenyant a mesura que surten
     f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
     remixos_dir = os.path.normcase(k["remixos"]) if k["remixos"] else "\0"
+    pref = cfg["etiquetes"].get("prefix_remix") or ""
+    llindar_d = float(cfg["etiquetes"]["llindar_dades"])
+    sense_resposta = 0
     for i, p in enumerate(fitxers, 1):
+        if f.aturant:
+            memoria.desa()
         f.comprova()
         f.progres(i - 1, len(fitxers), os.path.basename(p))
         art, tit = biblioteca.art_tit(p)
@@ -94,26 +116,48 @@ def etiquetar_proposa(f, quina, camps):
         remix = os.path.normcase(p).startswith(remixos_dir)
         es_nou = os.path.normcase(p).startswith(noves_dir)
         canvis = {}
-        if vol_tit and es_nou:
-            cand, font = dades.identifica(sp, art, tit, dur, llindar=llindar)
+        buscat = sense_prefix(art, pref)             # "REMIX Fisher": aixi no el troba ningu
+        cands, exacta = {}, None
+        if vol_any or vol_cover or (vol_tit and es_nou):
+            abans = sum(falles.values())
+            sid = biblioteca.sid_de(p)
+            if sid and sp is not None:               # l'ha baixat el programa: ja se sap quina canco es
+                try:
+                    exacta = memoria.te("id " + sid, buscat, tit, lambda s=sid: [sp.canco(s)], tot=True)[0]
+                except Exception:      # noqa: BLE001 - es busca pel nom, com les altres
+                    exacta = None
+            cands = dades.candidats(sp if not exacta else None, buscat, tit, falles=falles, memoria=memoria,
+                                    itunes=vol_any or not exacta)
+            if exacta:
+                cands["Spotify"] = [dict(exacta, title=tit, artists=[buscat], dur=dur)]     # segur: puntua 10
+            sense_resposta = 0 if cands or sum(falles.values()) == abans else sense_resposta + 1
+            if sense_resposta >= SENSE_XARXA:
+                memoria.desa()
+                raise RuntimeError("No em contesta ni Spotify ni iTunes: mira la connexió a Internet i torna-ho a provar. "
+                                   "El que ja havia trobat es conserva.")
+        # (el titol d'una que ha baixat el programa ja es el d'Spotify: si es diferent, l'has canviat tu)
+        if vol_tit and es_nou and not exacta:
+            cand, font = dades.identifica(sp, buscat, tit, dur, llindar=llindar, cands=cands)
             if cand:
                 arts = cand["artists"]
-                if art and (atoks(art) & atoks(" ".join(arts))) and not remix:
-                    arts = [art]
+                if buscat and (atoks(buscat) & atoks(" ".join(arts))):
+                    arts = [buscat]
                 pa, pt = ", ".join(arts), cand["title"]
-                if kt(pt) != kt(tit) or atoks(pa) != atoks(art):
+                if kt(pt) != kt(tit) or atoks(pa) != atoks(buscat):
                     nou(canvis, "titol", "%s - %s" % (pa, pt),
                         {"actual": "%s - %s" % (art, tit), "proposat": "%s - %s" % (pa, pt),
                          "artista": pa, "titol": pt, "font": font, "punts": cand.get("punts10")})
         cur_y, cur_c = etiquetes.any_i_caratula(p)
         if vol_any or vol_cover:
             info = {}
-            py, pc, font = dades.busca_dades(sp, art, tit, vol_any, vol_cover, dur,
-                                             float(cfg["etiquetes"]["llindar_dades"]), info=info)
-            if vol_any and py and py != cur_y:
+            py, pc, font = dades.busca_dades(sp, buscat, tit, vol_any, vol_cover, dur, llindar_d, info=info,
+                                             cands=cands, falles=falles)
+            # nomes si no en tens o si es mes antic: el d'una reedicio no es mai millor que el teu
+            if vol_any and py and (_any(cur_y) is None or int(py) < _any(cur_y)):
                 nou(canvis, "any", py, {"actual": cur_y, "proposat": py, "font": _font(font, "any"),
                                         "punts": info.get("any")})
-            if vol_cover and pc and (not cur_c or not etiquetes.mateixa_imatge(cur_c, pc)):
+            if vol_cover and pc and (not cur_c or (etiquetes.mida_imatge(pc)[0] >= etiquetes.mida_imatge(cur_c)[0]
+                                                   and not etiquetes.mateixa_imatge(cur_c, pc))):
                 cid = "c%d" % len(caratules)
                 nou(canvis, "caratula", pc, {"actual": etiquetes.miniatura(cur_c) if cur_c else None,
                                              "proposat": etiquetes.miniatura(pc), "id": cid,
@@ -130,8 +174,13 @@ def etiquetar_proposa(f, quina, camps):
             f.say("   [%d/%d] %s - %s: %s" % (i, len(fitxers), art, tit, ", ".join(
                 k + ("" if canvis[k].get("punts") is None else " %.1f" % canvis[k]["punts"]) for k in canvis)))
     f.progres(len(fitxers), len(fitxers), "")
+    memoria.desa()
     f.say("")
     f.say("   %d fitxers amb canvis proposats." % len(propostes))
+    for font, n in sorted(falles.items()):
+        avisos.append("%s no ha contestat per a %d cançons. Torna a clicar «Proposar canvis» d'aquí a una estona: només "
+                      "preguntarà per aquestes." % (font, n))
+        f.say("   [!] %s no ha contestat per a %d cancons." % (font, n))
     if n_desc[0]:
         f.say("   (%d canvis que ja havies descartat no es tornen a proposar)" % n_desc[0])
     return res
@@ -150,6 +199,7 @@ def etiquetar_aplica(f, feina_proposta, decisions):
         if f.aturant:            # la copia de seguretat del que ja s'ha canviat s'ha de desar igualment
             if copia:
                 etiquetes.desa_backup(copia)
+                posa_al_dia(f, [x["path"] for x in copia])
             f.comprova()
         p = d["path"]
         prop = per_path.get(p)
@@ -157,11 +207,12 @@ def etiquetar_aplica(f, feina_proposta, decisions):
             continue
         c = prop["canvis"]
         f.progres(i - 1, len(decisions), prop["nom"])
-        guarda = etiquetes.copia_frames(p)
+        fets_aqui = [x for x in ("titol", "any", "caratula", "brossa") if d.get(x) and x in c]
+        guarda = etiquetes.copia_tag(p, amb_caratula="caratula" in fets_aqui)
         nt = na = ny = ncov = None
         if d.get("titol") and "titol" in c:
             nt = c["titol"]["titol"]
-            na = ("%s %s" % (pref, c["titol"]["artista"])) if prop["remix"] else c["titol"]["artista"]
+            na = ("%s %s" % (pref, c["titol"]["artista"])).strip() if prop["remix"] else c["titol"]["artista"]
         if d.get("any") and "any" in c:
             ny = c["any"]["proposat"]
         if d.get("caratula") and "caratula" in c:
@@ -176,18 +227,22 @@ def etiquetar_aplica(f, feina_proposta, decisions):
         if nt and prop["es_nou"]:
             nom_bo = netexja("%s - %s" % (na, nt)) + ".mp3"
             if nom_bo.lower() != os.path.basename(p).lower():
-                d2 = unic(os.path.join(os.path.dirname(p), nom_bo))
+                d2 = os.path.join(os.path.dirname(p), nom_bo)
                 try:
-                    os.rename(p, d2)
-                    biblioteca.mou_fitxer(p, d2)       # que no es perdi l'id d'Spotify ni com sona
-                    desti = d2
+                    if os.path.exists(d2):      # mai "(2)" (regla 24): la troba Duplicats
+                        f.say("   ??  Ja hi ha un \"%s\": aquest es queda amb el nom que tenia." % nom_bo)
+                    else:
+                        os.rename(p, d2)
+                        biblioteca.mou_fitxer(p, d2)       # que no es perdi l'id d'Spotify ni com sona
+                        desti = d2
                 except Exception:
                     pass
-        copia.append({"path": desti, "frames": guarda})
+        copia.append({"path": desti, "abans": p, "canvis": fets_aqui, "tag": guarda})
         f.say("   %s: %s%s" % (prop["nom"], ", ".join(fet), ("  ->  " + os.path.basename(desti)) if desti != p else ""))
         fets.append({"nom": os.path.basename(desti), "fet": fet})
     if copia:
         etiquetes.desa_backup(copia)
+        posa_al_dia(f, [x["path"] for x in copia])       # el rekordbox.xml i les llistes DJ (abans, no)
     f.say("")
     f.say("   Canviats: %d" % len(fets))
     escriu_report(f, "Etiquetar", [("Canviats", len(fets))],

@@ -9,10 +9,10 @@ L'usuari les escolta i en tria una: aquella va al seu lloc (amb les etiquetes
 que toquen) i les altres s'esborren. Tambe pot dir "cap d'aquestes".
 
 Cada grup d'opcions te:
-    grup      id ("b:<clau de la canco>" per a les baixades, "r:<path>" per als remixos)
+    grup      id ("b:<clau de la canco>" per a les baixades, "r:<clau>" per als remixos)
     tipus     "baixar" (la canco d'Spotify) o "remix"
     objectiu  el que es buscava (la canco d'Spotify, o la canco de la qual es vol el remix)
-    opcions   [{path, nom_original, cerca, usuari, khz, durada, semblanca?}]
+    opcions   [{path, nom_original, cerca, usuari, khz, durada, versio?, semblanca?}]
 Es desa a <dades>/per_triar.json; els fitxers, a <base>/_per_confirmar (amagada).
 
 NO TORNAR A PREGUNTAR EL MATEIX (report de l'usuari): una canco que ja te opcions
@@ -27,10 +27,11 @@ import time
 
 from . import biblioteca, config, sistema
 from .comu import _bitrate, _carpetes, _durada, _tags_fitxer, posa_al_lloc
-from .soulseek import SenseSoulseek
-from .text import art_tit_de_nom, sa
+from .soulseek import SenseSoulseek, TEMPS_INTENT
+from .text import art_tit_de_nom, clau_canco, es_de_la_canco, pla, remix_de, sa
 
 N = 3     # quantes opcions per triar
+FONTS = 2     # de cada opcio, quants usuaris es proven (si el primer no envia o el fitxer es fals)
 
 
 def nom_net(nom):
@@ -49,20 +50,41 @@ def dir_opcions(cfg=None):
     return d
 
 
-def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None):
+def control(f, b, p, nom):
+    """(passa, kbps, kHz) d'una opcio acabada de baixar: la que no arriba a la qualitat s'esborra."""
+    br, tall = _bitrate(p), None
+    if br and br < b.min_br - 5:
+        _fora(p)
+        return False, br, None
+    if b.esp is not None:
+        ok, tall = b.esp.es_bona(p, b.min_khz)
+        if not ok:
+            f.say("        (%s: %s, no l'ofereixo)" % (nom, "tallada a %.1f kHz" % tall if tall
+                                                      else "el fitxer no es pot sentir"))
+            _fora(p)
+            return False, br, tall
+    return True, br, tall
+
+
+def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None, clau=None, sense=(),
+          populars=False):
     """Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
        'filtre(resultat)' i els baixa a la carpeta d'opcions, amb el control de
        qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions.
        Amb 'grup', no ofereix els fitxers que ja t'havia ensenyat d'aquell grup.
        certa(path): si una opcio es la canco sense cap dubte no en busca mes i torna nomes
-       aquella, amb "certa": True."""
+       aquella, amb "certa": True.
+       clau(resultat): que vol dir "diferents" (per defecte, el nom; als remixos, de qui es el
+       remix: el mateix amb tres noms sortia com a tres opcions). sense: claus que no es volen.
+       populars: primer les que comparteix mes gent (les mes conegudes), no les del mes rapid."""
     desti = dir_opcions(b.cfg)
     if not desti:
         return []
     ja_vistes = vistes(grup) if grup else set()
     if ja_vistes:
         f.say("        (%d fitxers que ja t'havia ensenyat no te'ls torno a oferir)" % len(ja_vistes))
-    vistos, cands = set(ja_vistes), []
+    clau = clau or (lambda r: nom_net(r.get("nom")))
+    cands, gent = {}, {}               # opcio -> d'on es pot baixar, i quanta gent la te
     for q in consultes:
         f.comprova()
         f.progres(text="Buscant: " + q)
@@ -75,36 +97,39 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=No
             res = []
         res.sort(key=ordre or (lambda r: (not r.get("lliure"), -(r.get("velocitat") or 0))))
         for r in res:
-            k = nom_net(r.get("nom"))
-            if not k or k in vistos or (filtre and not filtre(r)):
+            net = nom_net(r.get("nom"))
+            if not net or net in ja_vistes or (filtre and not filtre(r)):
                 continue
-            vistos.add(k)
-            cands.append(dict(r, cerca=q))
+            k = clau(r)
+            if not k or k in ja_vistes or k in sense:
+                continue
+            gent.setdefault(k, set()).add(r.get("usuari"))
+            fonts = cands.setdefault(k, [])
+            if len(fonts) < FONTS and r.get("usuari") not in [x.get("usuari") for x in fonts]:
+                fonts.append(dict(r, cerca=q))
         if len(cands) >= n * 2:
             break
     out = []
-    for r in cands:
+    for k, fonts in sorted(cands.items(), key=(lambda x: -len(gent[x[0]])) if populars else (lambda x: 0)):
         if len(out) >= n:
             break
-        f.comprova()
-        f.progres(text="Baixant opcio: " + r["nom"])
-        p = ss.baixa_link(r["link"], desti, timeout=300)
-        if not p:
-            continue
-        br = _bitrate(p)
-        tall = None
-        if br and br < b.min_br - 5:
-            _fora(p)
-            continue
-        if b.esp is not None:
-            ok, tall = b.esp.es_bona(p, b.min_khz)
-            if not ok:
-                f.say("        (%s: %s, no l'ofereixo)" % (r["nom"], "tallada a %.1f kHz" % tall if tall
-                                                          else "el fitxer no es pot sentir"))
-                _fora(p)
+        dolents = set()                # la mida dels que no han passat: d'un altre usuari, el mateix fitxer
+        for r in fonts:
+            f.comprova()
+            if r.get("mida") and r["mida"] in dolents:
                 continue
+            f.progres(text="Baixant opcio: " + r["nom"])
+            p = ss.baixa_link(r["link"], desti, timeout=TEMPS_INTENT)
+            if not p:
+                continue
+            ok, br, tall = control(f, b, p, r["nom"])
+            if ok:
+                break
+            dolents.add(r.get("mida"))
+        else:
+            continue
         out.append({"path": p, "nom_original": r["nom"], "cerca": r["cerca"], "usuari": r.get("usuari", ""),
-                    "khz": tall, "durada": _durada(p), "br": br})
+                    "khz": tall, "durada": _durada(p), "br": br, "versio": k})
         if certa and certa(p):
             for o in out[:-1]:
                 _fora(o["path"])
@@ -160,8 +185,22 @@ def per_triar():
 
 
 def grups_pendents():
-    """Els grups que tenen opcions esperant que en triis una (no es tornen a buscar)."""
-    return {g["grup"] for g in per_triar()}
+    """Els grups que tenen opcions esperant que en triis una (no es tornen a buscar). Tambe amb la
+       clau d'ara, per a les que es van desar amb la d'abans (un remix tenia la de l'original, i els
+       grups de Remixos anaven per la ruta del fitxer: en moure'l, es tornaven a buscar)."""
+    out = set()
+    for g in per_triar():
+        o = g["objectiu"] or {}
+        out.add(g["grup"])
+        if g["tipus"] == "remix" and o.get("titol"):
+            out.add(grup_remix(o["artista"], o["titol"]))
+        elif g["tipus"] == "baixar" and o.get("title"):
+            out.add("b:" + clau_canco(o.get("artists") or [], o["title"]))
+    return out
+
+
+def grup_remix(artista, titol):
+    return "r:" + clau_canco(artista, titol)
 
 
 def _ruta_vistes():
@@ -169,7 +208,9 @@ def _ruta_vistes():
 
 
 def vistes(grup):
-    return set((config.llegeix_json(_ruta_vistes(), {}) or {}).get(grup, []))
+    """grup: un, o diversos (el d'ara i el d'abans)."""
+    d = config.llegeix_json(_ruta_vistes(), {}) or {}
+    return {x for g in ([grup] if isinstance(grup, str) else grup) for x in d.get(g, [])}
 
 
 def _recorda_vistes(paths):
@@ -179,9 +220,9 @@ def _recorda_vistes(paths):
         for x in _llegeix():
             o = x.get("opcio") or {}
             if o.get("path") in paths and x.get("grup"):
-                k = nom_net(o.get("nom_original") or o.get("path"))
-                if k and k not in d.setdefault(x["grup"], []):
-                    d[x["grup"]].append(k)
+                ja = d.setdefault(x["grup"], [])
+                ja += [k for k in dict.fromkeys((nom_net(o.get("nom_original") or o.get("path")), o.get("versio")))
+                       if k and k not in ja]
 
 
 def _treu(paths):
@@ -205,6 +246,26 @@ def descarta(paths):
     return n
 
 
+def nom_remix(path, nom_original, objectiu):
+    """(artista, titol) amb que es desa un remix. Primer les etiquetes del fitxer, pero nomes si parlen
+       d'aquesta canco i diuen quin remix es (moltes porten "Track 01", la web d'on ve, o el titol
+       sol i es perdia de qui era); si no, el nom del fitxer; i si tampoc, ho munto jo."""
+    art, tit = objectiu.get("artista", ""), objectiu.get("titol", "")
+    principal = re.split(r'[,&]', art)[0].strip()
+    neteja = lambda x: re.sub(r'\s+', ' ', re.sub(          # noqa: E731
+        r'[\[\(][^\]\)]*(?:www\.|\.com|\.net|\.ru|free ?(?:dl|download)|\d{3} ?k(?:bps)?|hq)[^\]\)]*[\]\)]', ' ',
+        (x or "").replace("_", " "), flags=re.I)).strip(" -")
+    ta, tt = _tags_fitxer(path)
+    na, nt = art_tit_de_nom(nom_original.replace("\\", "/"))
+    for a, t in ((neteja(ta), neteja(tt)), (neteja(na), neteja(nt))):
+        if t and remix_de(t, tit) and es_de_la_canco(t, art + " " + t, art, tit):
+            return a or principal, t
+    qui = remix_de(nom_original, tit) or ()
+    paraules = [w for w in re.split(r'[^\w&+.]+', neteja(nom_original)) if pla(w) in qui and pla(w) != "remix"]
+    return principal, "%s (%s)" % (re.split(r'\s[-\u2013\u2014]\s|\s*[\(\[]', tit)[0].strip() or tit,
+                                  " ".join(list(dict.fromkeys(paraules)) + ["Remix"]))
+
+
 def tria(f, path):
     """Aquesta es la bona: al seu lloc amb les etiquetes que toquen; les altres del grup, fora."""
     from .baixar import Baixada
@@ -218,14 +279,12 @@ def tria(f, path):
         return _substitueix(f, g, path)
     b = Baixada(f, cfg)
     if g["tipus"] == "remix":
-        ra, rt = _tags_fitxer(path)
-        if not rt:
-            ra, rt = art_tit_de_nom(path)
-        o = g["objectiu"]
-        ra = ra or re.split(r'[,&]', o.get("artista", ""))[0].strip()
-        t = {"artists": [ra], "title": rt or os.path.splitext(os.path.basename(path))[0],
-             "year": "", "cover": "", "dur": _durada(path)}
-        desti = b.a_nou(path, t, b.k["remixos"], cfg["etiquetes"]["prefix_remix"])
+        op = next(o for o in g["opcions"] if o["path"] == path)
+        ra, rt = nom_remix(path, op.get("nom_original") or path, g["objectiu"])
+        t = {"artists": [ra], "title": rt, "year": "", "cover": op.get("cover") or "", "dur": _durada(path)}
+        desti = b.a_nou(path, t, b.k["remixos"], cfg["etiquetes"]["prefix_remix"], khz=op.get("khz"))
+        if desti:
+            biblioteca.desa_remix_de(desti, clau_canco(g["objectiu"].get("artista", ""), g["objectiu"].get("titol", "")))
     else:
         t = dict(g["objectiu"])
         b.a_nou(path, t, khz=next((o.get("khz") for o in g["opcions"] if o["path"] == path), None))
@@ -236,7 +295,7 @@ def tria(f, path):
     _treu([path])
     biblioteca.desa_cau()
     ja = False
-    if not desti and g["tipus"] != "remix" and t.get("_ja_hi_era") and os.path.isfile(t["_ja_hi_era"]):
+    if not desti and t.get("_ja_hi_era") and os.path.isfile(t["_ja_hi_era"]):
         # report de l'usuari: sortia com a error. Ja la tens a 1 Noves (igual o millor):
         # la triada sobra i les opcions ja s'han esborrat
         desti, ja = t["_ja_hi_era"], True

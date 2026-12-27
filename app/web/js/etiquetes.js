@@ -4,20 +4,15 @@
 
 /* ================================================================== ETIQUETES */
 VISTES.etiquetes = async () => {
-  const bk = S.ini.backup;
-  vista().innerHTML = capEina("Dades d'Spotify", "Busco cada cançó a Spotify (i, si no hi és, a iTunes i MusicBrainz) i et proposo l'<b>any</b>, la <b>caràtula</b> i el <b>títol i artista</b> bons, i treure la brossa de les etiquetes. Tu tries què s'aplica. L'energia i el gènere van a <b>Gènere i energia</b> (o a mà a <b>Biblioteca</b>): aquí no es toquen mai (ni el BPM ni la tonalitat).", "etiquetes",
-    bk ? `<button class="btn" id="e-desfes" title="Còpia del ${h(bk.quan)}">Desfer l'últim (${bk.n} fitxers)</button>` : "") + `
+  vista().innerHTML = capEina("Dades d'Spotify", "Busco cada cançó a Spotify (i, si no hi és, a iTunes i MusicBrainz) i et proposo l'<b>any</b> (el de la cançó, no el d'una reedició: només si no en tens o és més antic), la <b>caràtula</b> i el <b>títol i artista</b> bons, i treure la brossa de les etiquetes. Tu tries què s'aplica. L'energia i el gènere van a <b>Gènere i energia</b> (o a mà a <b>Biblioteca</b>): aquí no es toquen mai (ni el BPM ni la tonalitat).", "etiquetes",
+    `<span id="e-desfes-c">${botoDesfes()}</span>`) + `
     <div class="targeta mb"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("etiquetes", ["noves"])}</div>
       <div class="fila"><span class="suau">Què miro:</span><div class="pastilles" id="e-camps">${[["titol", "Títol i artista"], ["any", "Any"], ["caratula", "Caràtula"], ["brossa", "Treure brossa"]].map(([v, t]) => `<span class="pastilla ${(S.etiqCamps || ["any", "caratula", "brossa"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
       <span class="espai"></span><button class="btn prim" id="e-proposa">${ico("etiqueta")}Proposar canvis</button></div></div>
     <div id="e-res"></div>`;
   lligaTriaCarpetes("etiquetes");
   $$("#e-camps .pastilla").forEach((p) => (p.onclick = () => p.classList.toggle("on")));
-  if ($("#e-desfes")) $("#e-desfes").onclick = async () => {
-    if (!(await confirma("Desfer l'últim etiquetatge", `Tornaré a posar els camps de text tal com eren el ${h(bk.quan)} (${bk.n} fitxers). Les caràtules no es poden desfer.`, "Desfer"))) return;
-    const e = await feina("desfes", { _titol: "Desfent l'últim etiquetatge" });
-    if (teResultat(e)) toast(`${e.resultat.restaurats} fitxers restaurats.`, "ok");
-  };
+  lligaDesfes();
   if (S.etiq && S.etiq.buscant) { $("#e-proposa").disabled = true; $("#e-proposa").lastChild.textContent = "Buscant..."; }
   $("#e-proposa").onclick = async () => {
     const camps = $$("#e-camps .pastilla.on").map((p) => p.dataset.v);
@@ -33,6 +28,7 @@ VISTES.etiquetes = async () => {
       enParcial: (acum) => {
         if (!S.etiq || !S.etiq.buscant) return;
         S.etiq.feina_id = acum.feina_id;
+        S.etiq.avisos = acum.avisos || [];
         const nous = (acum.propostes || []).slice(S.etiq.propostes.length);
         nous.forEach(decideixEtiq);
         S.etiq.propostes.push(...nous);
@@ -44,14 +40,30 @@ VISTES.etiquetes = async () => {
     if ($("#e-proposa")) $("#e-proposa").disabled = false;
     if (teResultat(e)) {
       S.etiq.feina_id = e.resultat.feina_id;
+      S.etiq.avisos = e.resultat.avisos || [];
       const nous = e.resultat.propostes.slice(S.etiq.propostes.length);
       nous.forEach(decideixEtiq);
       S.etiq.propostes.push(...nous);
     }
+    if (e && e.estat === "error") S.etiq.error = e.error;
     if (S.vista === "etiquetes") pintaEtiquetes();
   };
   if (S.etiq) pintaEtiquetes();
 };
+// cada "Aplicar" es pot desfer, començant per l'últim (fins a 5)
+const botoDesfes = () => (S.ini.backup ? `<button class="btn" id="e-desfes" title="Aplicat el ${h(S.ini.backup.quan)}">Desfer l'últim (${S.ini.backup.n} fitxers)</button>` : "");
+function lligaDesfes() {
+  if (!$("#e-desfes")) return;
+  $("#e-desfes").onclick = async () => {
+    const bk = S.ini.backup;
+    if (!(await confirma("Desfer l'últim etiquetatge", `Tornaré a deixar tal com era el que es va canviar el ${h(bk.quan)} (${bk.n} fitxers): títol, artista, any, caràtula i brossa. El gènere, l'energia i el que hagis tocat després no es perden.`, "Desfer"))) return;
+    const e = await feina("desfes", { _titol: "Desfent l'últim etiquetatge" });
+    if (!teResultat(e)) return;
+    toast(`${e.resultat.restaurats} fitxers restaurats.`, "ok");
+    S.ini = await api().estat_inicial();
+    if (S.vista === "etiquetes") { $("#e-desfes-c").innerHTML = botoDesfes(); lligaDesfes(); }
+  };
+}
 
 // PUNTUACIO 0-10 (la mateixa que a Gènere i energia; base.js): per sota del mínim, desmarcada
 const minimEtiq = () => +((S.ini.config.etiquetes || {}).minim ?? 7.5);
@@ -116,9 +128,10 @@ function pintaEtiquetes() {
   const pend = P.map((p, i) => [p, i]).filter(([p]) => !S.etiqFets.has(p.path));
   $("#e-res").innerHTML = `
     <div class="fila mb" id="e-cap-fila"><div class="fila" id="e-cap">${etiqCapcalera()}</div><span class="espai"></span>${botonsMarca("etiq")}</div>
+    ${[S.etiq.error, ...(S.etiq.avisos || [])].filter(Boolean).map((t) => `<div class="targeta mb"><span class="etiqueta avis">atenció</span> ${h(t)}</div>`).join("")}
     <div class="targeta mb">${filtrePunts("etiq", minimEtiq(), S.etiqAmaga, EXPLICA_DADES)}</div>
     <div id="e-llista">${pend.map(([p, i]) => targetaProposta(p, i)).join("")}</div>
-    ${pend.length ? "" : `<div class="targeta suau" id="e-buit">${S.etiq.buscant ? "Encara no n'he trobat cap amb canvis. Van sortint aquí a mesura que les trobo." : "Res a proposar: tot està com toca."}</div>`}
+    ${pend.length ? "" : `<div class="targeta suau" id="e-buit">${S.etiq.buscant ? "Encara no n'he trobat cap amb canvis. Van sortint aquí a mesura que les trobo." : S.etiq.error || (S.etiq.avisos || []).some((t) => t.includes("no ha contestat")) ? "No he trobat res per proposar, però no ho he pogut mirar tot." : "Res a proposar: tot està com toca."}</div>`}
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="e-n">${etiqNCanvis()}</b> canvis marcats</span><span class="espai"></span><button class="btn prim gran" id="e-aplica">${ico("check")}Aplicar els marcats</button></div>`;
   lligaTargetes($("#e-res"));
   lligaFiltrePunts("etiq", {
@@ -140,7 +153,7 @@ function pintaEtiquetes() {
       decisions.forEach((d) => S.etiqFets.add(d.path));      // les aplicades surten de la llista
       toast(`${e.resultat.fets.length} fitxers etiquetats.${S.etiq.buscant ? " Continuo buscant les altres." : ""}`, "ok");
       S.ini = await api().estat_inicial();
-      if (S.vista === "etiquetes") pintaEtiquetes();
+      if (S.vista === "etiquetes") { pintaEtiquetes(); $("#e-desfes-c").innerHTML = botoDesfes(); lligaDesfes(); }
     }
   };
 }

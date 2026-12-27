@@ -58,6 +58,14 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => { window.__FESTA = "marxa"; mostra("festa"); });
   await espera(1500);
   await pg.screenshot({ path: path.join(SORTIDA, "festa-marxa.png") });
+  // la festa a la cua: es diu, i es pot passar davant
+  await pg.evaluate(() => { window.__FESTA = "cua"; mostra("festa"); });
+  await espera(900);
+  if (!(await pg.$("#fs-ara"))) errors.push("La festa a la cua no es diu a la pantalla");
+  await pg.screenshot({ path: path.join(SORTIDA, "festa-cua.png") });
+  await pg.evaluate(() => { window.__FESTA = "feta"; mostra("festa"); });
+  await espera(900);
+  await pg.screenshot({ path: path.join(SORTIDA, "festa-feta.png") });
   await pg.evaluate(() => { window.__FESTA = "feta"; mostra("inici"); });
   await espera(500);
   // Inici: clicar una barra ensenya les seves cancons

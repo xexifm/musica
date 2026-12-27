@@ -182,6 +182,8 @@ class Baixada:
         """(Abans d'etiquetar-la es guarda el genere que portava i d'on ve: pista de genere.)"""
         carpeta = carpeta or self.k["noves"]
         artist = ", ".join(t["artists"])
+        if t.get("year") and not prefix:         # el de l'album: sovint, el d'una reedicio
+            t["year"] = dades.any_de_debo(artist, t["title"], t["year"], t.get("dur") or 0)
         if not t.get("year") or not t.get("cover"):
             a2, c2, font = dades.busca_dades(self.sp, artist, t["title"], not t.get("year"),
                                              not t.get("cover"), t.get("dur") or 0,
@@ -263,9 +265,9 @@ def _sense_repetir(tracks):
     return out
 
 
-def _lot(f, b, ss, tracks, tmp, total, bandejats=(), simple=False):
+def _lot(f, b, ss, tracks, tmp, total, bandejats=(), simple=False, quiet=None, cada=None):
     """Un lot del sockseek: tot el que va arribant passa pel control i va a 1 Noves de seguida.
-       Torna (codi, sortida) del sockseek."""
+       Torna (codi, sortida) del sockseek. cada(): es crida cada 2 s mentre baixa (mode festa)."""
     dir_lot = tempfile.mkdtemp(prefix="lot_", dir=tmp)
     vistos = set()
     primer = not bandejats and not simple
@@ -311,13 +313,15 @@ def _lot(f, b, ss, tracks, tmp, total, bandejats=(), simple=False):
     def corre():
         try:
             res["r"] = ss.baixa_llista(tracks, dir_lot, en_linia, bandejats=bandejats,
-                                       quiet_max=None if primer else SILENCI_REINTENT)
+                                       quiet_max=quiet or (None if primer else SILENCI_REINTENT))
         except Exception as e:      # noqa: BLE001 - es torna a llancar al fil de la feina
             res["error"] = e
     fil = threading.Thread(target=corre, daemon=True)
     fil.start()
     while fil.is_alive():
         passa_les_llestes()
+        if cada:
+            cada()
         fil.join(2)
     passa_les_llestes(final=True)
     f.comprova()
@@ -420,7 +424,7 @@ def baixar(f, tracks, opcions=None):
             if falten:
                 f.say("")
                 f.say("== Buscant a SoundCloud les %d que no han sortit (nomes descarregues obertes) ==" % len(falten))
-                _soundcloud(f, b, falten, tmp, remix=False)
+                _soundcloud(f, b, falten, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         biblioteca.desa_cau()
@@ -621,20 +625,20 @@ def cerca_simple(f, b, ss, falten, per_triar):
     f.progres(len(falten), len(falten), "")
 
 
-def _soundcloud(f, b, tracks, tmp, remix=False, carpeta=None, prefix=""):
+def _soundcloud(f, b, tracks, tmp):
     from . import soundcloud
     ff = _ffmpeg()
     for i, t in enumerate(tracks, 1):
         f.comprova()
         art = ", ".join(t["artists"])
-        q = "%s %s%s" % (re.split(r'[,&]', art)[0].strip(), titol_net(t["title"]), " remix" if remix else "")
+        q = "%s %s" % (re.split(r'[,&]', art)[0].strip(), titol_net(t["title"]))
         f.progres(text="SoundCloud: " + q)
         try:
             res = soundcloud.cerca(q, 20)
         except Exception as e:
             f.say("   SoundCloud no respon (%s). Ho deixo correr." % e)
             return
-        desc, gates = soundcloud.tria(res, t["artists"], t["title"], t.get("dur") or 0, remix=remix)
+        desc, gates = soundcloud.tria(res, t["artists"], t["title"], t.get("dur") or 0)
         if desc:
             f.say("   [%d/%d] %s -> %s" % (i, len(tracks), q, desc["titol_sc"]))
             try:
@@ -647,14 +651,7 @@ def _soundcloud(f, b, tracks, tmp, remix=False, carpeta=None, prefix=""):
                 if not ok:
                     b.rebutja(path, "SoundCloud: " + ("tallada a %.1f kHz" % tall if tall else "el fitxer no es pot sentir"))
                     continue
-            if remix:
-                tr = {"artists": desc["artists"], "title": desc["title"], "year": "", "cover": desc["caratula"],
-                      "dur": desc["dur"], "clau": clau_canco(desc["artists"], desc["title"])}
-                b.a_nou(path, tr, carpeta, prefix)
-                t["_ok"] = True
-                t["_remix"] = tr
-            else:
-                b.a_nou(path, t)
+            b.a_nou(path, t)
         else:
             for g in gates:
                 b.gates.append({"artists": g["artists"], "title": g["title"], "gate": g["gate"],

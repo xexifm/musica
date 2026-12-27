@@ -141,7 +141,7 @@ VISTES.config = async (anar) => {
         fila("Subcarpeta", `Dins de ${h(n.coleccio)}; a dins, una carpeta per festa (la data).`, `<input type="text" data-k="festa.subcarpeta" value="${v("festa", "subcarpeta")}" style="width:200px">`) +
         fila("Bitrate mínim", "Prefereix 320, però accepta des d'aquí. No mira els kHz: a la festa mana la rapidesa.", num_("festa.kbps_minim", c.festa.kbps_minim, 1, "kbps")) +
         fila("Mira la llista cada", "", num_("festa.interval", c.festa.interval, 1, "segons")) +
-        fila("Intents per cançó", "Si una no surt, la torna a buscar cada 5 minuts fins a aquest nombre de cops.", num_("festa.reintents", c.festa.reintents, 1, "cops"))))}
+        fila("Intents per cançó", "Si una no surt, la torna a buscar de seguida amb un nom més simple i, si tampoc, cada 5 minuts, fins a aquest nombre de cops.", num_("festa.reintents", c.festa.reintents, 1, "cops"))))}
 
     ${sec("cerca", "Botigues", "Les que surten al botó de comprar de cada cançó de la Cerca.",
       grup("", fila("On es pot aconseguir", "Les de subscripció (DJcity, ZIPDJ, VOLUMO) obren la web: allà cal entrar amb el teu compte.", `<div class="pastilles" id="cf-botigues">${Object.entries(BOTIGUES).map(([kk, b]) => `<span class="pastilla ${(c.botigues || []).includes(kk) ? "on" : ""}" data-v="${kk}">${h(b.nom)}</span>`).join("")}</div>`)))}

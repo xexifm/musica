@@ -400,6 +400,10 @@ class Spotify:
         d = self.api("/search?type=track&limit=%d&q=%s" % (min(limit, 10), urllib.parse.quote(q)))
         return [_track(it) for it in (d.get("tracks") or {}).get("items", []) if it]
 
+    def canco(self, id_):
+        """Una canco pel seu id (la que ja se sap quina es)."""
+        return _track(self.api("/tracks/" + urllib.parse.quote(id_)))
+
     def de_enllac(self, url):
         """Cancons d'un enllac d'Spotify (canco, album o llista). (nom, cancons)."""
         m = re.search(r'(track|album|playlist)[/:]([A-Za-z0-9]{10,})', url or "")

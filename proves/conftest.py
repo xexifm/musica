@@ -20,7 +20,12 @@ def dades_temporals(tmp_path, monkeypatch):
     monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art, *_: {})
     monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
     monkeypatch.setitem(classifica.FONTS, "itunes", lambda *a: {})
-    from nucli import estils
+    from nucli import dades, estils
+
+    def sense_xarxa(url, *a, **k):
+        raise OSError("les proves no surten a internet: " + url)
+    monkeypatch.setattr(dades, "_http", sense_xarxa)
+    monkeypatch.setattr(dades, "RITME_ITUNES", 0)
     monkeypatch.setattr(estils, "prepara", lambda f=None: False)     # el model (18 MB) no es baixa a les proves
     yield tmp_path / "dades"
     biblioteca._cau = None
