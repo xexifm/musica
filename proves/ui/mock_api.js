@@ -169,7 +169,7 @@
       peticions: [["Mau P", "Drugs From Amsterdam", "baixant", 2], ["Rosalía", "Despechá", "pendent", 6], ["Dua Lipa", "Houdini", "llesta", 1], ["Fisher", "Losing It", "ja_la_tens", 5], ["Txarango", "Tanca els ulls", "no_trobada", 3], ["Bad Bunny", "Tití Me Preguntó", "llesta", 7]]
         .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
     feina_actual: () => null, obre_spotify: () => true,
-    dj_confirma: () => true, duplicats_descarta: () => true, spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), khz: () => 20.3,
+    dj_toca: () => false, dj_confirma: () => true, duplicats_descarta: () => true, spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), khz: () => 20.3,
     spotify_tros: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq", url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artistes: ["Fisher"], caratula: "" }), spotify_sona: () => ({ ok: true, motiu: "" }),
     cerca_meva: (text, maxim = 60) => {
       const net = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), w = net(text).split(/[^a-z0-9]+/).filter(Boolean);

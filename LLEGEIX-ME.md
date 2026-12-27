@@ -331,7 +331,8 @@ una, *Em quedo la meva*.
   quan vulguis). Si a Spotify poses **a mà** una cançó en una llista DJ, la
   propera vegada la llegeix: si ja la tens a `2 Música` i és d'un altre gènere, la
   passa a la llista bona (t'ho diu); si encara no l'has baixada, hi surt com a
-  «esperant que arribi». El programa recorda **quina cançó d'Spotify és cada
+  «esperant que arribi». Si Spotify no deixa fer més cerques, et diu fins a quina
+  hora i, amb el programa obert, busca soles les que faltaven. El programa recorda **quina cançó d'Spotify és cada
   fitxer** (la que vas baixar, encara que després li canviïs el títol): així a la
   llista hi va la mateixa i no una altra versió. Si a Spotify només
   hi ha una cançó que **s'hi assembla** (un directe, un remix, un títol una mica

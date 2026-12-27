@@ -25,9 +25,19 @@ async function refrescaPendents() {
   if (teResultat(e)) posaTauler(e.resultat);
 }
 function posaTauler(t) { S.tauler = t; if (t.rekordbox) S.ini.rekordbox = t.rekordbox; actualitzaXips(); }
+/* Les cançons que Spotify no va deixar buscar (massa consultes): quan torna a deixar, es continua sol */
+async function continuaDJ() {
+  if ((S.dj && S.dj.buscant) || !(await api().dj_toca())) return;
+  const e = await feina("dj_continua", {}, { silenci: true });
+  if (!teResultat(e) || !(e.resultat.trobades || e.resultat.dubtes)) return;
+  const r = e.resultat, obre = () => mostra("llistes", "dj");
+  toast(`He trobat a Spotify ${num(r.trobades)} de les cançons que faltaven${r.al_dia ? " i ja són a les teves llistes DJ" : ""}.${r.dubtes ? ` ${num(r.dubtes)} per confirmar.` : ""}`, "ok", obre);
+  if (S.dj && !S.dj.buscant) { S.dj = null; if (S.lloc.v === "llistes" && S.lloc.a === "dj") obre(); }
+}
 async function bucleNovetats() {
-  for (;;) {
+  for (let n = 1; ; n++) {
     await dorm(1500);
+    if (n % 40 === 10) continuaDJ().catch(() => 0);
     try {
       const n = await api().novetats();
       for (const m of n.missatges) if (m.tipus === "auto") { toast("Ha arribat l'hora de la baixada programada."); autoDesDeFinestra(); }

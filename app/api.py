@@ -72,6 +72,7 @@ FEINES = {
     "generes_al_dia": ("Posant al dia el rekordbox i les llistes DJ", classifica.posa_al_dia, False),
     "llistes_dj": ("Preparant les llistes DJ", llistes_dj.proposa, False),
     "llistes_dj_crea": ("Fent les llistes DJ a Spotify", llistes_dj.crea, False),
+    "dj_continua": ("Buscant a Spotify les que faltaven", llistes_dj.continua, False),
     "migra_energia": ("Passant l'energia a +1..+5", energia.migra_escala, True),
 }
 
@@ -145,6 +146,10 @@ class Api:
     def llistes_dj_fetes(self):
         """Les llistes DJ que ja ha fet el programa a Spotify (per ensenyar-les)."""
         return {"fetes": llistes_dj.llistes_fetes(), "prefix": llistes_dj.prefix()}
+
+    def dj_toca(self):
+        """Van quedar cancons sense buscar a Spotify i ja es pot continuar?"""
+        return llistes_dj.toca_continuar()
 
     def dj_confirma(self, path, sid, clau="", si=True):
         """A les llistes DJ: "Es aquesta" (si) o "No" per a una canco d'Spotify que s'hi assembla."""

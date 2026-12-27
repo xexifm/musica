@@ -755,6 +755,15 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - `opcions._completa` hi posa el que falta (tambe a les que es van desar abans), en registrar-les i a `per_triar(dades=True)`.
    - Un **"Redrum"** es un remix (`remix_de`): sortia com a "millor que la teva". "21 Savage - redrum" (el titol) no ho es.
 
+73. **Spotify tanca la cerca unes hores** (report del 27/12/2026, 22:31: 95 de 854 cancons "sense buscar"; proves a `test_pausa_spotify.py`):
+   - Un 429 amb un `Retry-After` llarg es desa a `spotify_pausa.json` (per app): fins aquella hora `Spotify.api` no fa cap cerca (`/search`; la
+     resta segueix anant), i el missatge diu fins quan (`hora_de`). Abans hi tornava a cada intent sense dir l'hora.
+     Les cerques van separades `CERCA_CADA` s a tot el programa.
+   - Les que queden pendents (`dj_pendents.json`) es busquen SOLES quan es pot (`continuaDJ` a la finestra -> `dj_toca` -> feina `dj_continua`)
+     i van a les llistes DJ que ja estiguin fetes. No torna a fer login ni ho prova mes d'un cop cada `REPOSA` s.
+   - `connecta(scopes_necessaris=)` no mirava els permisos si ja hi havia un token: "Cancons que m'agraden" donava 403 "Insufficient client
+     scope" i no demanava mai el permis. Llegir-la estalvia cerques: dona l'id exacte.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

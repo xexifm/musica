@@ -23,7 +23,7 @@ from collections import Counter
 from . import a_spotify, biblioteca, classifica, config
 from .comu import _arrels, fitxers_de
 from .feines import escriu_report
-from .spotify import LIKED, SCOPES_LLISTES, ErrorSpotify, Spotify
+from .spotify import LIKED, SCOPES_LLISTES, ErrorSpotify, Spotify, pausa_cerca
 from .text import clau_canco, kt, sa
 
 PREFIX = "DJ "
@@ -245,18 +245,8 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                 c["sp"] = "pendent"
             else:
                 try:
-                    m, grau, motiu = a_spotify.troba(cercador, c["artista"], c["titol"], c.get("dur") or 0, c["nom"],
-                                                     prefix_rmx, memoria.get("treu") or ())
+                    _busca_id(cercador, c, ids, no_trobades, prefix_rmx)
                     cerques += 1
-                    if grau == a_spotify.SEGURA:
-                        c["id"] = ids[c["clau"]] = m["id"]
-                        no_trobades.pop(c["clau"], None)
-                    else:
-                        c["dubte"] = dict({k_: m.get(k_) for k_ in ("id", "title", "artists", "dur")}, motiu=motiu) \
-                            if m else None
-                        c["sp"] = "dubte" if m else "no"
-                        no_trobades[c["clau"]] = {"v": VERSIO_CERCA, "quan": time.time(), "dubte": c["dubte"],
-                                                  "treu": memoria.get("treu") or []}
                     if cerques % 25 == 0:
                         _desa_ids(ids)
                         _desa_no(no_trobades, ids)
@@ -265,7 +255,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                     c["sp"] = "pendent"
                     fallades += 1
                     if cercador.plegat:
-                        f.say("   [!] %s. Les que falten no les he pogut buscar: torna-hi mes tard." % cercador.plegat)
+                        f.say("   [!] %s. Les que falten les buscare soles mes tard, amb el programa obert." % cercador.plegat)
                     elif fallades <= 5:
                         f.say("   [!] %s - %s: %s" % (c["artista"], c["titol"], e))
             if c["id"]:
@@ -282,6 +272,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
     dubtes = [c for c in cancons if c["sp"] == "dubte"]
     pendents = [c for c in cancons if c["sp"] == "pendent"]
     res["plegat"] = cercador.plegat if pendents else ""
+    config.escriu_json(_ruta_pendents(), {"paths": [c["path"] for c in pendents if c.get("path")], "quan": time.time()})
     f.say("")
     for g in res["generes"]:
         f.say("   %-24s %5d" % (pref + g, per_gen.get(g, 0)))
@@ -334,6 +325,89 @@ def actualitza(f):
     except Exception as e:      # noqa: BLE001 - el que s'ha fet abans ja esta fet
         f.say("   [!] No he pogut posar al dia les llistes DJ: %s" % e)
         return None
+
+
+# ---------------------------------------------------------------------------
+#  Les que han quedat sense buscar perque Spotify no en deixava mes: es continua sol
+# ---------------------------------------------------------------------------
+REPOSA = 1800         # entre un intent i el seguent
+
+
+def _ruta_pendents():
+    return config.ruta_dades("dj_pendents.json")
+
+
+def toca_continuar():
+    """Hi ha cancons sense buscar i Spotify ja hi torna a deixar? (Ho mira la finestra de tant en tant.)"""
+    d = config.llegeix_json(_ruta_pendents(), {}) or {}
+    if not d.get("paths") or time.time() - d.get("quan", 0) < REPOSA:
+        return False
+    sp = Spotify()
+    return sp.te_credencials() and not pausa_cerca(sp.cid)
+
+
+def _busca_id(cercador, c, ids, no_trobades, prefix_rmx):
+    """Busca una canco a Spotify i en desa el resultat (id, dubte o "no"). Llanca ErrorSpotify si no contesta."""
+    memoria = no_trobades.get(c["clau"]) or {}
+    m, grau, motiu = a_spotify.troba(cercador, c["artista"], c["titol"], c.get("dur") or 0, c["nom"],
+                                     prefix_rmx, memoria.get("treu") or ())
+    if grau == a_spotify.SEGURA:
+        c["id"] = ids[c["clau"]] = m["id"]
+        no_trobades.pop(c["clau"], None)
+        return
+    c["dubte"] = dict({k: m.get(k) for k in ("id", "title", "artists", "dur")}, motiu=motiu) if m else None
+    c["sp"] = "dubte" if m else "no"
+    no_trobades[c["clau"]] = {"v": VERSIO_CERCA, "quan": time.time(), "dubte": c["dubte"], "treu": memoria.get("treu") or []}
+
+
+def continua(f):
+    """Busca a Spotify les que van quedar pendents i, si ja tens les llistes DJ fetes, les hi afegeix."""
+    cfg = config.carrega()
+    paths = (config.llegeix_json(_ruta_pendents(), {}) or {}).get("paths") or []
+    config.escriu_json(_ruta_pendents(), {"paths": paths, "quan": time.time()})
+    f.say("== Buscant a Spotify les %d cancons que havien quedat pendents ==" % len(paths))
+    sp = Spotify(f, cfg)
+    try:
+        sp.connecta(permet_login=False)
+    except ErrorSpotify as e:
+        if e.codi == 401:             # cal tornar a connectar: no ho provis (ni en deixis un report) cada mitja hora
+            config.escriu_json(_ruta_pendents(), {"paths": paths, "quan": time.time() + 86400})
+        raise
+    ids, no = config.llegeix_json(_ruta_ids(), {}) or {}, config.llegeix_json(_ruta_no(), {}) or {}
+    prefix_rmx = (cfg.get("etiquetes") or {}).get("prefix_remix", "")
+    cercador = a_spotify.Cercador(sp, dorm=lambda s: _dorm(f, s), avisa=f.say)
+    trobades, dubtes, queden = 0, 0, []
+    try:
+        for i, p in enumerate(paths, 1):
+            f.comprova()
+            f.progres(i - 1, len(paths), os.path.basename(p))
+            art, tit = biblioteca.art_tit(p) if os.path.isfile(p) else ("", "")
+            if not art or not tit or biblioteca.sid_de(p):
+                continue                                  # ja no hi es, o ja se sap quina es
+            c = {"clau": clau_versio(art, tit), "artista": art, "titol": tit, "nom": os.path.basename(p),
+                 "dur": (biblioteca.info(p) or {}).get("d") or 0, "id": ""}
+            if cercador.plegat:
+                queden.append(p)
+                continue
+            try:
+                _busca_id(cercador, c, ids, no, prefix_rmx)
+            except ErrorSpotify as e:
+                queden.append(p)
+                f.say("   [!] %s" % e)
+                continue
+            if c["id"]:
+                biblioteca.desa_sid(p, c["id"])
+                trobades += 1
+            dubtes += c.get("sp") == "dubte"
+    finally:
+        _desa_ids(ids)
+        _desa_no(no, ids)
+        biblioteca.desa_cau()
+    f.progres(len(paths), len(paths), "")
+    config.escriu_json(_ruta_pendents(), {"paths": queden, "quan": time.time()})
+    f.say("   %d trobades, %d per confirmar, %d encara pendents." % (trobades, dubtes, len(queden)))
+    al_dia = actualitza(f) if trobades else None
+    return {"trobades": trobades, "dubtes": dubtes, "pendents": len(queden), "al_dia": bool(al_dia)}
 
 
 def _dorm(f, segons):

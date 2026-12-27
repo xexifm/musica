@@ -198,7 +198,7 @@ class Cercador:
                         self.avisa("   Spotify demana una pausa: %d s." % espera)
                         self.dorm(espera)
                         continue
-                    self.plegat = "Spotify no deixa fer més consultes per ara"
+                    self.plegat = str(e) if espera > 60 else "Spotify no deixa fer més consultes per ara"
                 elif e.codi == 400:
                     return []                      # una consulta que no li agrada: la seguent
                 elif e.codi in (401, 403):

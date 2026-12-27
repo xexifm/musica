@@ -18,6 +18,7 @@ llegir una llista es proven, per ordre:
 import base64
 import json
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -41,20 +42,68 @@ class ErrorSpotify(Exception):
         self.codi = codi
         self.missatge = missatge or ""
         self.espera = 0            # els segons que demana Spotify en un 429
-        Exception.__init__(self, self.frase())
+        Exception.__init__(self, codi, self.missatge)
+
+    def __str__(self):
+        return self.frase()
 
     def frase(self):
         """El que llegeix l'usuari."""
         m = self.missatge
         if self.codi == 0:
             return m or "Spotify no respon"
+        if self.codi == 429 and self.espera > 60:
+            return "Spotify no em deixa fer més cerques fins %s, perquè n'hi he fet massa" % hora_de(time.time() + self.espera)
         if self.codi == 429:
             return "Spotify diu que li he fet massa consultes seguides. Espera una estona i torna-ho a provar"
         if self.codi >= 500:
             return "Spotify té problemes ara mateix (error %s). Torna-ho a provar d'aquí a una estona" % self.codi
         if self.codi == 401:
             return "Spotify no accepta la connexió. Torna a connectar-lo a Configuració > Spotify" + (" (%s)" % m if m else "")
+        if self.codi == 403 and "scope" in m.lower():
+            return "falta un permís d'Spotify. Torna a connectar-lo a Configuració > Spotify"
         return "Spotify ha dit que no (error %s%s)" % (self.codi, ": " + m if m else "")
+
+
+def hora_de(quan):
+    """"a les 3:10" (o "a les 3:10 de demà", o el dia)."""
+    t, ara = time.localtime(quan), time.localtime()
+    dies = (time.mktime(t[:3] + (12, 0, 0, 0, 0, -1)) - time.mktime(ara[:3] + (12, 0, 0, 0, 0, -1))) / 86400
+    una = "a la" if t.tm_hour in (1, 13) else "a les"
+    return "%s %d:%02d%s" % (una, t.tm_hour, t.tm_min, "" if round(dies) == 0 else " de demà" if round(dies) == 1
+                             else " del %d/%d" % (t.tm_mday, t.tm_mon))
+
+
+# --- la cerca d'Spotify te un limit: si se'n fan massa la tanca hores (report del 27/12/2026: 95 cancons sense buscar, i el
+# programa ho provava una i altra vegada sense dir fins quan). Es recorda fins quan i no s'hi torna abans.
+CERCA_CADA = 0.4         # segons entre cerques, a tot el programa
+_TORN, _ultima = threading.Lock(), [0.0]
+
+
+def _ruta_pausa():
+    return config.ruta_dades("spotify_pausa.json")
+
+
+def pausa_cerca(cid=None):
+    """Els segons que falten perque Spotify deixi tornar a buscar (0 = ja es pot). El limit es de cada app."""
+    d = config.llegeix_json(_ruta_pausa(), {}) or {}
+    if cid is not None and d.get("app") != cid:
+        return 0
+    return max(0, int(d.get("fins", 0) - time.time() + 0.999))
+
+
+def _torn_cerca():
+    with _TORN:
+        falta = _ultima[0] + CERCA_CADA - time.time()
+        if 0 < falta <= CERCA_CADA:
+            time.sleep(falta)
+        _ultima[0] = time.time()
+
+
+def _massa(espera):
+    e = ErrorSpotify(429, "Too Many Requests")
+    e.espera = espera
+    return e
 
 
 def _say(feina, msg):
@@ -124,13 +173,14 @@ class Spotify:
 
     def connecta(self, permet_login=True, scopes_necessaris=""):
         """Torna un token valid. Si cal, obre el navegador per fer login."""
-        if self.token and time.time() < self.token_fins - 60:
-            return self.token
-        if not self.te_credencials():
-            raise ErrorSpotify(0, "Falten el Client ID i el secret d'Spotify (Configuracio).")
         refresh = self.c["spotify"].get("refresh_token", "")
         tinc = set((self.c["spotify"].get("scopes") or "").split())
         falten = set(scopes_necessaris.split()) - tinc if refresh else set()
+        # (amb falten: abans, si ja estava connectat, no demanava mai el permis nou: "Insufficient client scope")
+        if self.token and time.time() < self.token_fins - 60 and not falten:
+            return self.token
+        if not self.te_credencials():
+            raise ErrorSpotify(0, "Falten el Client ID i el secret d'Spotify (Configuracio).")
         if refresh and not falten:
             try:
                 d = _token_request({"grant_type": "refresh_token", "refresh_token": refresh},
@@ -245,7 +295,12 @@ class Spotify:
     def api(self, url, timeout=20, metode="GET", cos=None):
         if not url.startswith("http"):
             url = "https://api.spotify.com/v1" + url
+        cerca = "/v1/search?" in url
+        if cerca and pausa_cerca(self.cid):
+            raise _massa(pausa_cerca(self.cid))
         tok = self.connecta()
+        if cerca:
+            _torn_cerca()
         dades = json.dumps(cos).encode() if cos is not None else (b"" if metode != "GET" else None)
         req = urllib.request.Request(url, data=dades, method=metode,
                                      headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
@@ -263,11 +318,11 @@ class Spotify:
                         espera = int(e.headers.get("Retry-After", "3"))
                     except Exception:
                         espera = 3
-                    if intent >= 1:
-                        err = ErrorSpotify(429, "Too Many Requests")
-                        err.espera = espera
-                        raise err
-                    time.sleep(min(espera, 6) + 1)
+                    if intent >= 1 or espera > 6:         # tornar-hi abans d'hora no serveix de res
+                        if cerca and espera > 6:
+                            config.escriu_json(_ruta_pausa(), {"app": self.cid, "fins": time.time() + espera})
+                        raise _massa(espera)
+                    time.sleep(espera + 1)
                     continue
                 if e.code >= 500 and intent < 2 and metode in ("GET", "PUT"):   # un ensopec d'Spotify
                     time.sleep(2 * (intent + 1))

@@ -91,7 +91,7 @@ def test_el_429_s_espera_i_continua():
     Sp.guio = [_err(429, 3600)]                       # massa: es plega i es diu
     with pytest.raises(ErrorSpotify):
         c("una")
-    assert "consultes" in c.plegat
+    assert "fins a l" in c.plegat
     Sp.guio, c = [_err(429, 1)], A.Cercador(Sp(), dorm=esperes.append, paciencia=False)
     with pytest.raises(ErrorSpotify):                 # en posar-les al dia soles no s'espera
         c("una")
@@ -156,7 +156,7 @@ def test_confirmar_i_rebutjar(quatre):
 def test_un_error_no_es_un_no(quatre):
     Sp.guio = [_err(429, 9999)]
     r, per = _proposa()
-    assert {c["sp"] for c in per.values()} == {"pendent"} and "consultes" in r["plegat"]
+    assert {c["sp"] for c in per.values()} == {"pendent"} and "fins a l" in r["plegat"]
     assert len(Sp.fetes) == 1                                    # no insisteix
     r, per = _proposa()                                          # i la propera vegada es busquen
     assert per["Levels"]["id"] == "lev" and per["Yesterday"]["id"] == "yes"
