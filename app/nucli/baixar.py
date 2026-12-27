@@ -10,11 +10,11 @@ import tempfile
 import threading
 import time
 
-from . import biblioteca, config, dades, etiquetes, opcions
+from . import biblioteca, config, dades, etiquetes, noms, opcions
 from . import opcions as opcions_mod      # dins de baixar(), 'opcions' es el parametre
 from .feines import escriu_report
 from .soulseek import SILENCI_REINTENT, SenseResposta, Sockseek, fitxers_mp3
-from .text import art_tit_de_nom, atoks_de, atoks_tot, brut, clau_canco, iguala, keys_from, keys_titol, mateixa_versio, netexja, remix_de, sa, titol_net, versio_de
+from .text import art_tit_de_nom, artista_canco, atoks_de, atoks_tot, brut, clau_canco, iguala, keys_from, keys_titol, mateixa_versio, remix_de, sa, titol_net, versio_de
 from .comu import (_bitrate, _carpetes, _durada, _espectre, _ffmpeg, _spotify_si_pot,
                    _tags_fitxer, mou, mou_amb_paciencia, posa_al_lloc, qualitat_tupla, track_publica)
 from .llistes import compara
@@ -181,11 +181,11 @@ class Baixada:
             self.f.say("   ??  %s: %s. Mira que sigui la versio que vols." % (os.path.basename(fitxer), avis))
         self.a_nou(fitxer, t, khz=tall)
 
-    def a_nou(self, fitxer, t, carpeta=None, prefix="", khz=None):
+    def a_nou(self, fitxer, t, carpeta=None, remix=False, khz=None):
         """(Abans d'etiquetar-la es guarda el genere que portava i d'on ve: pista de genere.)"""
         carpeta = carpeta or self.k["noves"]
         artist = ", ".join(t["artists"])
-        if t.get("year") and not prefix:         # el de l'album: sovint, el d'una reedicio
+        if t.get("year") and not remix:         # el de l'album: sovint, el d'una reedicio
             t["year"] = dades.any_de_debo(artist, t["title"], t["year"], t.get("dur") or 0)
         if not t.get("year") or not t.get("cover"):
             a2, c2, font = dades.busca_dades(self.sp, artist, t["title"], not t.get("year"),
@@ -197,11 +197,11 @@ class Baixada:
                 t["_coverbytes"] = c2
             if font:
                 self.f.say("   ..  %s - %s  (%s)" % (artist, t["title"], font))
-        nom = netexja("%s%s - %s" % (prefix + " " if prefix else "", artist, t["title"])) + ".mp3"
-        desti = os.path.join(carpeta, nom)
         os.makedirs(carpeta, exist_ok=True)
+        artist = artista_canco(artist, t["title"])
+        desti, titol, substitueix = noms.on_va(carpeta, artist, t["title"], dur=_durada(fitxer), remix=remix)     # regla 64
+        nom = os.path.basename(desti)
         teu = {}                            # el que tu ja havies posat a la copia que es substitueix
-        substitueix = os.path.exists(desti)
         if substitueix:
             if qualitat_tupla(fitxer, self.esp) > qualitat_tupla(desti, self.esp):
                 e = biblioteca.info(desti) or {}
@@ -224,7 +224,7 @@ class Baixada:
             return
         try:
             cover = t.get("_coverbytes") or dades.baixa_caratula(t.get("cover", ""))
-            etiquetes.escriu_nova(desti, artist, t["title"], t.get("year"), cover, prefix_remix=prefix)
+            etiquetes.escriu_nova(desti, artist, titol, t.get("year"), cover)
             if teu:
                 etiquetes.escriu_camps(desti, teu)
             self.f.say("   OK  %s" % nom)
@@ -235,11 +235,11 @@ class Baixada:
         self.fets.append(t)
         if orig_gen or ruta:
             biblioteca.desa_origen(desti, orig_gen, ruta)
-        if t.get("id") and not prefix:          # un remix ja no es aquella canco d'Spotify
+        if t.get("id") and not remix:          # un remix ja no es aquella canco d'Spotify
             biblioteca.desa_sid(desti, t["id"])   # per fitxer: segueix encara que li canviis el titol
             try:
                 from .llistes_dj import recorda_id
-                recorda_id(artist, t["title"], t["id"])
+                recorda_id(artist, titol, t["id"])
             except Exception:                     # noqa: BLE001 - nomes es una memoria
                 pass
         # els kHz: els que ja s'han mesurat en passar el control (abans es tornaven a mesurar

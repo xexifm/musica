@@ -6,9 +6,9 @@ import hashlib
 import os
 import time
 
-from . import biblioteca, config, dades, etiquetes
+from . import biblioteca, config, dades, etiquetes, noms
 from .feines import escriu_report
-from .text import atoks, clau_canco, kt, netexja, sense_prefix
+from .text import artista_canco, atoks, clau_canco, kt, sense_prefix, titols_canco
 from .comu import _arrels, _carpetes, _durada, _spotify_si_pot, fitxers_de
 from .classifica import posa_al_dia
 
@@ -144,7 +144,8 @@ def etiquetar_proposa(f, quina, camps, paths=None):
                 arts = cand["artists"]
                 if buscat and (atoks(buscat) & atoks(" ".join(arts))):
                     arts = [buscat]
-                pa, pt = ", ".join(arts), cand["title"]
+                pa = ", ".join(arts)
+                pt = titols_canco(pa, cand["title"])[0]        # sense "- Remastered 2009" (regla 64)
                 if kt(pt) != kt(tit) or atoks(pa) != atoks(buscat):
                     nou(canvis, "titol", "%s - %s" % (pa, pt),
                         {"actual": "%s - %s" % (art, tit), "proposat": "%s - %s" % (pa, pt),
@@ -214,7 +215,9 @@ def etiquetar_aplica(f, feina_proposta, decisions):
         nt = na = ny = ncov = None
         if d.get("titol") and "titol" in c:
             nt = c["titol"]["titol"]
-            na = ("%s %s" % (pref, c["titol"]["artista"])).strip() if prop["remix"] else c["titol"]["artista"]
+            na = artista_canco(c["titol"]["artista"], nt, pref)
+            if prop["remix"]:
+                nt = titols_canco(na, nt, remix=True)[0]
         if d.get("any") and "any" in c:
             ny = c["any"]["proposat"]
         if d.get("caratula") and "caratula" in c:
@@ -227,11 +230,11 @@ def etiquetar_aplica(f, feina_proposta, decisions):
             continue
         desti = p
         if nt and prop["es_nou"]:
-            nom_bo = netexja("%s - %s" % (na, nt)) + ".mp3"
+            d2, _t, hi_es = noms.on_va(os.path.dirname(p), na, nt, dur=_durada(p), remix=prop["remix"], propi=p)
+            nom_bo = os.path.basename(d2)
             if nom_bo.lower() != os.path.basename(p).lower():
-                d2 = os.path.join(os.path.dirname(p), nom_bo)
                 try:
-                    if os.path.exists(d2):      # mai "(2)" (regla 24): la troba Duplicats
+                    if hi_es:                   # mai "(2)" (regla 24): la troba Duplicats
                         f.say("   ??  Ja hi ha un \"%s\": aquest es queda amb el nom que tenia." % nom_bo)
                     else:
                         os.rename(p, d2)

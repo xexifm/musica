@@ -27,14 +27,14 @@ import re
 import shutil
 import time
 
-from . import biblioteca, config, dades, etiquetes, sistema
+from . import biblioteca, config, dades, etiquetes, noms, sistema
 from .baixar import (Baixada, _genere_original, _lot, _semblanca, baixar, consulta_csv, consulta_simple,
                      mou_amb_paciencia, revisa_versio)
 from .comu import _bitrate, _durada, _espectre, _spotify_si_pot, mesura_khz
 from .feines import escriu_report
 from .soulseek import SenseSoulseek, Sockseek
 from .spotify import Spotify
-from .text import clau_canco, netexja, sa, unic
+from .text import artista_canco, clau_canco, sa, unic
 
 PENDENT, BAIXANT, LLESTA, JA, NO_TROBADA, TRETA = "pendent", "baixant", "llesta", "ja_la_tens", "no_trobada", "treta"
 ESPERA_REINTENT = 300          # segons entre intents d'una que no surt
@@ -306,11 +306,13 @@ class _Festa:
         """Una peticio que ja es baixada i es la canco: al seu lloc, amb les etiquetes."""
         e, f, p = self.e, self.f, self.e["peticions"][t["clau"]]
         os.makedirs(e["carpeta"], exist_ok=True)
-        desti = unic(os.path.join(e["carpeta"], netexja(_nom(p)) + ".mp3"))
+        artista = artista_canco(", ".join(p["artists"]), p["title"])
+        desti, titol, hi_es = noms.on_va(e["carpeta"], artista, p["title"], dur=_durada(fitxer))
+        desti = unic(desti) if hi_es else desti
         orig = _genere_original(fitxer)
         shutil.move(fitxer, desti)
         try:
-            etiquetes.escriu_nova(desti, ", ".join(p["artists"]), p["title"], p.get("year"),
+            etiquetes.escriu_nova(desti, artista, titol, p.get("year"),
                                   dades.baixa_caratula(p.get("cover") or ""))
             if self.genere:
                 etiquetes.escriu_camps(desti, {"genere": self.genere})

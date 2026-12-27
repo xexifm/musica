@@ -79,7 +79,7 @@ def _escriu_no_mp3(path, camps):
     a.save()
 
 
-def escriu_nova(path, artist, title, year, cover_bytes, prefix_remix="", conserva_bpm=False):
+def escriu_nova(path, artist, title, year, cover_bytes, conserva_bpm=False):
     """Deixa nomes titol, artista, any i caratula."""
     from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TDRC, APIC
     guardats = []
@@ -93,8 +93,6 @@ def escriu_nova(path, artist, title, year, cover_bytes, prefix_remix="", conserv
         tags = ID3()
     except ID3NoHeaderError:
         tags = ID3()
-    if prefix_remix:
-        artist = "%s %s" % (prefix_remix, artist)
     tags.add(TIT2(encoding=3, text=title))
     tags.add(TPE1(encoding=3, text=artist))
     if year:
@@ -299,8 +297,9 @@ def desfes(feina):
             feina.say("   (ja no hi es: %s)" % p)
             continue
         try:
-            _restaura(it)
-            biblioteca.oblida(p)
+            if "frames" in it or it.get("canvis"):       # (si nomes va canviar el nom, l'etiqueta no es toca)
+                _restaura(it)
+                biblioteca.oblida(p)
             abans = it.get("abans") or p
             if abans != p and not os.path.exists(abans):
                 os.rename(p, abans)

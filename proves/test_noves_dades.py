@@ -137,7 +137,7 @@ def test_dades_que_falten(col, monkeypatch):
     # l'usuari corregeix el titol, accepta l'any i la caratula, i posa genere i energia: es mou amb el nom bo
     res = noves.aplica(F(), [{"path": a, "titol": "Losing It (Extended)", "artista": "Fisher", "any": "2018",
                               "caratula": d["caratula"]["id"], "genere": "House", "energia": "+4", "moure": True}])
-    desti = os.path.join(col["coleccio"], "Fisher - Losing It (Extended).mp3")
+    desti = os.path.join(col["coleccio"], "Fisher - Losing It.mp3")
     assert res["dades"] == 1 and res["moguts"] == 1 and not res["errors"] and os.path.isfile(desti)
     t = ID3(desti)
     assert (str(t["TIT2"]), str(t["TPE1"]), str(t["TDRC"]), str(t["TCON"]), str(t["TALB"])) == (

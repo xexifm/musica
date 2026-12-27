@@ -334,7 +334,7 @@ def per_moure(f, altres=None):
                          "carpeta": os.path.relpath(os.path.dirname(p), os.path.dirname(a.rstrip("\\/")))})
             files.append(fila)
             extra.append((p, e))
-    from . import classifica
+    from . import classifica, noms
     teus = classifica.estructura((cfg.get("classificacio") or {}).get("generes"))
     if teus:      # nomes els de la teva llista: si no, la canco no surt a les llistes DJ
         generes = list(dict.fromkeys(s["nom"] for g in teus for s in g["subgeneres"]))
@@ -342,7 +342,7 @@ def per_moure(f, altres=None):
     else:
         generes = sorted({e.get("g") for _p, e in col + items + extra if e.get("g")}, key=sa)
     return {"files": files, "generes": generes, "obligatoris": cfg["moure"]["obligatoris"],
-            "repetits": noms_repetits([x["path"] for x in files]),
+            "repetits": noms_repetits([x["path"] for x in files]), "noms": noms.pendents(items + col, cfg),
             "qualitat_ok": cfg["moure"].get("qualitat_ok", True), "carpeta": k["noves"],
             "desti": k["coleccio"], "khz_minim": cfg["qualitat"]["khz_minim"]}
 
@@ -386,7 +386,8 @@ def mou(f, paths):
     if not k["coleccio"]:
         raise RuntimeError("No hi ha carpeta de col.leccio configurada.")
     comprova_carpetes(k)
-    from .comu import _espectre, mou_amb_paciencia, posa_al_lloc, qualitat_tupla
+    from . import etiquetes, noms
+    from .comu import _durada, _espectre, mou_amb_paciencia, posa_al_lloc, qualitat_tupla
     esp = _espectre()
     os.makedirs(k["coleccio"], exist_ok=True)
     f.say("== Movent %d cancons a %s ==" % (len(paths), k["coleccio"]))
@@ -403,7 +404,15 @@ def mou(f, paths):
             continue
         desti = os.path.join(k["coleccio"], os.path.basename(p))
         try:
-            if os.path.exists(desti):
+            hi_es = os.path.exists(desti)
+            if hi_es:                          # el mateix nom, pero una altra versio (l'Extended): no es trepitja
+                a, t = biblioteca.art_tit(p)
+                if not noms.mateixa(desti, a, t, _durada(p)):
+                    desti, t2, hi_es = noms.on_va(k["coleccio"], a, t, os.path.splitext(p)[1], _durada(p))
+                    if not hi_es and t2 != t:
+                        etiquetes.escriu_camps(p, {"titol": t2})
+                        biblioteca.oblida(p)
+            if hi_es:
                 # la mateixa canco (mateix nom) ja hi es: es queda la de mes qualitat, sense "(2)"
                 if qualitat_tupla(p, esp) > qualitat_tupla(desti, esp):
                     posa_al_lloc(p, desti)

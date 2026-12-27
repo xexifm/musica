@@ -4,7 +4,7 @@
 
 /* ================================================================== REMIXOS */
 VISTES.remixos = async () => {
-  vista().innerHTML = capEina("Remixos", `Tria cançons de la col·lecció i de cadascuna et baixo fins a <b>3 remixos diferents</b>, els que més gent té (de Soulseek i, si en falten, de les descàrregues obertes de SoundCloud). Els escoltes i tries el que t'agradi: va a <b>${h(S.ini.noms.noves)} › ${h(S.ini.noms.remixos)}</b> amb «${h(S.ini.config.etiquetes.prefix_remix)}» davant de l'artista, i els altres s'esborren.`, "etiquetes",
+  vista().innerHTML = capEina("Remixos", `Tria cançons de la col·lecció i de cadascuna et baixo fins a <b>3 remixos diferents</b>, els que més gent té (de Soulseek i, si en falten, de les descàrregues obertes de SoundCloud). Els escoltes i tries el que t'agradi: va a <b>${h(S.ini.noms.noves)} › ${h(S.ini.noms.remixos)}</b> amb «(REMIX de qui)» darrere del títol, perquè surti al costat de l'original, i els altres s'esborren.`, "etiquetes",
     `<button class="btn" data-carpeta="remixos">${ico("carpeta")}Obrir Remixos</button>`) + `<div id="r-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
   // sempre es torna a mirar (triar-ne un, moure o etiquetar canvia la llista); mentrestant, la d'abans
   if (S.remix) pintaRemixos();

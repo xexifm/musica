@@ -9,7 +9,7 @@ const CAMP_NOM = { titol: "títol", artista: "artista", energia: "energia", gene
 VISTES.moure = async () => {
   const n = S.ini.noms;
   vista().innerHTML = capEina("Biblioteca", `Totes les teves cançons. Escolta-les (també a Spotify, per veure que és la mateixa), corregeix-ne les etiquetes aquí mateix i mou a <b>${h(n.coleccio)}</b> les de <b>${h(n.noves)}</b> que ja estan llestes.`, "moure",
-    `${S.ini.programes.mp3tag ? `<button class="btn" id="mv-mp3tag">${ico("tag")}${h(n.noves)} a Mp3tag</button>` : ""}<button class="btn" id="mv-recarrega">${ico("refresca")}Tornar a llegir</button>`) +
+    `<span id="mv-noms-c"></span>${S.ini.programes.mp3tag ? `<button class="btn" id="mv-mp3tag">${ico("tag")}${h(n.noves)} a Mp3tag</button>` : ""}<button class="btn" id="mv-recarrega">${ico("refresca")}Tornar a llegir</button>`) +
     `<div id="mv-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint les carpetes...</div></div>`;
   $("#mv-recarrega").onclick = () => carregaMoure(true);
   if ($("#mv-mp3tag")) $("#mv-mp3tag").onclick = async () => { const r = await api().mp3tag([], "noves"); if (!r.ok) toast(h(r.error), "err"); };
@@ -28,7 +28,62 @@ async function carregaMoure(forca) {
   }
   if (S.vista === "moure") pintaMoure();
 }
+/* Els noms: "Artista - Títol" i "Artista - Títol (REMIX de qui)", igual al fitxer i a l'etiqueta (noms.py) */
+function botoNoms() {
+  const tots = S.moure.noms || [], c = $("#mv-noms-c");
+  if (!c) return;
+  // les de 2 Música que ja tenen bé l'etiqueta (només en queda el nom del fitxer, que és opcional) no compten
+  const col = new Set(S.moure.files.filter((f) => f.lloc === "coleccio").map((f) => f.path)), n = tots.filter((x) => !col.has(x.path) || x.titol || x.artista).length;
+  c.innerHTML = tots.length ? `<button class="btn" id="mv-arregla" title="Treure dels noms «Remastered», «Radio Edit», els BPM...">${ico("tag")}Arreglar els noms${n ? ` (${num(n)})` : ""}</button>` : "";
+  if (tots.length) $("#mv-arregla").onclick = () => { S.noms = { triats: new Set(S.moure.noms.map((x) => x.path)), fitxers: false, max: 200 }; pintaNoms(); };
+}
+function pintaNoms() {
+  const N = S.noms, tots = S.moure.noms, n = S.ini.noms;
+  const deCol = new Set(S.moure.files.filter((f) => f.lloc === "coleccio").map((f) => f.path));
+  const noves = tots.filter((x) => !deCol.has(x.path)), col = tots.filter((x) => deCol.has(x.path));
+  const triats = (l) => l.filter((x) => N.triats.has(x.path));
+  // a 2 Música, si no es canvia el fitxer, les que ja tenen bé l'etiqueta no tenen res a fer
+  const hiFa = (x) => !deCol.has(x.path) || N.fitxers || x.titol || x.artista;
+  const fila = (x) => {
+    const fitxer = !x.nom_igual && (!deCol.has(x.path) || N.fitxers), ara = [x.abans_artista, x.abans_titol].filter(Boolean).join(" - ");
+    return `<tr class="${hiFa(x) ? "" : "apagat"}"><td style="width:30px"><input type="checkbox" data-nom='${q(x.path)}' ${N.triats.has(x.path) ? "checked" : ""}></td>
+      <td><div class="apagat petit">${h(fitxer || !ara ? x.nom : ara)}</div><b>${h(fitxer ? x.nou : x.nou.replace(/\.\w+$/, ""))}</b></td>
+      <td>${fitxer ? `<span class="etiqueta">fitxer</span> ` : ""}${x.titol || x.artista ? `<span class="etiqueta lila">etiqueta</span>` : ""}</td>
+      <td class="acc">${botonsFitxer(x.path, { track: { artista: x.abans_artista, titol: x.abans_titol }, carpeta: false })}</td></tr>`;
+  };
+  const taula = (l) => `<table class="taula"><tbody>${l.slice(0, N.max).map(fila).join("")}</tbody></table>${l.length > N.max ? `<button class="btn petit mt" data-mes>Mostra'n més (${num(l.length - N.max)})</button>` : ""}`;
+  const quants = () => triats(tots).filter(hiFa).length;
+  $("#mv-cont").innerHTML = `
+    <div class="fila mb"><button class="btn" id="nm-torna">‹ Biblioteca</button><span class="suau">Les cançons queden com a <b>Artista - Títol</b> i els remixos com a <b>Artista - Títol (REMIX de qui)</b>, perquè surtin al costat de l'original al PC i al rekordbox.</span></div>
+    <div class="fila mb">${botonsMarca("noms")}</div>
+    ${noves.length ? `<div class="targeta mb"><h3>${h(n.noves)} <span class="apagat petit">${num(noves.length)}</span></h3>${taula(noves)}</div>` : ""}
+    ${col.length ? `<div class="targeta mb"><h3>${h(n.coleccio)} <span class="apagat petit">${num(col.length)}</span></h3>
+      <label class="fila"><input type="checkbox" id="nm-fitxers" ${N.fitxers ? "checked" : ""}> Canviar també el nom dels fitxers</label>
+      <div class="${N.fitxers ? "avis-caixa" : "info-caixa"} mt mb petit">${N.fitxers
+        ? `<b>Compte:</b> el rekordbox busca cada cançó pel nom del fitxer. De les que reanomenis et dirà que no les troba i les hauràs de tornar a localitzar allà (<i>Relocate</i>) per no perdre'n els <i>hot cues</i>. Tanca'l abans.`
+        : `Només es canvia l'etiqueta, que és el que ensenya el rekordbox: no perds res. Després, allà, selecciona-les i fes <i>Reload Tag</i>.`}</div>${taula(col)}</div>` : ""}
+    <div class="barra-accio"><span class="suau"><b style="color:var(--text)">${num(quants())}</b> marcades. Es pot desfer des de Dades d'Spotify.</span><span class="espai"></span>
+      <button class="btn prim gran" id="nm-aplica" ${quants() ? "" : "disabled"}>${ico("check")}Arreglar els noms</button></div>`;
+  $("#nm-torna").onclick = pintaMoure;
+  $$("[data-mes]").forEach((b) => (b.onclick = () => { N.max += 500; pintaNoms(); }));
+  if ($("#nm-fitxers")) $("#nm-fitxers").onchange = (e) => { N.fitxers = e.target.checked; pintaNoms(); };
+  $$("input[data-nom]").forEach((x) => (x.onchange = () => { const p = JSON.parse(x.dataset.nom); x.checked ? N.triats.add(p) : N.triats.delete(p); pintaNoms(); }));
+  lligaMarca("noms", () => tots.map((x) => x.path), N.triats, pintaNoms);
+  $("#nm-aplica").onclick = async () => {
+    const canvis = triats(tots).filter(hiFa).map((x) => ({ path: x.path, fitxer: !deCol.has(x.path) || N.fitxers }));
+    if (N.fitxers && triats(col).length && !(await confirma("Canviar el nom dels fitxers", `De les de <b>${h(n.coleccio)}</b> que reanomeni, el rekordbox et dirà que no les troba i les hauràs de tornar a localitzar allà. Ho faig igualment?`, "Canviar-los"))) return;
+    deixaAnar(canvis.map((x) => x.path));
+    const e = await feina("noms_aplica", { canvis, _titol: `Arreglant ${canvis.length} noms` });
+    if (!teResultat(e)) return;
+    const r = e.resultat;
+    avisFet(`${num(r.fets.length)} noms arreglats.${r.no.length ? ` ${num(r.no.length)} no s'han pogut: són al report.` : ""}`);
+    const b = await api().estat_inicial(); S.ini.backup = b.backup;
+    S.tauler = null;
+    carregaMoure(true);
+  };
+}
 function pintaMoure() {
+  botoNoms();
   const M = S.moure, E = S.moureEdits;
   const val = (f, c) => (E[f.path] && c in E[f.path] ? E[f.path][c] : f[c]) ?? "";
   const filtre = S.moureFiltre, txt = S.moureText.toLowerCase();
@@ -54,7 +109,7 @@ function pintaMoure() {
   const inp = (f, c, ample, extra = "") => `<input class="ed ${E[f.path] && c in E[f.path] ? "canviat" : ""} ${obl.has(c) && !val(f, c) ? "buit" : ""}" data-p='${q(f.path)}' data-c="${c}" value="${h(val(f, c))}" style="min-width:${ample}px" ${extra}>`;
   const rep = M.repetits || [];
   $("#mv-cont").innerHTML = `
-    ${rep.length ? `<div class="avis-caixa mb fila"><div><b>${num(rep.length)} cançons tenen «(2)» al nom</b> (un error de la versió d'abans en moure-les). Ho arreglo: els torno el nom de sempre i, si n'hi ha dues de iguals, em quedo la de més qualitat i l'altra va a la paperera de Windows.</div><span class="espai"></span><button class="btn prim" id="mv-noms">Arreglar els noms</button></div>` : ""}
+    ${rep.length ? `<div class="avis-caixa mb fila"><div><b>${num(rep.length)} cançons tenen «(2)» al nom</b> (un error de la versió d'abans en moure-les). Ho arreglo: els torno el nom de sempre i, si n'hi ha dues de iguals, em quedo la de més qualitat i l'altra va a la paperera de Windows.</div><span class="espai"></span><button class="btn prim" id="mv-noms">Treure els «(2)»</button></div>` : ""}
     <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("bib", ["noves", "remixos"], comptes)}</div>
     <div class="fila mb">
       ${ambNoves ? `<div class="segment">${[["totes", "Totes"], ["completar", `Per completar (${noves.length - nLlestes})`], ["llestes", `Llestes (${nLlestes})`]].map(([v, t]) => `<button class="${filtre === v ? "on" : ""}" data-f="${v}">${t}</button>`).join("")}</div>` : ""}
@@ -88,7 +143,7 @@ function pintaMoure() {
   }));
   if ($("#mv-noms")) $("#mv-noms").onclick = async () => {
     const iguals = rep.filter((x) => x.existeix).length;
-    if (!(await confirma("Arreglar els noms", `${num(rep.length - iguals)} es reanomenaran (sense el «(2)»).${iguals ? ` ${num(iguals)} tenen al costat la mateixa cançó amb el nom bo: em quedo la de més qualitat i l'altra va a la paperera de Windows.` : ""} Tanca el rekordbox abans.`, "Arreglar-los"))) return;
+    if (!(await confirma("Treure els «(2)»", `${num(rep.length - iguals)} es reanomenaran (sense el «(2)»).${iguals ? ` ${num(iguals)} tenen al costat la mateixa cançó amb el nom bo: em quedo la de més qualitat i l'altra va a la paperera de Windows.` : ""} Tanca el rekordbox abans.`, "Treure'ls"))) return;
     const e = await feina("neteja_noms", { paths: rep.map((x) => x.path), _titol: "Traient els (2) dels noms" });
     if (teResultat(e)) { toast(`${num(e.resultat.fets.length)} noms arreglats${e.resultat.paperera.length ? `, ${num(e.resultat.paperera.length)} repetides a la paperera` : ""}.`, "ok"); carregaMoure(true); }
   };

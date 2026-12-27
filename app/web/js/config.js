@@ -105,7 +105,6 @@ VISTES.config = async (anar) => {
         fila("I bona qualitat", "No deixa moure les que tenen el so tallat per sota del mínim.", interr("moure.qualitat_ok", mv.qualitat_ok)) +
         fila("Incloure els remixos", `També es mouen les de ${h(n.remixos)}.`, interr("moure.inclou_remixos", mv.inclou_remixos))) +
       grup("Etiquetes",
-        fila("Prefix dels remixos", "Es posa davant de l'artista dels remixos que tries.", `<input type="text" data-k="etiquetes.prefix_remix" value="${v("etiquetes", "prefix_remix")}" style="width:160px">`) +
         fila("Mp3tag", "Opcional: les etiquetes ja es poden editar a Biblioteca. Si el tens, cada cançó té un botó per obrir-la amb el Mp3tag.", ruta("programes", "mp3tag", S.ini.programes.mp3tag || "no instal·lat (no cal)", true))) +
       grup("Puntuació de les propostes (0 a 10)",
         fila("Dades d'Spotify", "Les propostes amb menys punts surten desmarcades. 10 = segur que és la mateixa gravació; 7,5 = la mateixa cançó amb algun detall que no lliga. També es canvia a la mateixa pantalla.", num_("etiquetes.minim", c.etiquetes.minim ?? 7.5, 0.5, "de 10")) +

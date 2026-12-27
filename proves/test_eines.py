@@ -95,7 +95,7 @@ def test_remixos_diferents_de_debo_i_no_els_que_ja_tens(entorn, monkeypatch):   
     assert r2["per_triar"] == [] and len(r2["esperant"]) == 1
     # el triat es diu com cal encara que el fitxer no porti etiquetes, i ja consta que en te
     t = accions.tria_opcio(Feina("t", "p"), r["per_triar"][0]["opcions"][0]["path"])
-    assert t["fets"][0]["nom"] == "REMIX Fisher - Losing It (Chris Lake Remix).mp3"
+    assert t["fets"][0]["nom"] == "Fisher - Losing It (REMIX Chris Lake).mp3"
     r3 = accions.remixos(Feina("remixos", "p"), [dict(c[0], path=nou)], {"soundcloud": False})
     assert r3["per_triar"] == [], "els descartats, el triat i els que ja tenies no es tornen a oferir"
 
@@ -132,7 +132,7 @@ def test_els_de_soundcloud_tambe_es_trien(entorn, monkeypatch):                 
     r = accions.remixos(f, c, {"soundcloud": True})
     assert [len(g["opcions"]) for g in r["per_triar"]] == [1] and len(r["gates"]) == 1, "\n".join(f.log)
     t = accions.tria_opcio(Feina("t", "p"), r["per_triar"][0]["opcions"][0]["path"])
-    assert t["fets"][0]["nom"] == "REMIX Fisher - Losing It (DJ Pep Bootleg).mp3"
+    assert t["fets"][0]["nom"] == "Fisher - Losing It (REMIX DJ Pep).mp3"
 
 
 # ---------------------------------------------------------------------------

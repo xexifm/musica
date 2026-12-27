@@ -39,6 +39,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/accions.py` | Porta d'entrada (nomes reexporta). Cada tasca te el seu modul: `comu` (utilitats), `llistes`, `baixar` (+ resultat a ma, baixada programada), `remixos`, `qualitat`, `etiquetar`, `duplicats`, `cerca`, `diagnostic`, `festa`. Les que eren "s/n per consola" son PROPOSAR -> finestra -> APLICAR. |
 | `app/nucli/festa.py` | Mode festa (regla 59): bucle que mira una llista compartida, baixa les peticions (>=192, sense kHz) a `2 Musica\Festa\<data>` amb genere "Automatic", estat a `festa.json`. |
 | `app/nucli/config.py` | `%LOCALAPPDATA%\Musica\config.json` (versio 3: `carpetes.base` + derivades). Secrets DPAPI. Migracions v1 i v2 i importacio del sistema antic. |
+| `app/nucli/noms.py` | Amb quin nom es desa una canco (`on_va`) i arreglar els de les que ja tens (`pendents`, `aplica`): regla 64. |
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
 | `app/nucli/estils.py` | El model que escolta (Essentia Discogs-EffNet, ONNX): 400 estils i un vector per canco (regla 53). |
@@ -636,6 +637,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      (`b.sostre`). "Tornar a buscar" ja no baixa mashups, tributs ni remixos d'altres.
    - **El minim de 19,5 kHz (proposat a la regla 56) es massa alt**: en aquell report, 7 copies diferents d'una mateixa canco
      (Promo Only, Beatport...) donaven 19,4 i 3 d'una altra, 19,1. Queda a 19; no ho tornis a proposar.
+
+64. **Els noms** (demanat per l'usuari, 27/12/2026; proves a `test_noms.py`): "Artista - Titol.mp3" i, els remixos,
+   "Artista - Titol (REMIX de qui).mp3", IGUAL al fitxer i a l'etiqueta (el que ensenya el rekordbox). Havia demanat
+   "ARTISTA - REMIX TITOL", pero la idea es que el remix surti AL COSTAT DE L'ORIGINAL al PC i al rekordbox: per aixo el
+   REMIX va darrere i l'artista i el titol son els de l'original (`opcions.nom_remix`, `artista_canco` en treu el remixador).
+   - Un sol lloc que ho decideix: `text.parts_titol` / `titols_canco` / `artista_canco` / `nom_canco`. No facis noms a ma. Es treu
+     remastered, radio/extended/original mix, clean, bpm, webs, "From ..." i els convidats que ja son a l'artista; es queda
+     el que no es reconeix, els directes, acustics... i un convidat que no surt enlloc mes. Comprovat amb 1.221 noms dels seus reports.
+   - Com que el nom ja no diu la versio, el mateix nom NO vol dir la mateixa canco: `noms.on_va` / `noms.mateixa` (titol, remix
+     i durada) abans de substituir, i si no ho es porta la versio al nom ("Levels (Extended Mix)"). Tambe a `organitza.mou`.
+   - `_remix_natural`: "(REMIX Chris Lake)" es llegeix com "(Chris Lake Remix)" a `versio_de` i `remix_de`.
+     `etiquetes.prefix_remix` nomes serveix per reconeixer els noms d'abans ("REMIX Fisher").
+   - Arreglar els que ja te: Biblioteca > "Arreglar els noms". A 2 Musica, per defecte NOMES l'etiqueta: en reanomenar el fitxer,
+     el rekordbox el perd (Relocate). No toca les copies de la festa ni les que esperen a Per triar.
 
 ## Coses externes que canvien
 

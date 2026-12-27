@@ -172,8 +172,8 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   **3 remixos diferents** (de tres persones diferents, els que més gent té) per
   triar (vegeu *Per triar*). Si a Soulseek n'hi ha menys de tres, mira les
   descàrregues obertes de SoundCloud. No t'ofereix els que ja tens, siguin a
-  `Remixos` o a `2 Música`. El que tries va a `1 Noves\Remixos` amb «REMIX»
-  davant de l'artista; els altres s'esborren.
+  `Remixos` o a `2 Música`. El que tries va a `1 Noves\Remixos` com a
+  «Artista - Títol (REMIX de qui)», al costat de l'original; els altres s'esborren.
 - **Mode festa**: vegeu el punt 5.
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate, tall de
@@ -224,6 +224,14 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
+- **Els noms**: les cançons es diuen `Artista - Títol` i els remixos
+  `Artista - Títol (REMIX de qui)`, igual al fitxer i a l'etiqueta: sense
+  «Remastered», «Radio Edit», «Extended Mix», BPM, webs ni convidats que ja són a
+  l'artista. Es conserva el que canvia la cançó (en directe, acústica...). Les que
+  ja tens s'arreglen amb **Arreglar els noms**, a Biblioteca. A `2 Música`, si no
+  dius el contrari, només es canvia l'etiqueta: si canviessis el nom del fitxer, el
+  rekordbox no el trobaria i l'hauries de tornar a localitzar. Després, al
+  rekordbox, fes *Reload Tag*. Es pot desfer des de Dades d'Spotify.
 - **Gènere i energia**: primer et proposa **la teva llista de gèneres** (uns 10,
   tan diferents entre ells com es pugui, escoltant la teva música i mirant què
   diu internet dels teus artistes). Cada gènere té **1 a 3 subgèneres**: per

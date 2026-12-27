@@ -285,7 +285,7 @@ def test_no_torna_a_preguntar_el_mateix(entorn):
 
 def test_remixos_3_opcions_per_triar(entorn):
     """Remixos: no es busca amb el nom exacte; de cada canco surten fins a 3 remixos
-       diferents per triar, el triat va a Remixos amb el prefix i els altres s'esborren."""
+       diferents per triar, el triat va a Remixos al costat de l'original i els altres s'esborren."""
     import shutil
     from nucli import etiquetes
     k = config.carpetes()
@@ -302,7 +302,7 @@ def test_remixos_3_opcions_per_triar(entorn):
     assert all("remix" in o["nom_original"].lower() for o in g["opcions"])
     t = accions.tria_opcio(Feina("t", "p"), g["opcions"][0]["path"])
     desti = t["fets"][0]["path"]
-    assert os.path.dirname(desti) == k["remixos"] and os.path.basename(desti).startswith("REMIX ")
+    assert os.path.dirname(desti) == k["remixos"] and os.path.basename(desti).startswith("Fisher - Losing It (REMIX")
     assert accions.per_triar() == [] and os.listdir(k["confirmar"]) == []
 
 

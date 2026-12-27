@@ -29,7 +29,7 @@ from . import biblioteca, config, sistema
 from .comu import _bitrate, _carpetes, _durada, _tags_fitxer, posa_al_lloc
 from .feines import Aturada
 from .soulseek import SenseSoulseek, TEMPS_INTENT
-from .text import art_tit_de_nom, clau_canco, es_de_la_canco, pla, remix_de, sa
+from .text import art_tit_de_nom, clau_canco, es_de_la_canco, parts_titol, pla, remix_de, sa
 
 N = 3     # quantes opcions per triar
 MAX_BAIXADES = 9     # com a molt, fitxers baixats per canco (abans, sense limit: 18 per a una de sola)
@@ -335,7 +335,8 @@ def descarta(paths):
 
 
 def nom_remix(path, nom_original, objectiu):
-    """(artista, titol) amb que es desa un remix. Primer les etiquetes del fitxer, pero nomes si parlen
+    """(artista, titol) amb que es desa un remix: els de l'original, perque quedi al seu costat, i de qui es.
+       De qui es, primer ho diuen les etiquetes del fitxer, pero nomes si parlen
        d'aquesta canco i diuen quin remix es (moltes porten "Track 01", la web d'on ve, o el titol
        sol i es perdia de qui era); si no, el nom del fitxer; i si tampoc, ho munto jo."""
     art, tit = objectiu.get("artista", ""), objectiu.get("titol", "")
@@ -347,10 +348,12 @@ def nom_remix(path, nom_original, objectiu):
     na, nt = art_tit_de_nom(nom_original.replace("\\", "/"))
     for a, t in ((neteja(ta), neteja(tt)), (neteja(na), neteja(nt))):
         if t and remix_de(t, tit) and es_de_la_canco(t, art + " " + t, art, tit):
-            return a or principal, t
+            de = parts_titol(t, a)[1]
+            if de and not set(pla(de).split()) <= set(pla("%s %s" % (art, tit)).split()):
+                return art or principal, "%s (%s Remix)" % (parts_titol(tit, art)[0], de)
     qui = remix_de(nom_original, tit) or ()
     paraules = [w for w in re.split(r'[^\w&+.]+', neteja(nom_original)) if pla(w) in qui and pla(w) != "remix"]
-    return principal, "%s (%s)" % (re.split(r'\s[-\u2013\u2014]\s|\s*[\(\[]', tit)[0].strip() or tit,
+    return art or principal, "%s (%s)" % (parts_titol(tit, art)[0],
                                   " ".join(list(dict.fromkeys(paraules)) + ["Remix"]))
 
 
@@ -370,7 +373,7 @@ def tria(f, path):
         op = next(o for o in g["opcions"] if o["path"] == path)
         ra, rt = nom_remix(path, op.get("nom_original") or path, g["objectiu"])
         t = {"artists": [ra], "title": rt, "year": "", "cover": op.get("cover") or "", "dur": _durada(path)}
-        desti = b.a_nou(path, t, b.k["remixos"], cfg["etiquetes"]["prefix_remix"], khz=op.get("khz"))
+        desti = b.a_nou(path, t, b.k["remixos"], remix=True, khz=op.get("khz"))
         if desti:
             biblioteca.desa_remix_de(desti, clau_canco(g["objectiu"].get("artista", ""), g["objectiu"].get("titol", "")))
     else:

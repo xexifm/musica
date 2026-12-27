@@ -73,7 +73,7 @@ def iguala(s):
 def keys_from(raw):
     """Les claus d'un FITXER (etiqueta o nom "Artista - Titol"): cada tros pot ser el titol.
        Per a un titol d'Spotify, keys_titol()."""
-    raw = (raw or "").replace("_", " ")
+    raw = re.sub(r"((?:^|\s)[-\u2013\u2014]\s+|^)REMIX\s+(?=\S)", r"\1", (raw or "").replace("_", " "))   # el prefix dels remixos
     parts = _SEP.split(raw)
     out = {_nucli(raw)}
     for i in range(len(parts)):
@@ -150,11 +150,19 @@ _GENERIQUES = {'original', 'extended', 'club', 'radio', 'single', 'album', 'dirt
                'remastered', 'digital', 'new', 'dj', 'vocal', 'master', 'edit', 'mix', 'version', 'remix', 'feat', 'with'}
 
 
+_REMIX_DE = re.compile(r"[\(\[]REMIX ([^\(\)\[\]]+)[\)\]]")
+
+
+def _remix_natural(s):
+    """"(REMIX Chris Lake)", com ho escriu el programa (titols_canco) -> "(Chris Lake Remix)"."""
+    return _REMIX_DE.sub(r"(\1 Remix)", s or "")
+
+
 def versio_de(titol):
     """De qui es la versio: {"skrillex"} a "Levels - Skrillex Remix"; {"remix"} si no ho diu; set()
        si es l'original (o una Extended, Radio Edit, Remastered: compten com la mateixa)."""
     out = set()
-    for m in _VERSIO_DE.finditer(titol or ""):
+    for m in _VERSIO_DE.finditer(_remix_natural(titol)):
         de = {w for w in brut(m.group(1)).split() if len(w) > 1 and w not in _GENERIQUES and not w.isdigit()}
         if de:
             out |= de
@@ -241,7 +249,7 @@ def sense_prefix(artista, prefix):
 def remix_de(nom, titol=""):
     """De qui es el remix que hi ha en un fitxer: {"chris", "lake"}; {"remix"} si no ho diu; None si
        no es cap remix (l'original, una Extended Mix, una Radio Edit, un directe...)."""
-    s = _EXT.sub("", nom or "").replace("_", " ")
+    s = _remix_natural(_EXT.sub("", nom or "").replace("_", " "))
     te = _ES_REMIX.search(s)
     qui = set()
     for m in _VERSIO_DE.finditer(s):
@@ -337,5 +345,130 @@ def art_tit_de_nom(nom_fitxer):
     net = re.sub(r'^\s*\d{1,3}\s*[-._)]\s*', '', stem)
     if " - " in net:
         a, _, t = net.partition(" - ")
-        return a.strip(), t.replace("_", " ").strip()
+        t = t.replace("_", " ").strip()
+        if t.startswith("REMIX ") and not versio_de(t[6:]):      # "Fisher - REMIX Losing It"
+            t = t[6:].strip() + " (Remix)"
+        return a.strip(), t
     return "", net.replace("_", " ").strip()
+
+
+# ---------------------------------------------------------------------------
+#  El nom de les cancons: "Artista - Titol" i "Artista - Titol (REMIX de qui)" (regla 64)
+# ---------------------------------------------------------------------------
+_GRUP = re.compile(r"\s*[\(\[\{]([^\(\)\[\]\{\}]*(?:[\(\[][^\(\)\[\]]*[\)\]][^\(\)\[\]\{\}]*)?)[\)\]\}]")
+_BROSSA = re.compile(r"\bre-?master|\bremasteri[zs]|\bwww\.|\w\.(?:com|net|org|ru|app|info|me|club)\b|\b\d{2,3} ?k(?:bps|b/s)\b|"
+                     r"\b\d{2,3} ?bpm\b|\bbpm ?\d{2,3}\b|\bfree ?(?:dl|download)\b|\bprod(?:uced)?\.? (?:by )?|"
+                     r"\boriginal (?:mix|version)\b|\bofficial (?:video|audio|music)", re.I)
+_CONVIDAT = re.compile(r"^(?:feat|ft|featuring)\b\.?", re.I)
+_AMB = re.compile(r"^(?:with|con|amb|w/)\s+(.+)$", re.I)
+_DE_PELI = re.compile(r"^(?:music |theme )?(?:from|de)\b.*(?:[\"\u201c\u201d\u00ab]|soundtrack|motion picture|film\b|movie|pel[i\u00ed]cula|"
+                      r"banda sonora|musical)", re.I)
+_GEN_VERSIO = {"original", "extended", "club", "radio", "single", "album", "clean", "dirty", "explicit", "full", "length", "main",
+               "short", "long", "video", "audio", "official", "mono", "stereo", "uk", "us", "inch", "in", "digital", "mix", "edit",
+               "version", "versio", "versi\u00f3n", "intro", "outro", "hq", "hd", "4k", "lyric", "lyrics", "rerecorded", "re", "recorded",
+               "deluxe", "bonus", "track", "vinyl", "rip", "mp3", "wav", "flac", "vocal", "quick", "hit", "dj", "mixshow", "bpm", "kbps",
+               "7", "12", "10", "cut", "the", "feat", "promo", "only", "new", "maxi", "tv", "airplay"}
+_ESTILS_MIX = {"techno", "house", "tech", "deep", "disco", "trance", "latin", "afro", "melodic", "dance", "garage", "chill", "sunset",
+               "summer", "party", "night", "late", "pop", "rock", "jungle", "breaks", "hard", "progressive", "electro"}
+_TO = r"(?:1[0-2]|[1-9])[ABab]"
+_FORA_CUA = re.compile(r"(?:\s+[-_]?\s*(?:%s|\d{2,3}(?:[.,]\d)?\s*bpm|bpm\s*\d{2,3}|\d{3}\s*k(?:bps)?|www\.\S+|\S+\.(?:com|net|org|ru)))+$" % _TO, re.I)
+
+
+def _es_brossa(tros, artistes):
+    """Un tros entre parentesis (o despres d'un guio) que no es titol: remastered, radio edit, bpm, feat., la web..."""
+    t = tros.strip(" ,.-")
+    if not t:
+        return True
+    m = _AMB.match(t) or _CONVIDAT.match(t)
+    if m:                    # "(with Dua Lipa)", "(feat. NEIMY)": ja es a l'artista. "(With You)" es titol; un convidat
+        return bool(atoks(t[m.end():] if m.re is _CONVIDAT else m.group(1)) & atoks(artistes))      # que no hi es, es queda
+    if _BROSSA.search(t) or _DE_PELI.match(t):
+        return True
+    p = brut(t).split()
+    if all(w.isdigit() for w in p):          # "(, 1984)"
+        return len(p) == 1 and bool(re.fullmatch(r"(?:19|20)\d\d", p[0]))
+    if p[-1] in ("mix", "edit", "version") and p != ["mix"] and all(w in _GEN_VERSIO or w in _ESTILS_MIX for w in p):
+        return True
+    return all(w in _GEN_VERSIO or w.isdigit() for w in p) and p[0] != "mix" and p not in (["the"], ["us"], ["in"], ["re"], ["new"], ["hit"], ["cut"])
+
+
+def _tros_remix(tros):
+    """De qui es el remix que diu el tros ("Chris Lake Remix" -> "Chris Lake"; "Remix" -> ""). None si no ho es."""
+    p = set(brut(tros).split())
+    if _CONVIDAT.match(tros.strip()) or not remix_de("(%s)" % tros) or "original" in p and not _ES_REMIX.search(tros):
+        return None
+    if not _ES_REMIX.search(tros) and p <= _GEN_VERSIO | _ESTILS_MIX:         # "Techno Mix": no es de ningu
+        return None
+    de = re.sub(r"\b(?:official|extended|original|radio|clean|dirty|re-?mix(?:ed)?|rmx|bootleg|re-?work(?:ed)?|re-?edit|edit|mix|by)\b|"
+                r"\bclub (?=mix|edit)|\b\d{1,2} ?(?:''|\"|inch\b)", " ", tros, flags=re.I)
+    return re.sub(r"\s+", " ", de).strip(" ,.-")
+
+
+def parts_titol(titol, artistes=""):
+    """(titol net, remix, versio). remix: None si no ho es, o de qui es ("" si no ho diu). versio: l'"Extended Mix" que
+       s'ha tret (per si cal per distingir dos fitxers). "Levels - Radio Edit" -> ("Levels", None, "Radio Edit")."""
+    s = re.sub(r"\s+", " ", _remix_natural(_EXT.sub("", titol or ""))).strip()
+    remix, versio, tret = None, "", False
+    if s.startswith("REMIX ") and len(s) > 8:
+        s, remix = s[6:].strip(), ""
+
+    def mira(tros):
+        nonlocal remix, versio, tret
+        de = _tros_remix(tros)
+        if de is not None:
+            remix = remix or de
+        elif _es_brossa(tros, artistes):
+            if not (_BROSSA.search(tros) or _CONVIDAT.match(tros) or _AMB.match(tros) or _DE_PELI.match(tros)
+                    or brut(tros).replace(" ", "").isdigit()):
+                versio = versio or tros.strip(" ,.-")
+        else:
+            return False
+        tret = True
+        return True
+
+    net = _GRUP.sub(lambda m: " " if mira(m.group(1)) else m.group(0), s)
+    trossos = re.split(r"\s+[-\u2013\u2014]\s+(?![^\(\[]*[\)\]])", net.strip())        # (els guions de dins d'un parentesi, no)
+    net = " - ".join([trossos[0]] + [t for t in trossos[1:] if not mira(t)])
+    net = re.sub(r"(?<=\S)\s+((?:feat|ft|featuring)\b\.?\s+[^\(\[]*)",
+                 lambda m: " " if _es_brossa(m.group(1), artistes) else m.group(0), net, flags=re.I)
+    net = _FORA_CUA.sub("", net)
+    if tret:                                 # "Oye Como Va (Clean Radio Edit) 126", "... 6A 108"
+        net = re.sub(r"(?:\s+(?:%s|\d{2,3}))+$" % _TO, "", net) if re.search(r"[\)\]]\s*[\dABab ]+$", s) else net
+    m = re.match(r"(.*\S)\s+(?:remix|rmx|bootleg)$", net, re.I)
+    if m and len(m.group(1)) > 2:            # "Losing It Chris Lake Remix": on acaba el titol no es pot saber
+        net, remix = m.group(1), remix or ""
+    net = re.sub(r"\s+([,;.!?])", r"\1", re.sub(r"\s+", " ", net)).strip(" -,_") if tret or net != s else net
+    if not brut(net):
+        return s, None, ""
+    return net, remix, versio
+
+
+def artista_net(artista, prefix="REMIX"):
+    """Sense el "REMIX" d'abans al davant ni el "(Extended Mix)" que algunes botigues hi posen."""
+    de = lambda m: "" if re.search(r"\b(?:mix|edit|version|remaster\w*)$|\bwww\.", m.group(1).strip(), re.I) else m.group(0)   # noqa: E731
+    return re.sub(r"\s+", " ", _GRUP.sub(de, sense_prefix(artista, prefix))).strip() or (artista or "").strip()
+
+
+def artista_canco(artista, titol, prefix="REMIX"):
+    """L'artista com s'ha de veure: sense el remixador ("Parcels, Folamour" - "Free (Folamour Remix)" -> "Parcels"), perque el
+       remix quedi al costat de l'original. El primer artista no es treu mai."""
+    art = artista_net(artista, prefix)
+    de = set(brut(parts_titol(titol, art)[1] or "").split())
+    primer, *altres = re.split(r"\s*[,;]\s+", art)
+    queden = [x for x in altres if not (de and set(brut(x).split()) <= de)]
+    return art if len(queden) == len(altres) else ", ".join([primer] + queden)
+
+
+def titols_canco(artista, titol, remix=False):
+    """El titol com s'ha de veure al nom del fitxer i a l'etiqueta: "Losing It" o "Losing It (REMIX Chris Lake)". El REMIX va
+       darrere (demanat per l'usuari: al costat de l'original, al PC i al rekordbox). El segon es per si aquell nom ja el
+       te una altra versio de la mateixa canco: "Losing It (Extended Mix)"."""
+    net, de, versio = parts_titol(titol, artista)
+    if remix or de is not None:
+        curt = "%s (%s)" % (net, ("REMIX %s" % (de or "")).strip())
+        return [curt, "%s (%s)" % (net, ("REMIX %s %s" % (de or "", versio)).strip())] if versio else [curt]
+    return [net, "%s (%s)" % (net, versio or "Original")]
+
+
+def nom_canco(artista, titol):
+    return netexja(" - ".join(x for x in (artista, titol) if x))
