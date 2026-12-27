@@ -128,7 +128,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `exit`; l'app el llanca amb `cmd /c` en una consola nova. Aixi no queda cap
    finestra negra oberta.
 
-20. **Botons** (estandard, ronda 4): a cada fila nomes icones i sempre
+20. **Botons** (estandard, ronda 4; a Revisar i Per triar, `botoMes` "···": regla 67): a cada fila nomes icones i sempre
    `botonsFitxer` (base.js) en aquest ordre: Escoltar, Spotify, Espectre, Tornar
    a buscar, Mp3tag, Carpeta. Accio principal: `.btn.prim.gran` a la
    `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
@@ -164,7 +164,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 27. El menu no te barra de desplacament. (La targeta d'Spotify del lateral es va
    treure a la ronda 10: vegeu la regla 33.)
 
-28. **Inici** (ronda 6) es un quadre de comandament: xifres (`.kpi2`) i grafics
+28. (Inici va canviar a la regla 67; els grafics i `grup_de` segueixen.) **Inici** (ronda 6) es un quadre de comandament: xifres (`.kpi2`) i grafics
    on cada barra crida `api.cancons_grup(on, camp, valor)`; els grups els fa
    `biblioteca.grup_de` (la mateixa funcio compta i filtra). "Etiquetes" es diu
    **Dades d'Spotify** (la vista segueix sent `etiquetes`). Duplicats accepta
@@ -331,7 +331,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `cancons_llista` llegeix la pagina publica (embed, max 100), `llistes_disponibles`
    nomes torna les manuals (`sense_spotify`), i no compta com a "falta configurar".
 
-47. **Auditoria ronda 13** (cami Spotify -> rekordbox): Inici te els passos numerats en
+47. (Els passos numerats d'Inici ja no hi son: regla 67.) **Auditoria ronda 13** (cami Spotify -> rekordbox): Inici te els passos numerats en
    l'ordre del cami (Et falten, Per triar, Qualitat, Genere i energia `n_gen_en`, Per
    completar, Llestes per moure). Amb llista de generes, un Genere que no hi es NO esta
    llest (`biblioteca.generes_valids` -> falta `genere_llista`) i el desplegable de
@@ -340,7 +340,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    marcades que no s'han mirat ara no desapareixen del rekordbox.xml). Moure i aplicar
    etiquetes fan `deixaAnar` i `mou_amb_paciencia` (regla 35).
 
-48. **Revisar les noves** (ronda 13, pantalla `noves`, `nucli/noves.py`): el cami curt
+48. (La pantalla es diu "Revisar" i es mes senzilla: regla 67.) **Revisar les noves** (ronda 13, pantalla `noves`, `nucli/noves.py`): el cami curt
    per a 1 Noves en una sola pantalla: a dalt Per triar (`pintaPerTriar`, sense els
    "millor"), a sota cada canco amb kHz, el que falta i el subgenere/energia PROPOSATS
    nomes si no en te (genere buit o fora de la llista; energia buida). "Aplicar i moure"
@@ -684,6 +684,21 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      passava per l'original).
    - **Noms sencers**: un sol lloc (`esTallat`, base.js) posa el text sencer al `title` de tot el que surti tallat, tambe a
      les caselles. No cal fer-ho a cada pantalla.
+
+67. **La finestra mes senzilla** (demanat per l'usuari, 27/12/2026; proposta acceptada, EN TRES FASES: no passis a la
+   seguent sense el seu si). Cinc pantalles (Inici, Revisar, Biblioteca, Llistes, Festa) + Configuracio; el cami es
+   "Posa'm al dia" -> Revisar -> "Passar a la col.leccio". No es perd cap funcio.
+   - **Fase 1 (feta; proves a `test_ronda19.py`)**: menu nou (`index.html`; les pantalles que encara no s'han refet son a "Mes eines"
+     plegable, `#nav-mes`), **barra de baix** (`#act`, `pintaWidget`: nomes surt si hi ha feina), **Inici** (`queToca`: UNA cosa per fer; `.tres`
+     xifres; "Per millorar la col.leccio"; els grafics plegats a `.com-es`) i **Revisar** (`noves.js`: Per triar a dalt i una fila per
+     canco; `campNova`: posat si es clar, groc amb un tic si es dubtos, buit si falta). `obrePerTriar` ja no existeix: `mostra("noves")`.
+   - Qualitat amb paraules (`khzPunt`: Bona / Justa / Baixa; els kHz en passar-hi el ratoli). Una fila: escoltar, "···" (`botoMes`), paperera.
+   - "La vull igualment" (`igualment` a `noves.aplica`): nomes perdona la falta "qualitat". Abans no hi havia manera de passar-la.
+   - Nomes s'escriuen les cancons que es passen i els camps que l'usuari ha tocat (regla 4).
+   - "Per baixar" d'Inici = `llistes.ultima_comparacio()["n_falten"]` (una canco a dues llistes compta un cop) i `ja_no_falten` les resta en
+     baixar-les: abans deia 41 quan en faltaven 26, i ho seguia dient despres.
+   - **Fase 2 (pendent)**: Biblioteca amb un panell a la dreta i "Posada a punt" (qualitat, duplicats, dades, noms, genere i energia en un boto).
+     **Fase 3 (pendent)**: Llistes, Festa, el buscador sempre a dalt i Configuracio curta.
 
 ## Coses externes que canvien
 

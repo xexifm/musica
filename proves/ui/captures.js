@@ -83,15 +83,17 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   // Inici: clicar una barra ensenya les seves cancons
   await pg.evaluate(() => mostra("inici"));
   await espera(900);
+  await pg.click(".com-es > summary");
+  await espera(300);
   await pg.click(".bc >> nth=3");
   await espera(800);
   await pg.evaluate(() => { vista().scrollTop = 0; });
   await pg.screenshot({ path: path.join(SORTIDA, "inici-grup.png"), fullPage: false });
-  // «Posa'm al dia» amb un sol clic: acaba a Revisar les noves
+  // «Posa'm al dia» amb un sol clic: acaba a Revisar
   await pg.evaluate(() => { vista().scrollTop = 0; });
   await pg.click("#b-aldia");
   await espera(1500);
-  if ((await pg.evaluate(() => S.vista)) !== "noves") errors.push("Posa'm al dia no porta a Revisar les noves");
+  if ((await pg.evaluate(() => S.vista)) !== "noves") errors.push("Posa'm al dia no porta a Revisar");
   await pg.evaluate(() => mostra("activitat"));
   await espera(700);
   await pg.screenshot({ path: path.join(SORTIDA, "al-dia.png") });
@@ -160,10 +162,11 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await espera(600);
   await pg.screenshot({ path: path.join(SORTIDA, "activitat-reports.png") });
   // per triar: 3 opcions de cada (una canco que no sortia i un remix)
-  await pg.evaluate(() => obrePerTriar());
-  await espera(700);
+  await pg.evaluate(() => mostra("noves"));
+  await espera(1500);
+  await pg.click("[data-mes] >> nth=0");
   await pg.screenshot({ path: path.join(SORTIDA, "per-triar.png") });
-  await pg.evaluate(() => tancaModal());
+  await pg.keyboard.press("Escape");
   // Biblioteca ordenada per qualitat, amb una canco sonant
   await pg.evaluate(() => { posaCarpetes("bib", ["noves", "remixos"]); S.moureOrdre = { col: "khz", dir: 1 }; mostra("moure"); });
   await espera(1500);

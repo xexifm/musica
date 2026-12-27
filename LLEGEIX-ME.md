@@ -105,9 +105,15 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
 
 ## 3. Les pantalles
 
-A l'esquerra hi ha el menú, ordenat pel camí de les cançons. A baix de tot hi
-ha **Activitat**: el que està fent el programa ara mateix, amb el progrés i el
-botó **Pausar**. Només hi pot anar una feina de Soulseek alhora: si en comences
+El dia a dia són tres clics: **Posa'm al dia** (a Inici) › **Revisar** › **Passar a la
+col·lecció**.
+
+Al menú de l'esquerra hi ha les cinc pantalles de cada dia: **Inici**, **Revisar**,
+**Biblioteca**, **Llistes** i **Festa**. La resta (Cerca, Remixos, Qualitat, Gènere i
+energia, Dades d'Spotify i Duplicats) és a **Més eines**, que s'obre i es plega.
+
+Mentre el programa treballa surt una **barra a baix**, amb el progrés i el botó
+**Pausar**; si la cliques, t'obre **Activitat**. Només hi pot anar una feina de Soulseek alhora: si en comences
 una altra, va a la **cua** i comença sola quan acaba l'anterior. A la pantalla
 Activitat, a l'esquerra, hi ha **Ara**, **En cua** i **Anteriors** (es pleguen i
 despleguen); a cada feina pots **pausar** (el que ja s'ha fet es queda i el que
@@ -127,7 +133,12 @@ mateixa manera: marques les que vulguis (`2 Música`, `1 Noves`, `Remixos`) i, a
 Cada eina té a dalt a la dreta un botó ⚙ que porta a la seva part de la
 configuració. A totes les llistes hi ha **Marca-les totes / Desmarca-les totes**.
 
-A cada cançó, sempre els mateixos botons i en el mateix ordre:
+A **Revisar**, cada cançó té ▶ per escoltar-la i un botó **···** amb la resta (Spotify,
+l'espectre, buscar-ne una altra, la carpeta...). La qualitat s'hi diu amb paraules:
+**Bona**, **Justa** (una mica per sota del mínim) o **Baixa**; si hi passes el ratolí
+veus els kHz.
+
+A les altres pantalles, sempre els mateixos botons i en el mateix ordre:
 ▶ escoltar el teu fitxer (el reproductor té anterior/següent i passa sol a la
 següent de la llista) · **Spotify** (el logo verd) · 〰 veure l'**espectre** ·
 ↻ **tornar-la a buscar** (si és dolenta) · 🏷 obrir-la amb Mp3tag, **només
@@ -147,11 +158,12 @@ lloc amb el mateix nom i la teva va a la paperera de Windows.
 ### Inici
 **Posa'm al dia** ho fa tot d'un clic: mira les llistes marcades, baixa el que hi
 falta, descarta el que no és bo i et prepara les propostes de gènere i energia. En
-acabar et porta a *Revisar les noves*, on només has d'escoltar i acceptar.
+acabar et porta a *Revisar*, on només has d'escoltar i acceptar. Si ja tens
+cançons esperant, el botó gran és *Revisar-les*.
 
-A sota, un quadre de comandament: les xifres del que toca fer (el que et falta de les
-llistes, la qualitat dubtosa, el que hi ha per completar i per moure), les
-carpetes i el rekordbox.xml (clica-les per anar-hi), i els gràfics d'**energia**,
+A sota, tres xifres (per baixar, per revisar i a la col·lecció) i, si n'hi ha, el que
+es pot **millorar**: cançons de poca qualitat o sense gènere, energia o caràtula. A
+**Com és la meva música** hi ha els gràfics d'**energia**,
 **gèneres**, **dècades**, **qualitat** i **bitrate** de `2 Música` o de `1 Noves`.
 Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
@@ -174,7 +186,7 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
   descàrregues obertes de SoundCloud. No t'ofereix els que ja tens, siguin a
   `Remixos` o a `2 Música`. El que tries va a `1 Noves\Remixos` com a
   «Artista - Títol (REMIX de qui)», al costat de l'original; els altres s'esborren.
-- **Mode festa**: vegeu el punt 5.
+- **Festa**: vegeu el punt 5.
 
 En baixar, **cada cançó passa el control de qualitat** (bitrate, tall de
 freqüències i que sigui la versió que demanaves: ni karaoke, ni un altre remix, ni
@@ -193,9 +205,10 @@ vols igualment. Més endavant la pots millorar amb *Tornar a buscar*.
 
 **Per triar** (la manera de fer quan el programa no pot estar segur): baixa fins
 a **3 opcions diferents** de cada cançó (o de cada remix) i te les ensenya juntes
-a Activitat (i a Inici, la xifra *Per triar*). Les escoltes, les compares amb
+a dalt de *Revisar*. Les escoltes, les compares amb
 Spotify i en tries una amb *Aquesta*: va al seu lloc amb les etiquetes que toquen
-i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
+i les altres s'esborren. Si no n'hi ha cap de bona, *Cap d'aquestes*; i si ja en tens
+una, *Em quedo la meva*.
 
 ### 2 · Comprovar
 - **Qualitat**: mesura fins on arriba el so de cada cançó i et marca les
@@ -210,14 +223,16 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   amb *Tots dos* te'ls quedes.
 
 ### 3 · Ordenar
-- **Revisar les noves** (el camí curt): totes les cançons de `1 Noves` en una
-  sola pantalla. A dalt, les que tens **per triar**. A sota, cada cançó amb la
-  qualitat, el que li falta i, si no en té, el **subgènere** i l'**energia** que
-  et proposo (amb la puntuació). Les escoltes, acceptes o canvies la proposta, i
-  **Aplicar i moure** ho escriu a les etiquetes i passa les llestes a
+- **Revisar**: tot el que has de decidir de les cançons noves, en una sola pantalla. A
+  dalt, les que tens **per triar**. A sota, cada cançó de `1 Noves` amb la qualitat, el
+  **subgènere** i l'**energia**. El que et proposo i és clar surt posat; el que és
+  dubtós surt en groc amb un ✓ per acceptar-lo, i el que falta, per omplir.
+  **Passar a la col·lecció** ho escriu a les etiquetes i passa les marcades a
   `2 Música` (i al `rekordbox.xml` i a les llistes DJ). Les propostes es preparen
-  en acabar cada baixada, i per això normalment ja hi són quan obres la pantalla.
-  Res s'escriu sense que ho marquis tu.
+  en acabar cada baixada. Només s'escriuen les cançons que passes i els camps que
+  has tocat tu.
+  Si una cançó no arriba a la qualitat que demanes, en pots buscar una altra o dir
+  **La vull igualment**: també passa.
   Si una cançó **ja la tens** (encara que es digui diferent), t'ho diu a sota: les
   escoltes totes dues i et quedes la millor. Si et quedes la nova, va al lloc de la
   que tenies amb les teves etiquetes, i la vella va a la paperera de Windows. I si
@@ -239,7 +254,7 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   rekordbox, fes *Reload Tag*. Es pot desfer des de Dades d'Spotify.
   Les **versions llargues** porten «Extended» al comentari: al rekordbox les veus a la
   columna *Comments* i, a Biblioteca, les trobes buscant `extended`.
-- **No m'agrada** (la paperera de cada fila, a Biblioteca i a Revisar les noves, o el
+- **No m'agrada** (la paperera de cada fila, a Biblioteca i a Revisar, o el
   botó per a les marcades): el fitxer va a la paperera de Windows i la cançó no es torna
   a baixar, encara que segueixi a les teves llistes d'Spotify. També surt de les llistes
   DJ. Si l'esborres amb l'explorador, en canvi, es tornarà a baixar. Per recuperar-la:
@@ -334,7 +349,7 @@ dins dels reports). Amb **Seleccionar** pots marcar-ne uns quants i **Desar
 .zip**: queden en un sol fitxer a Baixades (amb el registre d'errors), a punt
 per enviar-los a Claude. A Configuració, un menú a l'esquerra i una secció a la
 vegada: carpetes, Soulseek i Spotify (amb els passos per crear l'app), baixades
-i qualitat, biblioteca i etiquetes, rekordbox, baixada programada, mode festa,
+i qualitat, biblioteca i etiquetes, rekordbox, baixada programada, festa,
 botigues, ignorades i programa (actualitzacions i **Diagnòstic**). Cada opció
 diu què fa; el que no cal tocar és a *Opcions avançades*.
 
@@ -360,7 +375,7 @@ sessió. (Els noms dels menús poden variar una mica segons la versió.)
 
 ---
 
-## 5. Mode festa
+## 5. Festa
 
 Per a les sessions: una llista d'Spotify **compartida** on la gent afegeix
 cançons durant la festa, i el programa les baixa soles i les deixa preparades al
@@ -370,7 +385,7 @@ rekordbox.
    col·laboradors*. Passa l'enllaç (o el codi QR) a la gent; necessiten compte
    d'Spotify. Al rekordbox, crea un cop una **llista intel·ligent** amb la regla
    *Gènere és «Automatic»* i activa l'anàlisi automàtica en importar.
-2. **Durant**: a *Mode festa*, tria la llista i *Començar la festa*. Cada 30
+2. **Durant**: a *Festa*, tria la llista i *Començar la festa*. Cada 30
    segons mira si hi ha cançons noves (també mentre en baixa d'altres):
    - les que ja tens no es baixen, però surten a la llista de la festa;
    - les altres es busquen a Soulseek (prefereix 320 kbps, accepta des de 192,
@@ -391,7 +406,7 @@ rekordbox.
    surten les cançons que encara són a les carpetes de les festes. Marca les que
    vulguis i clica **Passar a la col·lecció**:
    - les que tenen prou qualitat (320 kbps i el mínim de kHz) van a `1 Noves`, i
-     d'allà segueixen el camí de sempre (*Revisar les noves*);
+     d'allà segueixen el camí de sempre (*Revisar*);
    - de les altres, en busca una de bona. Quan la té, la de la festa va a la
      paperera; si no en troba cap, es queda on és i hi pots tornar més tard.
 

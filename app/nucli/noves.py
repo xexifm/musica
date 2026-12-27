@@ -263,7 +263,7 @@ def precalcula(f):
         base = [x for x in (k.get("noves"), k.get("coleccio")) if x and os.path.isdir(x)]
         sense = sum(1 for p in fitxers_de(base) if not (biblioteca.info(p) or {}).get("ft"))
         if sense > MAX_PRECALCULA:
-            f.say("   (Les propostes de genere i energia es faran quan obris Revisar les noves: "
+            f.say("   (Les propostes de genere i energia es faran quan obris Revisar: "
                   "primer he d'escoltar %d cancons.)" % sense)
             return
         cau = config.llegeix_json(_ruta(), {}) or {}
@@ -285,8 +285,9 @@ def precalcula(f):
 
 
 def aplica(f, decisions, descarts=None, moure=True):
-    """decisions: [{path, titol?, artista?, any?, caratula? (id), genere?, energia?, moure: bool}]. Escriu el
-       que has acceptat i mou a 2 Musica les marcades que ja estan llestes."""
+    """decisions: [{path, titol?, artista?, any?, caratula? (id), genere?, energia?, moure: bool, igualment?}].
+       Escriu el que has acceptat i mou a 2 Musica les marcades que ja estan llestes. 'igualment': la vol
+       encara que no arribi a la qualitat minima."""
     from . import organitza
     decisions = [dict(d) for d in decisions or []]
     n_dades, err_dades = _escriu_dades(f, decisions)
@@ -301,11 +302,14 @@ def aplica(f, decisions, descarts=None, moure=True):
     k = config.carpetes(cfg)
     gok = biblioteca.generes_valids(cfg)
     vol = [d["path"] for d in decisions or [] if d.get("moure") and os.path.isfile(d.get("path") or "")]
+    igualment = {d["path"] for d in decisions if d.get("igualment")}
     llestes, no = [], []
     for p in vol:
         biblioteca.oblida(p)
         e = biblioteca.info(p) or {}
         fila = organitza._fila(p, e, cfg, k, gok)
+        if p in igualment:
+            fila["falta"] = [x for x in fila["falta"] if x != "qualitat"]
         (no if fila["falta"] else llestes).append(fila)
     for x in no:
         f.say("   No la moc (li falta: %s): %s" % (", ".join(x["falta"]), x["nom"]))

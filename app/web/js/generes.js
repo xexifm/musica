@@ -258,7 +258,7 @@ const EXPLICA_GEN = `És com de segur n'estic. Per al <b>gènere</b> miro com so
 function opcionsGenere(actual) {
   const arbre = generesDesats().map((g) => ({ nom: g.nom, subs: [...new Set([g.nom, ...g.subgeneres.map((x) => x.nom)])] }));
   const hi_es = arbre.some((g) => g.subs.includes(actual));
-  return (hi_es ? "" : `<option selected>${h(actual)}</option>`) +
+  return (hi_es ? "" : `<option value="${h(actual || "")}" selected>${h(actual || "Gènere?")}</option>`) +
     arbre.map((g) => `<optgroup label="${h(g.nom)}">${g.subs.map((o) => `<option value="${h(o)}" ${o === actual ? "selected" : ""}>${h(o === g.nom ? `${o} (sol)` : o)}</option>`).join("")}</optgroup>`).join("");
 }
 function cellaGen(p, k, opcions) {

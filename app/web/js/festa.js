@@ -11,7 +11,7 @@ const ESTAT_PETICIO = {
 const avuiLocal = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 VISTES.festa = async () => {
-  vista().innerHTML = capEina("Mode festa", "Una llista d'Spotify compartida on la gent hi afegeix cançons durant la sessió. El programa les baixa soles (sense mirar els kHz ni demanar res) i les deixa al rekordbox.xml amb el gènere «" + h(S.ini.config.festa.genere || "Automatic") + "».", "festa") +
+  vista().innerHTML = capEina("Festa", "Una llista d'Spotify compartida on la gent hi afegeix cançons durant la sessió. El programa les baixa soles (sense mirar els kHz ni demanar res) i les deixa al rekordbox.xml amb el gènere «" + h(S.ini.config.festa.genere || "Automatic") + "».", "festa") +
     `<div id="fs-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Un moment...</div></div>`;
   S.festaVistes = S.festaVistes || new Set();
   await pintaFesta(true);

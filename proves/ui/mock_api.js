@@ -141,7 +141,7 @@
   let n = 0; const feines = {};
   const impl = {
     estat_inicial: () => ini, novetats: () => ({ missatges: [] }),
-    ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
+    ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, n_falten: 9, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
     comenca: (tipus, params) => { const id = tipus + ++n; const cua = !!(window.__CUA && tipus === "remixos"); feines[id] = { tipus, params, t: 0, cua }; return { id, en_cua: cua, davant: "Baixant 7 cançons" }; },
     buida_cua: () => 1, pausa: () => true, reprendre: () => true, elimina: () => true,
     cua: () => [...Object.entries(feines).filter(([, f]) => f.cua).map(([id, f]) => ({ id, tipus: f.tipus, titol: f.params._titol, estat: "en_cua", params: {} })),
@@ -184,7 +184,7 @@
     families_generes: () => [["catala", "Català"], ["tech_house", "Tech House"], ["deep_house", "Deep House"], ["afro_house", "Afro House"], ["melodic", "Melodic / Progressive"], ["bass", "Bass / Garage / DnB"], ["trance", "Trance / Hard"], ["techno", "Techno"], ["edm", "EDM / Dance"], ["house", "House"], ["disco", "Disco / Funk / Soul"], ["reggaeton", "Reggaeton"], ["latin", "Llatí"], ["hiphop", "Hip hop / Rap"], ["rnb", "R&B"], ["afro", "Afrobeats / Dancehall"], ["chill", "Chill / Downtempo"], ["rock", "Rock / Indie"], ["pop", "Pop"], ["other", "Altres"]].map(([clau, nom]) => ({ clau, nom })),
     desa_generes: (g) => g, descarta_classifica: () => 1,
     estat_generes: () => ({ total: 3215, genere: 2674, teus: 2674, energia: 3010 }), quantes_amb_genere: () => 143,
-    per_triar: () => PERTRIAR, descarta_opcions: () => 1,
+    per_triar: () => PERTRIAR, n_per_triar: () => PERTRIAR.length, descarta_opcions: () => 1,
     llegeix_report: () => "==========\nREPORT  -  Baixar  -  28/11/2026 18:30\n==========\n\nRESUM\n   Es buscaven ........... 7\n   Baixades i OK ......... 6",
     ignorades: () => [{ clau: "k", titol: "Kerala", artistes: ["Bonobo"], quan: "20/11/2026" }],
     estat_programada: () => ({ estat: "Ready", propera: "29/11/2026 3:30:00" }), busca_antic: () => P,

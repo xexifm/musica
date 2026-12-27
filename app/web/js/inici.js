@@ -1,5 +1,5 @@
 /* Musica - inici.js
-   Inici: que toca fer, posada a punt, carpetes i grafics. */
+   Inici (regla 67): UNA cosa per fer, tres xifres i, plegat, com es la col.leccio. */
 "use strict";
 
 /* ================================================================== INICI */
@@ -7,8 +7,8 @@ VISTES.inici = async () => {
   const hora = new Date().getHours();
   const salut = hora < 6 ? "Bona nit" : hora < 14 ? "Bon dia" : hora < 21 ? "Bona tarda" : "Bona nit";
   vista().innerHTML = `
-    <div class="cap"><div><h1>${salut}</h1><p>Què toca fer avui i com està la col·lecció.</p></div>
-      <div class="accions"><button class="btn" id="b-refresca">${ico("refresca")}Actualitzar</button></div></div>
+    <div class="cap"><div><h1>${salut}</h1></div>
+      <div class="accions"><button class="ico cfg" id="b-refresca" title="Tornar a llegir les carpetes">${ico("refresca")}</button></div></div>
     ${posadaAPunt()}
     ${S.ini.estructura_antiga ? `<div class="info-caixa mb fila"><div><b>Encara fas servir les carpetes d'abans.</b> Et proposo passar a <b>${h(S.ini.noms.noves)} · ${h(S.ini.noms.coleccio)}</b> (sense «2 Per revisar»).</div><span class="espai"></span><button class="btn prim" id="b-reorg">Veure la proposta</button></div>` : ""}
     <div id="tauler"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint la col·lecció...</div></div>`;
@@ -54,33 +54,71 @@ async function carregaTauler(forca) {
   if (!S.tauler || forca) {
     const e = await feina("tauler", {}, { silenci: true });
     if (!teResultat(e)) { $("#tauler") && ($("#tauler").innerHTML = noLlegida(e)); return; }
-    S.tauler = e.resultat;
-    actualitzaXips();
+    posaTauler(e.resultat);
   }
   if (S.vista !== "inici") return;
-  S.nTriar = ((await api().per_triar()) || []).length;
-  pintaTauler(await api().ultima_comparacio());
+  S.nTriar = await api().n_per_triar();
+  const comp = await api().ultima_comparacio();
+  actualitzaXips();
+  if (S.vista === "inici" && S.tauler) pintaTauler(comp);
 }
 
-/* Quadre de comandament: xifres petites (clicables) i grafics on cada barra porta al seu llistat */
+/* La targeta gran: el que toca ara, amb UN boto (i, com a molt, una altra opcio en petit) */
+const alDiaViu = () => S.ordreFeines.map((id) => S.feines[id]).find((R) => R && R.tipus === "al_dia" && ["corrent", "en_cua"].includes(R.estat));
+function queToca(falten) {
+  const marcades = S.ini.config.llistes.seleccionades.length, n = perRevisar();
+  if (!passosPosada().every((x) => x.fet || x.id === "connecta")) return "";      // primer, la posada a punt
+  const marc = (titol, text, botons) => `<div class="targeta ara"><div class="ara-txt"><h2>${titol}</h2><p>${text}</p></div><div class="ara-b">${botons}</div></div>`;
+  if (alDiaViu()) return `<div class="targeta ara" id="ara-viu"><div class="ara-txt"><h2>Posant-te al dia</h2><p id="ara-text">Començant...</p><div class="barra indet" id="ara-barra"><i></i></div></div>
+      <div class="ara-b"><button class="btn" id="ara-detall">Veure el detall</button></div></div>`;
+  const aldia = (cls) => `<button class="btn ${cls}" id="b-aldia" title="Mira les ${num(marcades)} llistes que segueixes, baixa el que hi falta i et prepara el gènere i l'energia">${ico("baixa")}Posa'm al dia</button>`;
+  if (n) return marc(`Tens ${n === 1 ? "1 cançó" : `${num(n)} cançons`} per revisar`, "Escolta-les, mira si el gènere i l'energia que et proposo són bons i passa-les a la col·lecció.",
+    `<button class="btn prim gran" data-anar="noves">${ico("check")}Revisar-les</button>${marcades ? aldia("") : ""}`);
+  if (!marcades) return marc("Quines llistes d'Spotify segueixes?", "Marca-les un cop i, a partir d'aquí, un sol clic baixa tot el que hi vagis afegint.",
+    `<button class="btn prim gran" data-anar="llistes">${ico("spotify")}Marcar llistes</button>`);
+  return marc("Posa'm al dia", `Miro ${marcades === 1 ? "la llista que segueixes" : `les ${num(marcades)} llistes que segueixes`}, baixo el que hi falta i et preparo el gènere i l'energia.`, aldia("prim gran"));
+}
+// mentre es posa al dia: per on va, en paraules
+function pintaAlDiaViu(R) {
+  if (!$("#ara-text")) return;
+  const e = R.e || {}, r = R.parcial, dem = (r.demanades || []).length, ll = (r.llistes || []).length, fets = (r.fets || []).length;
+  $("#ara-text").textContent = R.estat === "en_cua" ? "Començarà quan acabi el que hi ha en marxa." : dem ? `Baixades ${num(fets)} de les ${num(dem)} que et falten. Pots fer altres coses mentrestant.` : `Mirant les llistes${ll ? ` (${num(ll)} de ${num(S.ini.config.llistes.seleccionades.length)})` : ""}...`;
+  const pct = dem ? (100 * fets) / dem : e.total ? (100 * e.fet) / e.total : null;
+  $("#ara-barra").classList.toggle("indet", pct == null);
+  if (pct != null) $("#ara-barra i").style.width = Math.min(100, pct) + "%";
+}
 const NOM_CAMP = { energia: "Energia", genere: "Gènere", decada: "Dècada", khz: "Qualitat", bitrate: "Bitrate" };
 function pintaTauler(comp) {
-  const t = S.tauler, n = S.ini.noms, on = S.tOn || "noves";
-  const f = Object.fromEntries(t.flux.map((x) => [x.clau, x]));
-  const falten = comp ? comp.llistes.reduce((a, l) => a + (l.falten || 0), 0) : null;
-  const dubt = t.col.dubtoses + t.nou.dubtoses, sense = t.col.sense_khz + t.nou.sense_khz;
-  const nomCamp = (c) => ({ titol: "títol", artista: "artista", energia: "energia", genere: "gènere", genere_llista: "gènere fora de la llista", any: "any", caratula: "caràtula", qualitat: "qualitat" }[c] || c);
-  const quefalta = (t.falten || []).slice(0, 3).map(([c, q]) => `${nomCamp(c)} ${num(q)}`).join(" · ");
-  const rb = S.ini.rekordbox && S.ini.rekordbox.ultim;
-  // el primer pas pendent queda destacat
-  const genEn = t.n_gen_en || 0;
-  const pendent = [falten > 0, S.nTriar > 0, dubt + sense > 0, genEn > 0, t.n_pendents + t.n_llestes > 0].indexOf(true);
-  const kpi = ({ pas, etiq, xifra, sub, anar, cls = "", carpeta = "", extra = "" }) =>
-    `<div class="kpi2 ${cls} ${pas && pas - 1 === pendent ? "toca" : ""}" ${anar ? `data-anar="${anar}"` : ""} ${extra}>
-      <div class="kpi2-cap">${pas ? `<span class="kpi2-pas">${pas}</span>` : ""}<span>${etiq}</span><span class="espai"></span>${carpeta ? `<button class="ico petit" title="Obrir la carpeta" data-carpeta="${carpeta}">${ico("carpeta")}</button>` : ""}</div>
-      <b>${xifra}</b><small>${sub || "&nbsp;"}</small></div>`;
-  const base = t.col;
-  const de = on === "noves" ? t.nou : t.col;
+  const t = S.tauler, n = S.ini.noms, c = t.col;
+  const falten = comp ? comp.n_falten : null;
+  const n3 = (anar, etiq, xifra, sub) => `<button class="tres-c" ${anar}><span>${etiq}</span><b>${xifra}</b><small>${sub}</small></button>`;
+  const rev = perRevisar(), rb = S.ini.rekordbox && S.ini.rekordbox.ultim;
+  // el que es pot millorar de la col.leccio (cada cosa porta a la seva eina)
+  const millora = [
+    [c.dubtoses, "qualitat", "de poca qualitat", "Et busco una còpia millor"],
+    [c.sense_genere, "generes", "sense gènere", "Te'l proposo"],
+    [c.sense_energia, "generes", "sense energia", "Te la proposo"],
+    [c.sense_caratula, "etiquetes", "sense caràtula", "La busco a Spotify"],
+  ].filter((x) => x[0]);
+  $("#tauler").innerHTML = `${queToca(falten)}
+    <div class="tres">
+      ${n3(`data-anar="llistes"`, "Per baixar", falten == null ? "–" : num(falten), comp ? `mirat ${haFet(comp.quan)}` : "encara no ho has mirat")}
+      ${n3(`data-anar="noves"`, "Per revisar", num(rev), rev ? `${num(t.n_llestes)} ja ho tenen tot` : "res pendent")}
+      ${n3(`data-bib="coleccio"`, "A la col·lecció", num(c.total), rb ? `rekordbox.xml actualitzat ${haFet(rb.quan)}` : "encara sense rekordbox.xml")}
+    </div>
+    ${millora.length ? `<div class="targeta mt"><h2>Per millorar la col·lecció</h2><div class="millora">${millora.map(([q1, v, que, fa]) => `<button data-anar="${v}"><b>${num(q1)}</b> ${que}<small>${fa} ${ico("fletxa")}</small></button>`).join("")}</div></div>` : ""}
+    <details class="desplegable mt com-es" ${S.comEs ? "open" : ""}><summary>Com és la meva música: energia, gèneres, dècades...</summary><div id="com-es"></div></details>`;
+  const T = $("#tauler");
+  if ($("#b-aldia")) $("#b-aldia").onclick = posaAlDia;
+  if ($("#ara-viu")) { pintaAlDiaViu(alDiaViu()); $("#ara-detall").onclick = () => { S.actSel = alDiaViu()?.id || S.actSel; mostra("activitat"); }; }
+  $$("[data-anar]", T).forEach((b) => (b.onclick = () => mostra(b.dataset.anar)));
+  $$("[data-bib]", T).forEach((b) => (b.onclick = () => { posaCarpetes("bib", ["coleccio"]); S.moureFiltre = "totes"; S.moureText = ""; mostra("moure"); }));
+  $(".com-es").ontoggle = (ev) => { S.comEs = ev.target.open; if (S.comEs) pintaComEs(comp); };
+  if (S.comEs) pintaComEs(comp);
+}
+/* Els grafics (plegats): cada barra porta al seu llistat */
+function pintaComEs(comp) {
+  const t = S.tauler, n = S.ini.noms, on = S.tOn || "coleccio", de = on === "noves" ? t.nou : t.col;
   const barresDe = (camp, llista) => {
     const max = Math.max(1, ...llista.map((x) => x[1]));
     return `<div class="barres-c">${llista.map(([g, v]) => {
@@ -89,24 +127,7 @@ function pintaTauler(comp) {
     }).join("") || `<span class="apagat petit">Res</span>`}</div>`;
   };
   const graf = (camp, titol, llista, cls = "") => `<div class="targeta graf ${cls}"><h3>${titol}</h3>${barresDe(camp, llista)}</div>`;
-  const marcades = S.ini.config.llistes.seleccionades.length, aPunt = passosPosada().every((x) => x.fet || x.id === "connecta");
-  const enMarxa = S.feinaAct && S.feinaAct.estat === "corrent";
-  $("#tauler").innerHTML = `
-    ${aPunt ? `<div class="targeta mb al-dia"><div class="al-dia-txt"><b>Posa'm al dia</b><div class="suau petit">${marcades ? `Miro ${marcades === 1 ? "la llista marcada" : `les ${num(marcades)} llistes marcades`}, baixo tot el que hi falta i et preparo el gènere i l'energia. Després només has de revisar-les.` : "Primer marca quines llistes d'Spotify vols seguir (només cal fer-ho un cop)."}</div></div>
-      ${marcades ? `<button class="btn fantasma" data-anar="llistes">Triar-ne només algunes</button><button class="btn prim gran" id="b-aldia" ${enMarxa ? `title="Ara hi ha una feina en marxa: es posarà a la cua"` : ""}>${ico("baixa")}Posa'm al dia</button>` : `<button class="btn prim gran" data-anar="llistes">${ico("spotify")}Marcar llistes</button>`}</div>` : ""}
-    <div class="kpis2">
-      ${kpi({ pas: 1, etiq: "Et falten", xifra: falten == null ? "–" : num(falten), sub: comp ? `de les llistes · mirat ${haFet(comp.quan)}` : "encara no ho has mirat", anar: "llistes" })}
-      ${kpi({ pas: 2, etiq: "Per triar", xifra: num(S.nTriar || 0), sub: S.nTriar ? "escolta-les i tria la bona" : "cap opció esperant", extra: S.nTriar ? `data-tg-obre` : "" })}
-      ${kpi({ pas: 3, etiq: "Qualitat dubtosa", xifra: num(dubt), sub: sense ? `${num(sense)} encara sense mirar` : "totes mirades", anar: "qualitat" })}
-      ${kpi({ pas: 4, etiq: "Gènere i energia", xifra: num(genEn), sub: genEn ? `de ${h(n.noves)}: te'ls proposo` : "totes en tenen", anar: "noves" })}
-      ${kpi({ pas: 5, etiq: "Per completar", xifra: num(t.n_pendents), sub: quefalta ? `falta ${quefalta}` : `a ${h(n.noves)}`, extra: `data-bib="completar"` })}
-      ${kpi({ pas: 6, etiq: "Llestes per moure", xifra: num(t.n_llestes), sub: `a ${h(n.coleccio)} i al rekordbox.xml`, cls: t.n_llestes ? "ok" : "", anar: "noves" })}
-      ${kpi({ etiq: h(n.coleccio), xifra: num(base.total), sub: [base.sense_energia && `${num(base.sense_energia)} sense energia`, base.sense_genere && `${num(base.sense_genere)} sense gènere`].filter(Boolean).join(" · ") || "totes amb energia i gènere", carpeta: "coleccio", extra: `data-bib="coleccio"` })}
-      ${kpi({ etiq: h(n.noves), xifra: num(f.noves ? f.noves.n : 0), sub: t.ultima_baixada ? `l'última baixada ${haFet(t.ultima_baixada)}` : "buida", carpeta: "noves", extra: `data-bib="noves"` })}
-      ${kpi({ etiq: h(n.remixos), xifra: num(f.remixos ? f.remixos.n : 0), sub: "dins de " + h(n.noves), carpeta: "remixos", anar: "remixos" })}
-      ${kpi({ etiq: "rekordbox.xml", xifra: rb ? num(rb.n) : "–", sub: rb ? `actualitzat ${haFet(rb.quan)}` : "encara no s'ha escrit", extra: `data-cfg="rekordbox"` })}
-    </div>
-    <div class="fila mb mt"><h2 style="margin:0">Com és</h2><div class="segment">${[["noves", `${h(n.noves)} (${num(t.nou.total)})`], ["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>
+  $("#com-es").innerHTML = `<div class="fila mb mt"><div class="segment">${[["coleccio", `${h(n.coleccio)} (${num(t.col.total)})`], ["noves", `${h(n.noves)} (${num(t.nou.total)})`]].map(([v, x]) => `<button class="${on === v ? "on" : ""}" data-ton="${v}">${x}</button>`).join("")}</div>
       <span class="espai"></span><span class="apagat petit">Clica una barra per veure'n les cançons</span></div>
     <div class="grafics">
       ${graf("energia", "Energia", de.energies)}
@@ -115,24 +136,14 @@ function pintaTauler(comp) {
       <div class="targeta graf"><h3>Qualitat (fins on arriba el so)</h3>${barresDe("khz", de.khz || [])}<h3>Bitrate (kbps)</h3>${barresDe("bitrate", de.bitrates || [])}</div>
     </div>
     <div id="tauler-llista" class="mt"></div>`;
-  if ($("#b-aldia")) $("#b-aldia").onclick = posaAlDia;
-  $$("[data-anar]", $("#tauler")).forEach((b) => (b.onclick = (ev) => { if (ev.target.closest("[data-carpeta]")) return; ev.preventDefault(); mostra(b.dataset.anar); }));
-  $$("[data-bib]", $("#tauler")).forEach((b) => (b.onclick = (ev) => {
-    if (ev.target.closest("[data-carpeta]")) return;
-    const v = b.dataset.bib;
-    posaCarpetes("bib", v === "coleccio" ? ["coleccio"] : ["noves", "remixos"]);
-    S.moureFiltre = v === "completar" ? "completar" : v === "llestes" ? "llestes" : "totes";
-    S.moureText = ""; mostra("moure");
-  }));
-  $$("[data-tg-obre]", $("#tauler")).forEach((b) => (b.onclick = obrePerTriar));
-  $$("[data-ton]", $("#tauler")).forEach((b) => (b.onclick = () => { S.tOn = b.dataset.ton; S.tGrup = null; pintaTauler(comp); }));
-  $$("[data-grup]", $("#tauler")).forEach((a) => (a.onclick = () => { const g = JSON.parse(a.dataset.grup); obreGrup({ on, ...g }, comp); }));
+  $$("[data-ton]", $("#com-es")).forEach((b) => (b.onclick = () => { S.tOn = b.dataset.ton; S.tGrup = null; pintaComEs(comp); }));
+  $$("[data-grup]", $("#com-es")).forEach((a) => (a.onclick = () => { const g = JSON.parse(a.dataset.grup); obreGrup({ on, ...g }, comp); }));
   if (S.tGrup && S.tGrup.on === on && S.tLlista) pintaGrup();
 }
 async function obreGrup(g, comp) {
-  if (S.tGrup && S.tGrup.on === g.on && S.tGrup.camp === g.camp && S.tGrup.valor === g.valor) { S.tGrup = null; S.tLlista = null; return pintaTauler(comp); }
+  if (S.tGrup && S.tGrup.on === g.on && S.tGrup.camp === g.camp && S.tGrup.valor === g.valor) { S.tGrup = null; S.tLlista = null; return pintaComEs(comp); }
   S.tGrup = g; S.tLlista = null; S.tMax = 300;
-  pintaTauler(comp);
+  pintaComEs(comp);
   $("#tauler-llista").innerHTML = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Buscant-les...</div>`;
   $("#tauler-llista").scrollIntoView({ behavior: "smooth", block: "start" });
   const ll = await api().cancons_grup(g.on, g.camp, g.valor);

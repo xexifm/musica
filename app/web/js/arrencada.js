@@ -5,11 +5,25 @@
 /* ------------------------------------------------------------------ xips i novetats */
 function actualitzaXips() {
   $("#xip-config").hidden = !(S.ini.falta && S.ini.falta.length);
-  const n = S.moure ? S.moure.files.filter((f) => f.lloc !== "coleccio" && !f.falta.length).length : S.tauler ? S.tauler.n_llestes : 0;
-  $("#xip-moure").hidden = !n; $("#xip-moure").textContent = n;
-  const nn = S.nov && !S.nov.buscant ? S.nov.files.length : S.tauler ? (S.tauler.n_pendents || 0) + (S.tauler.n_llestes || 0) : 0;
-  $("#xip-noves").hidden = !nn; $("#xip-noves").textContent = nn;
+  const n = perRevisar();
+  $("#xip-noves").hidden = !n; $("#xip-noves").textContent = num(n);
 }
+// tot el que espera que decideixis: les noves i les que tens per triar (Inici, el menu i Revisar diuen el mateix)
+function perRevisar() {
+  if (S.nov && (!S.nov.buscant || S.nov.files.length)) S.nNoves = S.nov.files.length;
+  else if (S.tauler) S.nNoves = (S.tauler.n_pendents || 0) + (S.tauler.n_llestes || 0);
+  return (S.nNoves || 0) + (S.nTriar || 0);
+}
+async function refrescaPendents() {
+  S.nTriar = await api().n_per_triar();
+  actualitzaXips();
+  if (S.tauler || S.refrescant || !(S.ini.carpetes.base || S.ini.carpetes.coleccio)) return;
+  S.refrescant = true;
+  const e = await feina("tauler", {}, { silenci: true });
+  S.refrescant = false;
+  if (teResultat(e)) posaTauler(e.resultat);
+}
+function posaTauler(t) { S.tauler = t; if (t.rekordbox) S.ini.rekordbox = t.rekordbox; actualitzaXips(); }
 async function bucleNovetats() {
   for (;;) {
     await dorm(1500);
@@ -29,10 +43,12 @@ async function autoDesDeFinestra() {
   if (!S.ini.config.llistes.seleccionades.length) return;
   acabaAlDia(await feina("al_dia", { soundcloud: S.ini.config.programada.inclou_soundcloud, _titol: "Baixada programada" }));
 }
-async function posaAlDia() {
-  mostra("activitat");
+async function posaAlDia() {           // es veu a la mateixa targeta d'Inici; en acabar, a Revisar
+  const b = $("#b-aldia");
+  if (b) b.disabled = true;
   const e = await feina("al_dia", { _titol: "Posant-me al dia" });
-  if (acabaAlDia(e) && S.vista === "activitat" && S.actSel === e.id) mostra("noves");
+  if (!e && b) b.disabled = false;
+  if (acabaAlDia(e) && (S.vista === "inici" || (S.vista === "activitat" && S.actSel === e.id))) mostra("noves");
 }
 // torna true si hi ha res per revisar
 function acabaAlDia(e) {

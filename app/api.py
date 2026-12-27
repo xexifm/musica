@@ -45,7 +45,7 @@ FEINES = {
     "no_magrada": ("Eliminant les que no t'agraden", accions.no_magrada, False),
     "reorganitza": ("Reorganitzant les carpetes", organitza.reorganitza, True),
     "rekordbox": ("Escrivint el rekordbox.xml", organitza.exporta_rekordbox, False),
-    "tauler": ("Llegint la col.leccio", lambda f: biblioteca.estadistiques(f), False),
+    "tauler": ("Llegint la col.leccio", lambda f: dict(biblioteca.estadistiques(f), rekordbox=organitza.estat_rekordbox()), False),
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
     "festa": ("Mode festa", accions.festa, True),
     "festa_fitxers": ("Mirant les de la festa", accions.festa_fitxers, False),
@@ -314,7 +314,8 @@ class Api:
         return True
 
     def ultima_comparacio(self):
-        return config.llegeix_json(config.ruta_dades("ultima_comparacio.json"), None)
+        from nucli import llistes
+        return llistes.ultima_comparacio()
 
     # ------------------------------------------------------------ fitxers
     def obre(self, path):
@@ -403,6 +404,10 @@ class Api:
     def cancons_grup(self, on, camp, valor):
         """Inici: el llistat d'una barra dels grafics (un genere, una energia...)."""
         return biblioteca.cancons_grup(on, camp, valor)[:2000]
+
+    def n_per_triar(self):
+        """Quantes esperen que en triis una (el numero del menu i d'Inici)."""
+        return len(accions.per_triar())
 
     def per_triar(self):
         """Les opcions (fins a 3 per canco o remix) que esperen que en triis una, amb

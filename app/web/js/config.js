@@ -23,7 +23,7 @@ VISTES.config = async (anar) => {
     ["biblioteca", "biblioteca", "Biblioteca i etiquetes", ""],
     ["rekordbox", "llistes", "rekordbox", ""],
     ["programada", "refresca", "Baixada programada", ""],
-    ["festa", "festa", "Mode festa", ""],
+    ["festa", "festa", "Festa", ""],
     ["cerca", "cistella", "Botigues", ""],
     ["ignorades", "amaga", "Ignorades", ""],
     ["programa", "config", "Programa", ""],
@@ -134,7 +134,7 @@ VISTES.config = async (anar) => {
         fila("També SoundCloud", "", `<label class="interruptor"><input type="checkbox" id="pg-sc" ${prog.inclou_soundcloud ? "checked" : ""}><i></i></label>`) +
         `<div class="fila cf-nota"><button class="btn prim" id="pg-desa">Desar la programació</button><span class="suau petit" id="pg-estat"></span></div>`))}
 
-    ${sec("festa", "Mode festa", "Una llista d'Spotify on la gent hi afegeix cançons i el programa les baixa soles.",
+    ${sec("festa", "Festa", "Una llista d'Spotify on la gent hi afegeix cançons i el programa les baixa soles.",
       grup("",
         fila("Gènere que posa", "El de la llista intel·ligent del rekordbox. Només el mode festa omple el gènere.", `<input type="text" data-k="festa.genere" value="${v("festa", "genere")}" style="width:200px">`) +
         fila("Subcarpeta", `Dins de ${h(n.coleccio)}; a dins, una carpeta per festa (la data).`, `<input type="text" data-k="festa.subcarpeta" value="${v("festa", "subcarpeta")}" style="width:200px">`) +
@@ -145,7 +145,7 @@ VISTES.config = async (anar) => {
     ${sec("cerca", "Botigues", "Les que surten al botó de comprar de cada cançó de la Cerca.",
       grup("", fila("On es pot aconseguir", "Les de subscripció (DJcity, ZIPDJ, VOLUMO) obren la web: allà cal entrar amb el teu compte.", `<div class="pastilles" id="cf-botigues">${Object.entries(BOTIGUES).map(([kk, b]) => `<span class="pastilla ${(c.botigues || []).includes(kk) ? "on" : ""}" data-v="${kk}">${h(b.nom)}</span>`).join("")}</div>`)))}
 
-    ${sec("ignorades", `Cançons ignorades <span class="sec-n">${ign.length}</span>`, "A Llistes, el botó Ignorar i, a Biblioteca o a Revisar les noves, «No m'agrada» (que també esborra el fitxer) fan que una cançó no es torni a baixar. Aquí les pots recuperar.",
+    ${sec("ignorades", `Cançons ignorades <span class="sec-n">${ign.length}</span>`, "A Llistes, el botó Ignorar i, a Biblioteca o a Revisar, «No m'agrada» (que també esborra el fitxer) fan que una cançó no es torni a baixar. Aquí les pots recuperar.",
       `<div class="targeta">${ign.length ? `<table class="taula"><tbody>${ign.slice(0, 200).map((x) => `<tr><td><b>${h(x.titol)}</b> <span class="suau">${h((x.artistes || []).join(", "))}</span></td><td class="apagat petit">${h(x.quan)}</td><td class="acc"><button class="btn petit" data-desig="${h(x.clau)}">Recuperar</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap.</p>`}</div>`)}
 
     ${sec("programa", "Programa", "",

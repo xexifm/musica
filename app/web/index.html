@@ -59,32 +59,37 @@
     </div>
     <nav id="nav">
       <a data-v="inici"><svg><use href="#i-inici"/></svg>Inici</a>
-      <div class="sep">1 · Descarregar</div>
+      <a data-v="noves"><svg><use href="#i-check"/></svg>Revisar<b class="xip" id="xip-noves" hidden>0</b></a>
+      <a data-v="moure"><svg><use href="#i-biblioteca"/></svg>Biblioteca</a>
       <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
-      <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca</a>
-      <a data-v="remixos"><svg><use href="#i-remix"/></svg>Remixos</a>
-      <a data-v="festa"><svg><use href="#i-festa"/></svg>Mode festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
-      <div class="sep">2 · Comprovar</div>
-      <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat</a>
-      <div class="sep">3 · Ordenar</div>
-      <a data-v="noves"><svg><use href="#i-check"/></svg>Revisar les noves<b class="xip" id="xip-noves" hidden>0</b></a>
-      <a data-v="moure"><svg><use href="#i-biblioteca"/></svg>Biblioteca<b class="xip" id="xip-moure" hidden>0</b></a>
-      <a data-v="generes"><svg><use href="#i-estrella"/></svg>Gènere i energia</a>
-      <a data-v="etiquetes"><svg><use href="#i-etiqueta"/></svg>Dades d'Spotify</a>
-      <a data-v="duplicats"><svg><use href="#i-duplicats"/></svg>Duplicats</a>
-      <div class="sep">Altres</div>
-      <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
+      <a data-v="festa"><svg><use href="#i-festa"/></svg>Festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
+      <button class="nav-mes" id="nav-mes" aria-expanded="false" aria-controls="nav-eines"><span class="act-fletxa">▸</span>Més eines</button>
+      <div id="nav-eines" hidden>
+        <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca</a>
+        <a data-v="remixos"><svg><use href="#i-remix"/></svg>Remixos</a>
+        <a data-v="qualitat"><svg><use href="#i-qualitat"/></svg>Qualitat</a>
+        <a data-v="generes"><svg><use href="#i-estrella"/></svg>Gènere i energia</a>
+        <a data-v="etiquetes"><svg><use href="#i-etiqueta"/></svg>Dades d'Spotify</a>
+        <a data-v="duplicats"><svg><use href="#i-duplicats"/></svg>Duplicats</a>
+      </div>
+      <div class="nav-peu">
+        <a data-v="activitat"><svg><use href="#i-activitat"/></svg>Activitat</a>
+        <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
+      </div>
     </nav>
-    <a class="activitat-nav" data-v="activitat" id="act">
-      <div class="fila-act"><svg><use href="#i-activitat"/></svg><b>Activitat</b><span class="eq"><i></i><i></i><i></i><i></i></span></div>
-      <div class="act-det" id="act-det">Res en marxa</div>
-      <div class="act-fila"><div class="barra" id="act-barra-p" hidden><i id="act-barra"></i></div><button class="btn petit" id="act-atura" title="Pausar: s'atura, el que ja s'ha fet es queda i el que falta queda a la cua per reprendre-ho" hidden><svg><use href="#i-pausa"/></svg>Pausar</button></div>
-      <div class="act-cua" id="act-cua" hidden><span id="act-cua-n"></span><button class="ico petit" id="act-buida" title="Cancel·lar les que esperen a la cua"><svg><use href="#i-x"/></svg></button></div>
-    </a>
     <div class="peu" id="versio"></div>
   </aside>
 
   <main id="vista" tabindex="-1"></main>
+
+  <div id="act" hidden>
+    <button class="act-obre" data-v="activitat" title="Veure'n el detall"><span class="eq"><i></i><i></i><i></i><i></i></span><b id="act-det"></b></button>
+    <div class="barra" id="act-barra-p" hidden><i id="act-barra"></i></div>
+    <div class="act-cua" id="act-cua" hidden><span id="act-cua-n"></span><button class="ico petit" id="act-buida" title="Cancel·lar les que esperen a la cua"><svg><use href="#i-x"/></svg></button></div>
+    <button class="btn petit" id="act-reprendre" title="Continuar el que faltava" hidden><svg><use href="#i-play"/></svg>Reprendre</button>
+    <button class="btn petit" id="act-atura" title="Pausar: s'atura, el que ja s'ha fet es queda i el que falta queda a la cua per reprendre-ho" hidden><svg><use href="#i-pausa"/></svg>Pausar</button>
+    <button class="ico petit" id="act-tanca" title="Amagar" hidden><svg><use href="#i-x"/></svg></button>
+  </div>
 </div>
 
 <div id="reproductor" hidden>

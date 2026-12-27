@@ -133,6 +133,34 @@ def llistes_disponibles(f):
             "preferides": cfg["llistes"].get("preferides", [])}
 
 
+def _per_baixar(falten):
+    return [t for t in falten if not (t["ignorada"] or t["per_triar"] or t["altra_versio"])]
+
+
+def ultima_comparacio():
+    """L'ultima mirada, amb 'n_falten' = les que queden per baixar (una canco que es a dues llistes
+       compta un cop) sense les que s'han baixat despres."""
+    c = config.llegeix_json(config.ruta_dades("ultima_comparacio.json"), None)
+    if c:
+        ll = c.get("llistes") or []
+        c["n_falten"] = len({k for l in ll for k in l.get("falten_claus") or []}) + \
+            sum(l.get("falten") or 0 for l in ll if "falten_claus" not in l)
+    return c
+
+
+def ja_no_falten(claus):
+    """Acabades de baixar (o esperant que en triis una): Inici no ha de dir que encara falten."""
+    claus = {c for c in claus if c}
+    ruta = config.ruta_dades("ultima_comparacio.json")
+    if not claus or not os.path.exists(ruta):
+        return
+    with config.canvia_json(ruta, {}) as d:
+        for l in d.get("llistes") or []:
+            if "falten_claus" in l:
+                l["falten_claus"] = [k for k in l["falten_claus"] if k not in claus]
+                l["falten"] = len(l["falten_claus"])
+
+
 def compara(f, ids):
     """Llegeix les llistes 'ids' i mira que en tens i que et falta. Cada llista
        es compara tan bon punt es llegeix: la finestra les va ensenyant una a una."""
@@ -210,7 +238,7 @@ def compara(f, ids):
     config.escriu_json(config.ruta_dades("ultima_comparacio.json"), {
         "quan": time.time(),
         "llistes": [{"id": l["id"], "nom": l["nom"], "total": l["total"], "tens": l["tens"],
-                     "falten": len([t for t in l["falten"] if not (t["ignorada"] or t["per_triar"] or t["altra_versio"])]),
+                     "falten": len(_per_baixar(l["falten"])), "falten_claus": [t["clau"] for t in _per_baixar(l["falten"])],
                      "cancons": [[t["artists"], t["title"], t.get("id") or ""] for t in l["les_tens"] + l["falten"]]}
                     for l in llegides] + [l for l in abans.get("llistes", [])
                                      if l.get("id") not in ara and l.get("id") in marcades]})

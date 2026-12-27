@@ -8,7 +8,7 @@
    Tot el que triga es una "feina": es demana amb api.comenca() i se'n
    pregunta l'estat cada mig segon (vegeu feina()).
 
-   El cami d'una canco:  1 Descarregar -> 2 Comprovar -> 3 Ordenar
+   El cami d'una canco:  Posa'm al dia (Inici) -> Revisar -> 2 Musica
    ========================================================================== */
 
 const S = {
@@ -97,6 +97,7 @@ async function segueixFeina(r, tipus, params = {}, { silenci = false, enParcial 
     else if (r.en_cua) toast(`${ico("activitat")} <b>A la cua:</b> ${h(R.titol)}<br><small>Començarà quan acabi «${h(r.davant)}».</small>`);
     else { comencaActivitat(R); S.actSel = id; }
     pintaWidget(); repinta(true);
+    if (tipus === "al_dia" && S.vista === "inici") carregaTauler(false);
   }
   for (;;) {
     await dorm(450);
@@ -126,7 +127,7 @@ async function segueixFeina(r, tipus, params = {}, { silenci = false, enParcial 
       }
     }
     // la finestreta del menu ensenya UNA feina (abans saltava d'una a l'altra si n'hi havia dues)
-    if (principal && e.estat === "corrent") { if (S.feinaAct === R) pintaActivitat(e); if (S.vista === "activitat") pintaLlistaFeines(); }
+    if (principal && e.estat === "corrent") { if (S.feinaAct === R) pintaActivitat(e); if (S.vista === "inici" && tipus === "al_dia") pintaAlDiaViu(R); if (S.vista === "activitat") pintaLlistaFeines(); }
     if (veig() && e.estat === "corrent") pintaConsola(log, e);
     if (!["corrent", "en_cua", "pausada"].includes(e.estat)) {
       e.logComplet = log;
@@ -138,19 +139,23 @@ async function segueixFeina(r, tipus, params = {}, { silenci = false, enParcial 
         }
         pintaWidget();
         repinta(veig());
+        if (["baixar", "al_dia", "remixos", "festa_passa"].includes(tipus) && S.nov && !S.nov.buscant) S.nov = null;     // hi ha cançons noves
+        S.tauler = null;                 // el que ha fet pot canviar els números d'Inici i de Revisar
+        if (S.vista === "inici") VISTES.inici(); else if (tipus !== "festa") refrescaPendents();
       }
       const veure = principal ? () => { S.actSel = id; mostra("activitat"); } : null;
       if (e.pausada_com) { toast(`${ico("pausa")} <b>En pausa:</b> ${h(R.titol)}<br><small>El que ja s'ha fet es queda; el que falta és a la cua, en pausa.</small>`, "avis"); sincronitzaCua(); }
       else if (e.cancellada) toast("Treta de la cua: " + h(R.titol), "avis");
       else if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
       else if (e.estat === "aturada" && !silenci) toast(e.resultat ? "Aturat. Es conserva el que s'havia fet fins ara." : "Aturat.", "avis", e.resultat && veure);
-      else if (e.estat === "fet" && principal && S.vista !== "activitat") toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
+      else if (e.estat === "fet" && principal && S.vista !== "activitat" && !["al_dia", "noves_aplica", "millors"].includes(tipus)) /* aquestes ja ho diuen elles */ toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
       return e;
     }
   }
 }
 
-/* La finestreta d'Activitat del menu: la feina en marxa (amb Aturar) i la cua (amb Cancel.lar). */
+/* La barra de baix: la feina en marxa (amb Pausar) i la cua (amb Cancel.lar). Nomes surt si hi
+   ha alguna cosa; en acabar es queda uns segons amb el resultat. */
 function comencaActivitat(R) {
   S.feinaAct = R;
   document.body.classList.add("treballant");
@@ -178,7 +183,17 @@ function pintaWidget() {
   const cua = S.ordreFeines.map((id) => S.feines[id]).filter((x) => x && ["en_cua", "pausada"].includes(x.estat));
   const pausades = cua.filter((x) => x.estat === "pausada").length;
   $("#act-atura").hidden = !corre;
-  $("#act-cua").hidden = !cua.length;
+  $("#act-tanca").hidden = corre || !!cua.length;
+  clearTimeout(S._actFi);
+  const acabada = !!R && !corre && !["en_cua", "pausada"].includes(R.estat) && !R.vista;
+  const espera = !corre && !acabada && cua[0];           // no corre res, pero n'hi ha una a la cua o en pausa
+  if (!corre && !acabada) $("#act-det").textContent = espera ? `${espera.estat === "pausada" ? "En pausa" : "A la cua"}: ${espera.titol}` : "";
+  $("#act-reprendre").hidden = !(espera && espera.estat === "pausada");
+  $("#act-reprendre").onclick = () => ACCIO_FEINA.reprendre(espera);
+  $("#act").hidden = !(corre || cua.length || acabada);
+  document.body.classList.toggle("amb-act", !$("#act").hidden);
+  if (acabada) S._actFi = setTimeout(() => { R.vista = true; pintaWidget(); }, 12000);
+  $("#act-cua").hidden = !cua.length || (!!espera && cua.length === 1);
   $("#act-cua-n").textContent = (cua.length === 1 ? `1 a la cua: ${cua[0].titol}` : `${cua.length} a la cua`) + (pausades && cua.length > 1 ? ` (${pausades} en pausa)` : cua.length === 1 && pausades ? " (en pausa)" : "");
 }
 /* Les accions sobre una feina (iguals a la finestreta del menu i a Activitat) */
@@ -210,6 +225,10 @@ async function sincronitzaCua() {
   } catch (e) { /* res */ }
 }
 function lligaWidget() {
+  $("#act-tanca").onclick = () => { if (S.feinaAct) S.feinaAct.vista = true; pintaWidget(); };
+  const obre = (si) => { $("#nav-eines").hidden = !si; $("#nav-mes").setAttribute("aria-expanded", si); $("#nav-mes .act-fletxa").textContent = si ? "▾" : "▸"; };
+  $("#nav-mes").onclick = () => { obre($("#nav-eines").hidden); try { localStorage.setItem("nav:eines", $("#nav-eines").hidden ? "" : "1"); } catch (e) { /* res */ } };
+  try { obre(localStorage.getItem("nav:eines") === "1"); } catch (e) { /* res */ }
   $("#act-atura").onclick = async (ev) => {
     ev.stopPropagation(); ev.preventDefault();
     const R = S.feinaAct;
@@ -268,15 +287,15 @@ function marcaSonant() {
     b.innerHTML = sona ? ONES + ico("pausa") : ico("play");
     b.classList.toggle("sona", sona);
     b.classList.toggle("actual", !!es);
-    if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta"))?.classList.add("sonant");
+    if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta, .tg-op, .rv-dup, .rv-fila"))?.classList.add("sonant");
   });
   $$("[data-spotify]").forEach((b) => {
     const es = !!S.spClau && b.dataset.spotify === S.spClau;
     const sona = es && String(S.sonant || "").startsWith("spotify:") && !audio().paused;
-    b.innerHTML = sona ? ONES + ico("pausa") : ico("spotify");
+    b.innerHTML = (sona ? ONES + ico("pausa") : ico("spotify")) + h(b.dataset.text || "");
     b.classList.toggle("sona", sona);
     b.classList.toggle("actual", es);
-    if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta, .tg-op"))?.classList.add("sonant");
+    if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta, .tg-op, .rv-fila"))?.classList.add("sonant");
   });
 }
 // Tanca el reproductor i deixa anar el fitxer (sense load() la connexio queda oberta
@@ -400,6 +419,7 @@ function canco(t, extra = "") {
 /* BOTONS (iguals a totes les pantalles):
    - a cada fila, nomes icones i sempre en aquest ordre:
        Escoltar · Spotify · Espectre · Tornar-la a buscar · Mp3tag · Carpeta
+     (a Revisar i a "Quina versio vols?", nomes Escoltar i la resta, amb el nom, al menu "..." : botoMes)
    - l'accio principal de la pantalla, a baix: .btn.prim.gran (barra-accio)
    - accions secundaries (capcalera i targetes): .btn ; destructives: .btn.perill
    - .btn.fantasma nomes per a Marca/Desmarca i per tancar o descartar */
@@ -407,6 +427,32 @@ function botoSpotify(t, path = "") {
   const dades = { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p: path };
   return `<button class="ico spotify" title="Escoltar a Spotify" data-spotify='${q(dades)}'>${ico("spotify")}</button>`;
 }
+const jugaBoto = (p) => botonsFitxer(p, { spotify: false, espectre: false, rebusca: false, mp3tag: false, carpeta: false });
+/* El menu "...": les mateixes accions, amb el nom escrit. */
+function botoMes(p, { track = null, spotify = true, rebusca = true, treu = false } = {}) {
+  return `<button class="ico" title="Més coses: Spotify, espectre, carpeta..." aria-haspopup="menu" data-mes='${q({ p, track, spotify, rebusca, treu })}'><b class="punts3">···</b></button>`;
+}
+function obreMes(b) {
+  const jaEra = $("#menu-mes") && $("#menu-mes").de === b;
+  tancaMes();
+  if (jaEra) return;
+  const { p, track, spotify, rebusca, treu } = JSON.parse(b.dataset.mes), t = track || {};
+  const m = document.createElement("div");
+  const o = (cls, attr, val, icona, text) => `<button class="${cls}" role="menuitem" ${attr}='${q(val)}' data-text=" ${h(text)}">${ico(icona)} ${text}</button>`;
+  m.id = "menu-mes"; m.de = b; m.setAttribute("role", "menu");
+  m.innerHTML = (spotify ? o("spotify", "data-spotify", { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p }, "spotify", "Escoltar-la a Spotify") : "") +
+    (rebusca ? o("", "data-rebusca", p, "refresca", "Buscar-ne una altra") : "") + o("", "data-espectre", p, "espectre", "Veure l'espectre") + o("", "data-mostra", p, "carpeta", "Mostrar a la carpeta") +
+    (S.ini.programes.mp3tag ? o("", "data-mp3tag", p, "tag", "Obrir amb Mp3tag") : "") + (treu ? o("perill", "data-nomagrada", p, "paperera", "No m'agrada") : "");
+  document.body.appendChild(m);
+  const r = b.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px";
+  m.style.top = (r.bottom + m.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4) + "px";
+  m.querySelector("button").focus();
+}
+function tancaMes() { const m = $("#menu-mes"); if (m) m.remove(); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-mes]"); if (b) { e.stopPropagation(); obreMes(b); } else setTimeout(tancaMes, 0); }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") tancaMes(); });
+document.addEventListener("scroll", tancaMes, true);
 function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusca = true, mp3tag = true, carpeta = true, treu = false } = {}) {
   const actual = S.sonant === p, sona = actual && !audio().paused;
   return `<button class="ico ${actual ? "actual" : ""} ${sona ? "sona" : ""}" title="Escoltar" data-play='${q(p)}'>${sona ? ONES + ico("pausa") : ico("play")}</button>` +
@@ -430,10 +476,10 @@ function etiquetaPunts(pt, m, detall = "") {
   if (pt == null) return `<span class="etiqueta punts" title="Sense puntuació${detall ? ": " + h(detall) : ""}">—</span>`;
   return `<span class="etiqueta punts ${colorPunts(pt, m)}" title="Puntuació ${pt.toFixed(1)} de 10${detall ? " · " + h(detall) : ""}">${pt.toFixed(1)}</span>`;
 }
-function filtrePunts(id, m, amaga, explicacio) {
+function filtrePunts(id, m, amaga, explicacio) {          // amaga === null: sense "Amaga les de menys de X"
   return `<div class="punts-barra" id="${id}-punts">
       <label class="fila petit suau" title="Les propostes amb menys punts surten desmarcades">Puntuació mínima <input type="number" id="${id}-minim" min="0" max="10" step="0.5" value="${m}"></label>
-      <label class="fila petit suau"><input type="checkbox" id="${id}-amaga" ${amaga ? "checked" : ""}>Amaga les de menys de ${m}</label>
+      ${amaga === null ? "" : `<label class="fila petit suau"><input type="checkbox" id="${id}-amaga" ${amaga ? "checked" : ""}>Amaga les de menys de ${m}</label>`}
       <details class="punts-info"><summary>Què vol dir la puntuació?</summary>
         <div class="punts-escala"><span class="etiqueta punts ok">10</span> segur <span class="etiqueta punts ok">${m}</span> el teu mínim: d'aquí amunt, marcades
           <span class="etiqueta punts avis">${Math.max(0, m - 2)}</span> fins a 2 per sota: desmarcades, mira-les <span class="etiqueta punts">${Math.max(0, m - 2.5)}</span> desmarcades</div>
@@ -514,8 +560,9 @@ async function mesuraPendents() {
   const path = JSON.parse(el.dataset.khzMira);
   let k = null;
   try { k = await api().khz(path); } catch (e) { /* res */ }
-  const nou = k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">sense mirar</span>` : khzBarra(k, S.ini.config.qualitat.khz_minim);
-  $$(`[data-khz-mira]`).forEach((x) => { if (x.dataset.khzMira === el.dataset.khzMira) x.outerHTML = nou; });
+  const minim = S.ini.config.qualitat.khz_minim;
+  const nou = (punt) => k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">sense mirar</span>` : punt ? khzPunt(k, minim) : khzBarra(k, minim);
+  $$(`[data-khz-mira]`).forEach((x) => { if (x.dataset.khzMira === el.dataset.khzMira) x.outerHTML = nou(x.dataset.punt); });
 }
 setInterval(mesuraPendents, 700);
 function posaCarpetes(clau, sel) { estatCarpetes(clau, sel); S.carp[clau].sel = [...sel]; desaCarpetes(clau); }
@@ -523,6 +570,12 @@ function khzBarra(k, minim, path = "") {
   if (k == null) return path ? `<span class="apagat petit" data-khz-mira='${q(path)}'>mesurant...</span>` : `<span class="apagat petit">sense mirar</span>`;
   const pct = Math.max(4, Math.min(100, ((k - 11) / (21 - 11)) * 100));
   return `<div class="khz"><div class="pista"><i style="width:${pct}%"></i></div><b style="color:${k < minim ? "var(--err)" : "var(--ok)"}">${k.toFixed(1)}</b></div>`;
+}
+/* La qualitat en una paraula (el numero, en passar-hi el ratoli): bona = arriba al teu minim */
+function khzPunt(k, minim, path = "") {
+  if (k == null) return `<span class="q-punt apagat petit" ${path ? `data-punt="1" data-khz-mira='${q(path)}'` : ""}>${path ? "mirant..." : "sense mirar"}</span>`;
+  const [cls, nom] = k >= minim ? ["ok", "Bona"] : k >= minim - 2 ? ["avis", "Justa"] : ["err", "Baixa"];
+  return `<span class="q-punt ${cls}" title="El so arriba a ${k.toFixed(1).replace(".", ",")} kHz (el teu mínim és ${String(minim).replace(".", ",")})">${nom}</span>`;
 }
 function barres(dades, max) {
   return `<div class="barres-h">${dades.map(([g, v]) => `<div class="b"><span title="${h(g)}">${h(g)}</span><div class="pista"><i style="width:${(v / max) * 100}%"></i></div><span>${num(v)}</span></div>`).join("")}</div>`;
@@ -604,8 +657,8 @@ async function sonaSencera() {
 
 /* ------------------------------------------------------------------ tornar-la a buscar
    Ronda 12: l'estandard d'OPCIONS PER TRIAR (com les baixades). Cerques de mes concreta
-   a mes simple i fins a 3 versions no pitjors que la teva; en tries una a "Per triar"
-   (Activitat, Inici o Qualitat) i va al lloc de la teva amb les teves etiquetes. */
+   a mes simple i fins a 3 versions no pitjors que la teva; en tries una a Revisar i va
+   al lloc de la teva amb les teves etiquetes. */
 async function tornaABuscar(paths) {
   paths = [...new Set(paths.filter(Boolean))];
   if (!paths.length) return toast("Marca alguna cançó.", "avis");
@@ -613,14 +666,15 @@ async function tornaABuscar(paths) {
   const e = await feina("millors", { paths, opcions: {}, _titol: paths.length === 1 ? "Tornant-la a buscar" : `Tornant a buscar ${paths.length} cançons` }, {
     enParcial: (acum) => {
       const n = (acum.per_triar || []).length;
-      if (n !== vistes) { vistes = n; if (S.vista === "qualitat") pintaTriarQualitat(); }
+      if (n !== vistes) { vistes = n; if (S.vista === "qualitat") pintaTriarQualitat(); if (S.vista === "noves") pintaTriarNoves(); }
     },
   });
   if (!teResultat(e)) return;
   if (S.vista === "qualitat") pintaTriarQualitat();
+  if (S.vista === "noves") pintaTriarNoves();
   const n = (e.resultat.per_triar || []).length;
   toast(n ? `${n === 1 ? "1 cançó" : `${n} cançons`} amb opcions per triar. <small>Clica per veure-les</small>` : "No n'he trobat cap de millor ara mateix. Prova-ho al vespre: hi ha més gent connectada.",
-    n ? "ok" : "avis", n ? obrePerTriar : null);
+    n ? "ok" : "avis", n ? () => mostra("noves") : null);
 }
 
 /* ------------------------------------------------------------------ noms tallats */
@@ -644,8 +698,9 @@ document.addEventListener("mouseover", (ev) => {
 const VISTES = {};
 function mostra(nom, ...args) {
   S.vista = nom;
-  $$("#nav a, #act").forEach((a) => a.classList.toggle("actiu", a.dataset.v === nom));
+  $$("#nav a").forEach((a) => a.classList.toggle("actiu", a.dataset.v === nom));
+  if ($(`#nav-eines [data-v="${nom}"]`) && $("#nav-eines").hidden) $("#nav-mes").click();     // que es vegi on ets
   vista().scrollTop = 0;
   (VISTES[nom] || VISTES.inici)(...args);
 }
-$$("#nav a, #act").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));
+$$("#nav a, .act-obre").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));

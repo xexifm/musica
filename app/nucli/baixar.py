@@ -489,6 +489,8 @@ def baixar(f, tracks, opcions=None):
                 opcions_mod._fora(o["path"])
         shutil.rmtree(tmp, ignore_errors=True)
         biblioteca.desa_cau()
+        from .llistes import ja_no_falten
+        ja_no_falten([t.get("clau") for t in b.fets] + [g["objectiu"].get("clau") for g in per_triar])
 
     b.com_ha_acabat(per_triar)
     fallats = [t for t in pendents if not t.get("_ok") and not t.get("_confirmar")]
