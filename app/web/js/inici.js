@@ -93,20 +93,15 @@ function pintaTauler(comp) {
   const falten = comp ? comp.n_falten : null;
   const n3 = (anar, etiq, xifra, sub) => `<button class="tres-c" ${anar}><span>${etiq}</span><b>${xifra}</b><small>${sub}</small></button>`;
   const rev = perRevisar(), rb = S.ini.rekordbox && S.ini.rekordbox.ultim;
-  // el que es pot millorar de la col.leccio (cada cosa porta a la seva eina)
-  const millora = [
-    [c.dubtoses, "qualitat", "de poca qualitat", "Et busco una còpia millor"],
-    [c.sense_genere, "generes", "sense gènere", "Te'l proposo"],
-    [c.sense_energia, "generes", "sense energia", "Te la proposo"],
-    [c.sense_caratula, "etiquetes", "sense caràtula", "La busco a Spotify"],
-  ].filter((x) => x[0]);
+  // el que es pot arreglar de la col.leccio: tot es fa a la Posada a punt
+  const millora = [[c.dubtoses, "de poca qualitat"], [c.sense_genere, "sense gènere"], [c.sense_energia, "sense energia"], [c.sense_caratula, "sense caràtula"]].filter((x) => x[0]);
   $("#tauler").innerHTML = `${queToca(falten)}
     <div class="tres">
       ${n3(`data-anar="llistes"`, "Per baixar", falten == null ? "–" : num(falten), comp ? `mirat ${haFet(comp.quan)}` : "encara no ho has mirat")}
       ${n3(`data-anar="noves"`, "Per revisar", num(rev), rev ? `${num(t.n_llestes)} ja ho tenen tot` : "res pendent")}
       ${n3(`data-bib="coleccio"`, "A la col·lecció", num(c.total), rb ? `rekordbox.xml actualitzat ${haFet(rb.quan)}` : "encara sense rekordbox.xml")}
     </div>
-    ${millora.length ? `<div class="targeta mt"><h2>Per millorar la col·lecció</h2><div class="millora">${millora.map(([q1, v, que, fa]) => `<button data-anar="${v}"><b>${num(q1)}</b> ${que}<small>${fa} ${ico("fletxa")}</small></button>`).join("")}</div></div>` : ""}
+    ${millora.length ? `<div class="targeta mt fila"><div class="ara-txt"><h2>Per millorar la col·lecció</h2><p class="suau">${millora.map(([n, que]) => `${num(n)} ${que}`).join(" · ")}</p></div><button class="btn" data-anar="punt">${ico("estrella")}Posada a punt</button></div>` : ""}
     <details class="desplegable mt com-es" ${S.comEs ? "open" : ""}><summary>Com és la meva música: energia, gèneres, dècades...</summary><div id="com-es"></div></details>`;
   const T = $("#tauler");
   if ($("#b-aldia")) $("#b-aldia").onclick = posaAlDia;

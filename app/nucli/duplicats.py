@@ -390,7 +390,7 @@ def _hereta(conserva, treu):
 def duplicats_aplica(f, quina, decisions):
     """decisions: [{conserva: path, treu: [paths]}] -> les 'treu' van a la paperera de Windows."""
     moguts, trets = [], []
-    f.parcial = lambda: {"moguts": len(moguts)}
+    f.parcial = lambda: {"moguts": len(moguts), "trets": list(trets)}
     for d in decisions:
         if not os.path.isfile(d.get("conserva") or ""):       # la que s'ha de quedar ja no hi es: no en trec cap
             f.say("   !! %s ja no hi es: no trec cap copia d'aquest grup" % os.path.basename(d.get("conserva") or "?"))
@@ -412,4 +412,4 @@ def duplicats_aplica(f, quina, decisions):
     escriu_report(f, "Netejar duplicats", [("Copies tretes", len(moguts))],
                   [("DUPLICATS TRETS  -> a la paperera de Windows (es poden recuperar)", "",
                     ["   %s\n        (es conserva: %s)" % m for m in moguts])])
-    return {"moguts": len(moguts)}
+    return {"moguts": len(moguts), "trets": trets}

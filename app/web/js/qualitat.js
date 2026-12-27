@@ -5,7 +5,7 @@
 /* ================================================================== QUALITAT */
 VISTES.qualitat = () => {
   vista().innerHTML = capEina("Qualitat", "Troba els mp3 que diuen «320» però vénen d'un de pitjor (l'espectre talla abans d'hora).", "qualitat") + `
-    <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("qualitat", ["coleccio"])}
+    <div class="targeta mb barra-carpetes llanca"><span class="suau">Carpetes:</span>${triaCarpetes("qualitat", ["coleccio"])}
       <label class="fila petit suau"><input type="checkbox" id="q-totes">Ensenya-les totes (no només les sospitoses)</label>
       <button class="btn prim" id="q-comprova">${ico("qualitat")}Comprovar</button></div>
     <div id="q-tg" class="targeta mb" hidden></div>
@@ -15,6 +15,11 @@ VISTES.qualitat = () => {
   $("#q-comprova").onclick = async () => {
     const c = carpetesTriades("qualitat");
     if (!c.length) return toast("Tria alguna carpeta.", "avis");
+    miraQualitat(c, $("#q-totes").checked);
+  };
+  if (S.qualitat) pintaQualitat();
+};
+async function miraQualitat(c, totes = false) {
     S.qualitat = null; S.qualTriades = new Set(); S._qn = -1;
     // les sospitoses van sortint a mesura que es miren (les noves dubtoses, ja marcades)
     const posa = (r, enMarxa) => {
@@ -22,7 +27,7 @@ VISTES.qualitat = () => {
       r.cancons.filter((x) => x.dubtosa && !vistes.has(x.path)).forEach((x) => S.qualTriades.add(x.path));
       S.qualitat = { ...r, cancons: [...r.cancons].sort(((a, b) => (a.khz == null) - (b.khz == null) || (a.khz || 0) - (b.khz || 0))), enMarxa };
     };
-    const e = await feina("qualitat", { quina: c, totes: $("#q-totes").checked, _titol: "Comprovant la qualitat" }, {
+    const e = await feina("qualitat", { quina: c, totes, _titol: "Comprovant la qualitat" }, {
       enParcial: (acum) => {
         posa(acum, true);
         if (S.vista !== "qualitat") return;
@@ -31,9 +36,8 @@ VISTES.qualitat = () => {
       },
     });
     if (teResultat(e)) { posa(e.resultat, false); if (S.vista === "qualitat") pintaQualitat(); }
-  };
-  if (S.qualitat) pintaQualitat();
-};
+    return e;
+}
 function capQualitat() {
   const qq = S.qualitat, n = qq.cancons.filter((x) => x.dubtosa).length;
   return qq.enMarxa ? `<div class="vinil petit gira"><span></span></div><h2 style="margin:0">Comprovant... ${n} sospitoses de ${num(qq.mirades)} mirades</h2><span class="suau petit">Ja les pots escoltar, mirar i tornar a buscar.</span>`

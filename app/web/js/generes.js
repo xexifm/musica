@@ -13,7 +13,7 @@ VISTES.generes = async () => {
   vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, de gèneres ben diferents) i l'<b>energia</b> (+2 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "biblioteca") + `
     <div class="targeta mb" id="g-llista"></div>
     <div class="targeta mb" id="g-dj"></div>
-    <div class="targeta mb"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("generes", ["noves", "coleccio"])}</div>
+    <div class="targeta mb llanca"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("generes", ["noves", "coleccio"])}</div>
       <div class="fila g-opcions"><span class="suau">Què proposo:</span><div class="pastilles" id="g-camps">${[["genere", "Gènere"], ["energia", "Energia"]].map(([v, t]) => `<span class="pastilla ${(S.genCamps || ["genere", "energia"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
         <label class="fila petit suau" title="Per defecte no: les que ja has classificat tu no es toquen, i d'elles n'aprenc"><input type="checkbox" id="g-totes-gen" ${S.genTotesGen ? "checked" : ""}>També les que ja he classificat jo</label>
         <label class="fila petit suau" title="Per defecte només a les que no en tenen (les que ja tenen energia les has posat tu)"><input type="checkbox" id="g-totes" ${S.genTotes ? "checked" : ""}>També les que ja tenen energia</label>
@@ -240,6 +240,7 @@ async function proposaGeneres(tot = null) {
   if ($("#g-proposa")) $("#g-proposa").disabled = false;
   if ($("#g-falten")) $("#g-falten").disabled = false;
   if (S.vista === "generes") pintaPropostesGen();
+  return e;
 }
 // per sobre del minim, marcada; per sota, desmarcada (si no l'has tocat tu)
 function marcaPerDefecte(props) {

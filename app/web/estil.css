@@ -308,6 +308,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px;
 body.amb-act #reproductor { bottom: 64px; }
 body.amb-rp #vista { padding-bottom: 130px; }
 body.amb-rp .barra-accio { bottom: -60px; }
+body.amb-rp.amb-act .barra-accio { bottom: -52px; }
 tr.sonant td { background: rgba(255, 79, 216, .08) !important; }
 
 /* capcalera d'eina amb el boto de configuracio */
@@ -539,11 +540,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .tres-c span { color: var(--suau); }
 .tres-c b { font-size: 30px; line-height: 1.2; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
 .tres-c small { color: var(--apagat); font-size: 12.5px; }
-.millora { display: flex; flex-wrap: wrap; gap: 10px; }
-.millora button { flex: 1 1 190px; text-align: left; background: rgba(255, 255, 255, .03); border: 1px solid var(--vora); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
-.millora button:hover { border-color: var(--vora2); background: var(--sup2); }
-.millora small { display: flex; align-items: center; gap: 6px; color: var(--cia); font-size: 12.5px; }
-.millora small svg { width: 13px; height: 13px; }
 .grafics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
 @media (max-width: 1400px) { .grafics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .grafics > .targeta { margin: 0; }
@@ -593,7 +589,7 @@ th.ordena.on { color: var(--cia); }
 .tg-que { min-width: 0; font-size: 15px; }
 .tg-op { padding: 7px 14px; gap: 12px; border-top: 1px solid var(--vora); }
 .tg-op.meva { background: rgba(255, 255, 255, .03); }
-.tg-op:has([data-play].actual), .rv-fila:has(> [data-play].actual), .rv-dup:has([data-play].actual) { background: rgba(255, 79, 216, .08); }
+.tg-op:has([data-play].actual) { background: rgba(255, 79, 216, .08); }
 .tg-nom { display: grid; min-width: 0; flex: 1 1 200px; }
 .tg-nom b, .tg-nom small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tg-nom b { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
@@ -618,36 +614,80 @@ th.ordena.on { color: var(--cia); }
 #menu-mes .perill, #menu-mes .perill svg { color: var(--err); }
 
 /* Revisar: una canco per fila; en taronja, el que cal mirar */
-.rv { border: 1px solid var(--vora); border-radius: var(--radi); overflow: hidden; background: rgba(26, 21, 38, .82); }
-.rv-fila { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 14px; }
-.rv-fila + .rv-fila { border-top: 1px solid var(--vora); }
-.rv-fila > input[type=checkbox] { flex: none; }
-.rv-nom { flex: 1 1 200px; min-width: 0; display: grid; }
-.rv-nom b, .rv-nom small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-nom b { font-weight: 600; } .rv-nom small { color: var(--suau); font-size: 12.5px; }
-.rv-camp { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.rv-camp.g { width: 186px; } .rv-camp.e { width: 100px; }
-.rv-camp select { flex: 1; min-width: 0; padding: 5px 8px; font-size: 13px; }
-.rv-camp.fix { padding: 0 9px; color: var(--suau); font-size: 13px; }
-.rv-camp.cal select, .rv-camp.dubte select, .rv-dada.cal input[type=text], .rv-dada.dubte input[type=text] { border-color: var(--avis); }
-.rv-camp.dubte select { color: var(--avis); }
-.rv-si, .rv-no { width: 26px; height: 26px; flex: none; display: inline-grid; place-items: center; border-radius: 7px; cursor: pointer; border: 1px solid var(--avis); background: rgba(251, 191, 36, .12); color: var(--avis); }
+.rv-si { width: 26px; height: 26px; flex: none; display: inline-grid; place-items: center; border-radius: 7px; cursor: pointer; border: 1px solid var(--avis); background: rgba(251, 191, 36, .12); color: var(--avis); }
 .rv-si:hover { background: var(--avis); color: #140d1f; }
-.rv-no { border-color: transparent; background: none; color: var(--apagat); } .rv-no:hover { color: var(--text); }
-.rv-si svg, .rv-no svg { width: 13px; height: 13px; }
-.rv-sota { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding-left: 72px; }
-.rv-dada { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--suau); }
-.rv-dada.cal, .rv-dada.dubte { color: var(--avis); }
-.rv-dada input[type=text] { width: 170px; padding: 4px 8px; font-size: 13px; color: var(--text); }
-.rv-dada input.any { width: 62px; }
-.rv-dada .btn { color: var(--text); }
-.rv-dada img { border-radius: 5px; object-fit: cover; }
-.rv-dup { flex-basis: 100%; margin-left: 72px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 10px; border: 1px solid rgba(251, 191, 36, .45); border-radius: 10px; }
-.rv-dup .txt { flex: 1 1 220px; min-width: 0; display: grid; }
-.rv-dup b { font-weight: 600; } .rv-dup small { color: var(--suau); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-dup-b { display: flex; flex-wrap: wrap; gap: 6px; }
-.rv-cap { min-height: 34px; padding: 0 14px; }
-@media (max-width: 1150px) { .rv-camp.g { width: 150px; } .rv-sota { padding-left: 34px; } .rv-dup { margin-left: 34px; } }
+.rv-si svg { width: 13px; height: 13px; }
+/* la taula de cancons (Revisar i Biblioteca, taula.js) amb el panell a la dreta */
+.torna { background: none; border: 0; color: var(--suau); cursor: pointer; padding: 0 0 6px; }
+.torna:hover { color: var(--text); }
+.amb-panell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.amb-panell:not(.obert) .panell { display: none; }
+.ap-taula { padding: 8px 10px !important; container-type: inline-size; overflow: visible !important; }
+.taula.cancons { table-layout: fixed; }
+.taula.cancons col.c-titol { width: auto; } .taula.cancons col.c-artista { width: 21%; } .taula.cancons col.c-energia { width: 72px; } .taula.cancons col.c-genere { width: 17%; }
+.taula.cancons col.c-khz { width: 122px; } .taula.cancons col.c-estat { width: 158px; } .taula.cancons col.c-acc { width: 62px; }
+.taula.moure.cancons td, .taula.moure.cancons th { padding-left: 5px; padding-right: 5px; } .taula.moure.cancons td.ed-c { padding: 3px 2px; }
+.taula.cancons th { letter-spacing: .3px; } .taula.cancons th .curt { display: none; }
+.taula.moure.cancons .ed { font-size: 13.5px; padding-left: 7px; padding-right: 3px; }
+.taula.cancons td { overflow: hidden; }
+.taula.cancons th:first-child, .taula.cancons td.c-sel { text-align: center; padding-left: 4px; padding-right: 4px; }
+.taula.cancons tbody tr { cursor: pointer; }
+.taula.cancons tr.triada td { background: rgba(155, 123, 255, .13); }
+.taula.cancons tr.triada td:first-child { box-shadow: inset 3px 0 0 var(--lila); }
+.taula.cancons td.fix { padding-left: 10px; }
+.taula.cancons .talla { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taula.cancons .c-estat { line-height: 1.9; }
+.taula.cancons td.acc { position: static; background: none; white-space: nowrap; }
+.obert .taula.cancons .obre-panell { display: none; } .obert .taula.cancons col.c-acc { width: 34px; }
+.cel { display: flex; align-items: center; gap: 4px; }
+.cel .ed { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.cel .ed[data-c="energia"] { padding-left: 5px; padding-right: 0; }
+.cel .rv-si { width: 24px; height: 24px; }
+.cel .ed[data-c="energia"]:has(+ .rv-si) { appearance: none; text-align: center; padding: 6px 0; }
+.taula.cancons .c-khz { white-space: nowrap; text-overflow: ellipsis; }
+.pn-any .ed { background: rgba(0, 0, 0, .2); border: 1px solid var(--vora2); border-radius: 7px; padding: 4px 8px; width: 74px; max-width: 74px; color: var(--text); font: inherit; font-size: 13px; }
+.pn-any .ed.cal, .pn-any .ed.dubte { border-color: var(--avis); color: var(--avis); } .pn-any .ed.prop { color: #cbbcff; }
+.taula .ed.prop { color: #cbbcff; }
+.taula .ed.dubte { color: var(--avis); border-color: rgba(251, 191, 36, .55); }
+.taula .ed.cal { border: 1px dashed rgba(251, 191, 36, .8); color: var(--avis); }
+.taula .ed.cal::placeholder { color: var(--avis); }
+@container (max-width: 860px) {        /* amb el panell obert: l'any i la barra dels kHz hi son */
+  .taula.cancons .c-any { display: none; } .taula.cancons col.c-any { width: 0 !important; }
+  .taula.cancons col.c-khz { width: 46px; } .taula.moure.cancons .khz { display: block; } .taula.moure.cancons .khz .pista { display: none; } .taula.cancons th .curt { display: inline; } .taula.cancons th .llarg { display: none; }
+  .taula.cancons col.c-estat { width: 122px; } .taula.cancons col.c-artista { width: 16%; } .taula.cancons col.c-energia { width: 62px; } .taula.cancons col.c-genere { width: 16.5%; }
+}
+.massiu.cap { opacity: .6; } .massiu { gap: 8px; }
+.massiu select, .massiu input { padding: 6px 9px; }
+.panell { background: var(--sup); border: 1px solid var(--vora2); border-radius: var(--radi); padding: 14px; position: sticky; top: 0; overflow-y: auto; }
+.panell h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.pn-x { position: absolute; top: 10px; right: 10px; }
+.pn-cap { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; padding-right: 26px; margin-bottom: 12px; }
+.pn-cov { width: 72px; height: 72px; border-radius: 10px; background: var(--sup3) center / cover; }
+.pn-escolta { display: flex; gap: 8px; margin-bottom: 12px; } .pn-escolta .btn { flex: 1; justify-content: center; }
+.pn-escolta .btn.actual { border-color: var(--mag); }
+.pn-bloc { display: grid; gap: 8px; border: 1px solid var(--vora2); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 13.5px; }
+.pn-bloc.dubte { border-color: rgba(251, 191, 36, .5); background: rgba(251, 191, 36, .05); }
+.pn-bloc small { color: var(--suau); font-size: 12.5px; } .pn-bloc img { border-radius: 8px; object-fit: cover; }
+.pn-bloc .fila { gap: 8px; }
+.pn-dup { flex-wrap: nowrap; } .pn-dup .txt { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.pn-dades { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; font-size: 13px; margin-bottom: 12px; align-items: center; }
+.pn-dades > span { color: var(--suau); } .pn-dades > b { font-weight: 500; }
+.pn-dades .talla { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-acc { display: grid; border-top: 1px solid var(--vora); padding-top: 8px; }
+.pn-acc button { display: flex; align-items: center; gap: 10px; background: none; border: 0; border-radius: 8px; padding: 8px; cursor: pointer; text-align: left; color: var(--text); }
+.pn-acc button:hover { background: rgba(255, 255, 255, .06); } .pn-acc svg { width: 16px; height: 16px; color: var(--suau); flex: none; }
+.pn-acc .perill, .pn-acc .perill svg { color: var(--err); }
+.panell .tg-op, .panell .tg-cap { flex-wrap: wrap; padding-left: 10px; padding-right: 10px; } .panell .tg-ctl { width: 100%; margin-left: 0; } .panell .tg-ctl > .btn:last-child { margin-left: auto; }
+.panell .tg-nom { flex: 1 1 120px; } .panell .tg-grup { border: 0; background: none; margin: 0 -14px -10px; } .panell .tg-cap { padding: 0 36px 10px 14px; } .panell .tg-op { padding-left: 8px; padding-right: 14px; }
+@media (min-width: 1240px) { .amb-panell.obert { grid-template-columns: minmax(0, 1fr) 284px; gap: 10px; } }
+@media (max-width: 1239px) { .panell { position: fixed; top: 0; right: 0; bottom: 0; width: 330px; max-height: none; border-radius: 0; border-width: 0 0 0 1px; z-index: 20; box-shadow: var(--ombra); } body.amb-rp .panell, body.amb-act .panell { padding-bottom: 130px; } }
+/* Posada a punt */
+.nomes-resultat .llanca { display: none; }
+.punt-l { padding: 4px 18px !important; }
+.pt-fila { display: flex; align-items: center; gap: 16px; padding: 14px 0; } .pt-fila + .pt-fila { border-top: 1px solid var(--vora); }
+.pt-ico { width: 34px; height: 34px; flex: none; display: grid; place-items: center; color: var(--suau); } .pt-ico svg { width: 20px; height: 20px; }
+.pt-fila.be .pt-ico { color: var(--ok); } .pt-fila.cal .pt-ico { color: var(--avis); }
+.pt-txt { flex: 1; min-width: 0; display: grid; gap: 2px; } .pt-txt b { font-size: 15.5px; } .pt-txt small { font-size: 13px; color: var(--suau); }
 
 /* Activitat: grups plegables i botons de cada feina */
 .act-cap-grup { cursor: pointer; user-select: none; border-radius: 8px; }
@@ -806,12 +846,6 @@ th.ordena.on { color: var(--cia); }
   .taula td:has(> .canco) { max-width: none; width: auto; }
   .taula .khz { grid-template-columns: 44px; }
   .taula .khz .pista { display: none; }
-  .taula.moure td, .taula.moure th { padding-left: 3px; padding-right: 3px; }
-  .taula.moure th { letter-spacing: 0; }
-  .taula.moure .ed[data-c="titol"] { min-width: 104px !important; }
-  .taula.moure .ed[data-c="artista"], .taula.moure .ed[data-c="genere"] { min-width: 88px !important; }
-  .taula.moure .ed { padding-left: 6px; padding-right: 4px; }
-  .taula.moure td.acc .ico { width: 25px; }
 }
 .avis-disc { border-color: var(--avis); }
 .avis-disc .suau { margin-top: 6px; overflow-wrap: anywhere; }

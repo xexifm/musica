@@ -13,7 +13,6 @@ VISTES.remixos = async () => {
   const nou = JSON.stringify(e.resultat.cancons) !== JSON.stringify(S.remix);
   if (!S.remix || nou) { S.remix = e.resultat.cancons; const hi = new Set(S.remix.map((c) => c.path)); S.remixTriades.forEach((p) => hi.has(p) || S.remixTriades.delete(p)); pintaRemixos(); }
 };
-const pla = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();      // "beyonce" troba "Beyoncé"
 function pintaRemixos() {
   if (S.vista !== "remixos") return;
   const F = S.remixFiltre;
@@ -31,7 +30,7 @@ function pintaRemixos() {
     <div class="targeta"><table class="taula"><thead><tr><th></th><th>Cançó</th><th>Gènere</th><th>Energia</th><th class="num">Any</th><th></th></tr></thead><tbody>
       ${vis.map((c) => `<tr><td style="width:34px"><input type="checkbox" data-p="${h(c.path)}" ${S.remixTriades.has(c.path) ? "checked" : ""}></td>
         <td><div class="canco"><div class="txt"><div class="t">${h(c.titol)}</div><div class="a">${h(c.artista)}</div></div></div></td><td class="suau">${h(c.genere)}</td><td>${c.energia ? `<span class="etiqueta lila">${c.energia}</span>` : ""}</td><td class="num apagat">${h(c.any)}</td>
-        <td class="acc">${c.per_triar ? `<span class="etiqueta avis" title="Té remixos esperant que en triïs un (Inici o Activitat › Per triar)">per triar</span>` : c.te_remix ? `<span class="etiqueta ok">ja en té</span>` : ""}${botonsFitxer(c.path, { track: { artista: c.artista, titol: c.titol } })}</td></tr>`).join("")}</tbody></table>
+        <td class="acc">${c.per_triar ? `<span class="etiqueta avis" title="Té remixos esperant que en triïs un (a Revisar)">per triar</span>` : c.te_remix ? `<span class="etiqueta ok">ja en té</span>` : ""}${botonsFitxer(c.path, { track: { artista: c.artista, titol: c.titol } })}</td></tr>`).join("")}</tbody></table>
       ${filtrades.length > 500 ? `<p class="apagat petit">Mostrant 500 de ${num(filtrades.length)}. Filtra per veure'n d'altres.</p>` : ""}</div>
     <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="r-n">${S.remixTriades.size}</b> triades</span>
       <label class="fila petit suau"><input type="checkbox" id="r-sc" ${S.ini.config.fonts.soundcloud ? "checked" : ""}>També SoundCloud</label><span class="espai"></span>
@@ -45,12 +44,8 @@ function pintaRemixos() {
   $("#r-busca").onclick = async () => {
     const cancons = S.remix.filter((c) => S.remixTriades.has(c.path));
     if (!cancons.length) return toast("Tria alguna cançó.", "avis");
-    const opcions = { soundcloud: $("#r-sc").checked };      // ABANS de canviar de pantalla (si no, la casella ja no hi es)
-    mostra("activitat");
-    const e = await feina("remixos", { cancons, opcions, _titol: `Remixos de ${cancons.length} cançons` });
-    if (!teResultat(e)) return;
-    const n = e.resultat.per_triar.length, esp = (e.resultat.esperant || []).length;
-    S.remixTriades.clear();
-    avisFet(`${n} ${n === 1 ? "cançó amb remixos" : "cançons amb remixos"} per triar (a Activitat).${esp ? ` ${esp} ja en ${esp === 1 ? "tenia" : "tenien"} esperant.` : ""}`);
+    const opcions = { soundcloud: $("#r-sc").checked };
+    const e = await buscaRemixos(cancons, opcions);
+    if (teResultat(e)) { S.remixTriades.clear(); if (S.vista === "remixos") VISTES.remixos(); }
   };
 }

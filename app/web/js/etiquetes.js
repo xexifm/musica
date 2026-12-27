@@ -6,7 +6,7 @@
 VISTES.etiquetes = async () => {
   vista().innerHTML = capEina("Dades d'Spotify", "Busco cada cançó a Spotify (i, si no hi és, a iTunes i MusicBrainz) i et proposo l'<b>any</b> (el de la cançó, no el d'una reedició: només si no en tens o és més antic), la <b>caràtula</b> i el <b>títol i artista</b> bons, i treure la brossa de les etiquetes. Tu tries què s'aplica. L'energia i el gènere van a <b>Gènere i energia</b> (o a mà a <b>Biblioteca</b>): aquí no es toquen mai (ni el BPM ni la tonalitat).", "etiquetes",
     `<span id="e-desfes-c">${botoDesfes()}</span>`) + `
-    <div class="targeta mb"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("etiquetes", ["noves"])}</div>
+    <div class="targeta mb llanca"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("etiquetes", ["noves"])}</div>
       <div class="fila"><span class="suau">Què miro:</span><div class="pastilles" id="e-camps">${[["titol", "Títol i artista"], ["any", "Any"], ["caratula", "Caràtula"], ["brossa", "Treure brossa"]].map(([v, t]) => `<span class="pastilla ${(S.etiqCamps || ["any", "caratula", "brossa"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
       <span class="espai"></span><button class="btn prim" id="e-proposa">${ico("etiqueta")}Proposar canvis</button></div></div>
     <div id="e-res"></div>`;
@@ -20,11 +20,17 @@ VISTES.etiquetes = async () => {
     const c = carpetesTriades("etiquetes");
     if (!c.length) return toast("Tria alguna carpeta.", "avis");
     S.etiqCamps = camps;
+    miraDades(c, camps);
+  };
+  if (S.etiq) pintaEtiquetes();
+};
+// 'paths': nomes aquestes (la Posada a punt: les que els falta alguna dada)
+async function miraDades(c, camps, paths = null) {
     S.etiq = { propostes: [], feina_id: null, buscant: true }; S.etiqDec = {}; S.etiqFets = new Set();
-    $("#e-proposa").disabled = true;
-    pintaEtiquetes();
+    if ($("#e-proposa")) $("#e-proposa").disabled = true;
+    if (S.vista === "etiquetes") pintaEtiquetes();
     // les propostes van sortint a mesura que es troben, i les pots aplicar sense esperar
-    const e = await feina("etiquetar", { quina: c, camps, _titol: "Buscant dades a Spotify" }, {
+    const e = await feina("etiquetar", { quina: c, camps, ...(paths ? { paths, parcial: true } : {}), _titol: "Buscant dades a Spotify" }, {
       enParcial: (acum) => {
         if (!S.etiq || !S.etiq.buscant) return;
         S.etiq.feina_id = acum.feina_id;
@@ -47,9 +53,8 @@ VISTES.etiquetes = async () => {
     }
     if (e && e.estat === "error") S.etiq.error = e.error;
     if (S.vista === "etiquetes") pintaEtiquetes();
-  };
-  if (S.etiq) pintaEtiquetes();
-};
+    return e;
+}
 // cada "Aplicar" es pot desfer, començant per l'últim (fins a 5)
 const botoDesfes = () => (S.ini.backup ? `<button class="btn" id="e-desfes" title="Aplicat el ${h(S.ini.backup.quan)}">Desfer l'últim (${S.ini.backup.n} fitxers)</button>` : "");
 function lligaDesfes() {

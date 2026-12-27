@@ -5,7 +5,7 @@
 /* ================================================================== DUPLICATS */
 VISTES.duplicats = () => {
   vista().innerHTML = capEina("Duplicats", `Escolto les cançons i en comparo els noms per trobar les repetides, encara que es diguin diferent (un remix <i>no</i> és un duplicat de l'original). Et proposo quedar-te la de més qualitat: tall d'espectre, després bitrate, després mida. El primer cop triga uns minuts; després ja les recordo. Les altres van a la <b>paperera de Windows</b> (es poden recuperar).`, "qualitat") + `
-    <div class="targeta mb barra-carpetes"><span class="suau">Carpetes:</span>${triaCarpetes("duplicats", ["noves", "coleccio"])}
+    <div class="targeta mb barra-carpetes llanca"><span class="suau">Carpetes:</span>${triaCarpetes("duplicats", ["noves", "coleccio"])}
       <button class="btn prim" id="d-busca">${ico("duplicats")}Buscar duplicats</button></div>
     <div id="d-res"></div>`;
   // se'n poden triar diverses: p. ex. 2 Musica + 1 Noves, per trobar una canco nova que ja tenies
@@ -13,6 +13,11 @@ VISTES.duplicats = () => {
   $("#d-busca").onclick = async () => {
     const c = carpetesTriades("duplicats");
     if (!c.length) return toast("Tria alguna carpeta.", "avis");
+    miraDuplicats(c);
+  };
+  if (S.dup) pintaDuplicats();
+};
+async function miraDuplicats(c) {
     S.dup = null; S.dupQuina = c; S.dupDec = {};
     const posa = (r, enMarxa) => {
       r.grups.forEach((g, i) => { if (!S.dupDec[i]) S.dupDec[i] = { on: g.segur !== false, conserva: g.fitxers[0].path }; });
@@ -23,9 +28,8 @@ VISTES.duplicats = () => {
     // els grups van sortint a mesura que es troben
     const e = await feina("duplicats", { quina: c, _titol: "Buscant duplicats" }, { enParcial: (acum) => posa(acum, true) });
     if (teResultat(e)) posa(e.resultat, false);
-  };
-  if (S.dup) pintaDuplicats();
-};
+    return e;
+}
 function pintaDuplicats() {
   const G = S.dup.grups;
   const grup = (g, i) => `<div class="targeta"><div class="fila mb"><label class="fila"><input type="checkbox" data-g="${i}" ${S.dupDec[i].on ? "checked" : ""}><b>Netejar aquest grup</b></label>
@@ -55,6 +59,19 @@ function pintaDuplicats() {
     if (!decisions.length) return toast("Marca algun grup.", "avis");
     deixaAnar(decisions.flatMap((d) => [d.conserva, ...d.treu]));
     const e = await feina("duplicats_aplica", { quina: S.dupQuina, decisions, _titol: "Netejant duplicats" });
-    if (teResultat(e)) { toast(`${e.resultat.moguts} còpies a la paperera de Windows.`, "ok"); S.dup = null; mostra("duplicats"); }
+    if (teResultat(e)) { toast(`${e.resultat.moguts} còpies a la paperera de Windows.`, "ok"); S.moure = null; S.tauler = null; treuDeDuplicats(e.resultat.trets || []); }
   };
+}
+// el que ja no hi es surt dels grups; els que nomes tenen una canco ja estan arreglats (els altres es queden per mirar)
+function treuDeDuplicats(trets) {
+  const fora = new Set(trets);
+  if (S.qualitat) S.qualitat.cancons = S.qualitat.cancons.filter((x) => !fora.has(x.path));
+  if (!S.dup) return;
+  S.dup.grups.forEach((g, i) => {
+    g.fitxers = g.fitxers.filter((f) => !fora.has(f.path));
+    const d = S.dupDec[i];
+    if (g.fitxers.length < 2) { d.fora = true; d.on = false; } else if (fora.has(d.conserva)) d.conserva = g.fitxers[0].path;
+  });
+  if (S.vista !== "duplicats") return;
+  if (S.venia === "punt" && !S.dup.grups.some((g, i) => !S.dupDec[i].fora)) mostra("punt"); else pintaDuplicats();
 }

@@ -109,8 +109,10 @@ El dia a dia són tres clics: **Posa'm al dia** (a Inici) › **Revisar** › **
 col·lecció**.
 
 Al menú de l'esquerra hi ha les cinc pantalles de cada dia: **Inici**, **Revisar**,
-**Biblioteca**, **Llistes** i **Festa**. La resta (Cerca, Remixos, Qualitat, Gènere i
-energia, Dades d'Spotify i Duplicats) és a **Més eines**, que s'obre i es plega.
+**Biblioteca**, **Llistes** i **Festa**. Cerca i Gènere i energia són a **Més eines**, que
+s'obre i es plega. Qualitat, Duplicats, Dades d'Spotify i els noms són a **Biblioteca ›
+Posada a punt**, i Remixos, al panell de cada cançó de Biblioteca (o, per a moltes de
+cop, al botó **···** de dalt).
 
 Mentre el programa treballa surt una **barra a baix**, amb el progrés i el botó
 **Pausar**; si la cliques, t'obre **Activitat**. Només hi pot anar una feina de Soulseek alhora: si en comences
@@ -133,10 +135,11 @@ mateixa manera: marques les que vulguis (`2 Música`, `1 Noves`, `Remixos`) i, a
 Cada eina té a dalt a la dreta un botó ⚙ que porta a la seva part de la
 configuració. A totes les llistes hi ha **Marca-les totes / Desmarca-les totes**.
 
-A **Revisar**, cada cançó té ▶ per escoltar-la i un botó **···** amb la resta (Spotify,
-l'espectre, buscar-ne una altra, la carpeta...). La qualitat s'hi diu amb paraules:
-**Bona**, **Justa** (una mica per sota del mínim) o **Baixa**; si hi passes el ratolí
-veus els kHz.
+**Revisar** i **Biblioteca** són la mateixa taula: corregeixes el títol, l'artista, l'energia
+i el gènere allà mateix i, si cliques una cançó, a la **dreta** surt tot el que hi pots fer
+(escoltar-la, Spotify, l'any, buscar-ne una de millor o un remix, l'espectre, la carpeta,
+eliminar-la). El panell es tanca amb la ✕ i torna amb la fletxa de cada fila. Si marques
+unes quantes cançons, a dalt els pots posar el gènere, l'energia o l'any de cop.
 
 A les altres pantalles, sempre els mateixos botons i en el mateix ordre:
 ▶ escoltar el teu fitxer (el reproductor té anterior/següent i passa sol a la
@@ -223,23 +226,29 @@ una, *Em quedo la meva*.
   amb *Tots dos* te'ls quedes.
 
 ### 3 · Ordenar
-- **Revisar**: tot el que has de decidir de les cançons noves, en una sola pantalla. A
-  dalt, les que tens **per triar**. A sota, cada cançó de `1 Noves` amb la qualitat, el
-  **subgènere** i l'**energia**. El que et proposo i és clar surt posat; el que és
-  dubtós surt en groc amb un ✓ per acceptar-lo, i el que falta, per omplir.
+- **Revisar**: tot el que has de decidir de les cançons noves, en una sola taula. Les
+  primeres files són les que tens **per triar**: cliques la fila i tries la versió a la
+  dreta. A sota, cada cançó de `1 Noves` amb la qualitat, el **subgènere** i l'**energia**.
+  El que et proposo i és clar surt posat; el que és dubtós surt en taronja amb un ✓ per
+  acceptar-lo, i el que falta, amb un requadre per omplir.
   **Passar a la col·lecció** ho escriu a les etiquetes i passa les marcades a
   `2 Música` (i al `rekordbox.xml` i a les llistes DJ). Les propostes es preparen
   en acabar cada baixada. Només s'escriuen les cançons que passes i els camps que
   has tocat tu.
   Si una cançó no arriba a la qualitat que demanes, en pots buscar una altra o dir
   **La vull igualment**: també passa.
-  Si una cançó **ja la tens** (encara que es digui diferent), t'ho diu a sota: les
-  escoltes totes dues i et quedes la millor. Si et quedes la nova, va al lloc de la
+  Si una cançó **ja la tens** (encara que es digui diferent), t'ho diu a «Estat»: clica-la,
+  a la dreta les escoltes totes dues i et quedes la millor. Si et quedes la nova, va al lloc de la
   que tenies amb les teves etiquetes, i la vella va a la paperera de Windows. I si
   li falta el títol, l'artista, l'any o la caràtula, els acceptes o els escrius
   allà mateix.
-- **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de
-  `2 Música`, en una taula on pots **editar** títol, artista, energia (+1 a +5,
+- **Posada a punt** (el botó de Biblioteca): mira tota la `2 Música` i et diu què cal
+  arreglar: **noms**, **qualitat**, **duplicats**, **gènere i energia** de les que no en
+  tenen, i **any i caràtula** que falten. Cada línia t'obre la llista del que ha trobat, i no
+  toca res fins que ho acceptes. Pots anar arreglant mentre mira la resta, aturar-ho i
+  continuar després. El primer cop triga; després ja se'n recorda.
+- **Biblioteca** (abans *Moure*): totes les cançons, de `2 Música` i, si les marques, de
+  `1 Noves`, en una taula on pots **editar** títol, artista, energia (+1 a +5,
   camp Àlbum), gènere i any, una a una o a totes les marcades de cop, i buscar
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
@@ -248,7 +257,7 @@ una, *Em quedo la meva*.
   `Artista - Títol (REMIX de qui)`, igual al fitxer i a l'etiqueta: sense
   «Remastered», «Radio Edit», «Extended Mix», BPM, webs ni convidats que ja són a
   l'artista. Es conserva el que canvia la cançó (en directe, acústica...). Les que
-  ja tens s'arreglen amb **Arreglar els noms**, a Biblioteca. A `2 Música`, si no
+  ja tens s'arreglen a la **Posada a punt**, a Biblioteca. A `2 Música`, si no
   dius el contrari, només es canvia l'etiqueta: si canviessis el nom del fitxer, el
   rekordbox no el trobaria i l'hauries de tornar a localitzar. Després, al
   rekordbox, fes *Reload Tag*. Es pot desfer des de Dades d'Spotify.

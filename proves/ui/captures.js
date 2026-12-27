@@ -9,7 +9,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "config"];
+const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -164,9 +164,15 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   // per triar: 3 opcions de cada (una canco que no sortia i un remix)
   await pg.evaluate(() => mostra("noves"));
   await espera(1500);
-  await pg.click("[data-mes] >> nth=0");
   await pg.screenshot({ path: path.join(SORTIDA, "per-triar.png") });
-  await pg.keyboard.press("Escape");
+  await pg.click("#tb-files tr:not(.per-triar) .c-estat >> nth=0");
+  await espera(500);
+  await pg.screenshot({ path: path.join(SORTIDA, "revisar-panell.png") });
+  // Posada a punt: ho mira tot, l'una darrere l'altra
+  await pg.evaluate(() => { mostra("moure"); mostra("punt"); posaAPunt(); });
+  await espera(5000);
+  if (await pg.evaluate(() => !!S.punt.corrent || !Object.values(S.punt.passos).every((x) => x.estat === "fet"))) errors.push("La Posada a punt no acaba");
+  await pg.screenshot({ path: path.join(SORTIDA, "posada-a-punt.png") });
   // Biblioteca ordenada per qualitat, amb una canco sonant
   await pg.evaluate(() => { posaCarpetes("bib", ["noves", "remixos"]); S.moureOrdre = { col: "khz", dir: 1 }; mostra("moure"); });
   await espera(1500);

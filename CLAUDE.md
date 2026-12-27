@@ -58,6 +58,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma (substitueix l'Spek): JPEG 1600x1024 NOMES amb les dades (mitjana per columna, FFT 4096, 4:4:4); els eixos, les linies del tall i el cursor els dibuixa la finestra (`mostraEspectre` a `base.js`) perque surtin nitids. |
 | `app/nucli/empremta.py` | L'empremta d'una gravacio (Haitsma-Kalker, numpy): diu si dos fitxers son el mateix so. A disc a `empremtes.db`, l'id a la memoria ("fp"). |
 | `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
+| `app/web/js/taula.js`, `punt.js` | La taula de cancons amb el panell a la dreta (Revisar i Biblioteca) i la Posada a punt: regla 68. |
 | `app/web/` | La finestra: `index.html`, `estil.css` i `js/` (vanilla, sense dependencies, un fitxer per pantalla; `base.js` primer i `arrencada.js` l'ultim, comparteixen l'ambit global). |
 
 ## Regles
@@ -128,7 +129,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `exit`; l'app el llanca amb `cmd /c` en una consola nova. Aixi no queda cap
    finestra negra oberta.
 
-20. **Botons** (estandard, ronda 4; a Revisar i Per triar, `botoMes` "···": regla 67): a cada fila nomes icones i sempre
+20. **Botons** (estandard, ronda 4; a Per triar, `botoMes` "···": regla 67; a Revisar i Biblioteca, al panell: regla 68): a cada fila nomes icones i sempre
    `botonsFitxer` (base.js) en aquest ordre: Escoltar, Spotify, Espectre, Tornar
    a buscar, Mp3tag, Carpeta. Accio principal: `.btn.prim.gran` a la
    `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
@@ -697,8 +698,21 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Nomes s'escriuen les cancons que es passen i els camps que l'usuari ha tocat (regla 4).
    - "Per baixar" d'Inici = `llistes.ultima_comparacio()["n_falten"]` (una canco a dues llistes compta un cop) i `ja_no_falten` les resta en
      baixar-les: abans deia 41 quan en faltaven 26, i ho seguia dient despres.
-   - **Fase 2 (pendent)**: Biblioteca amb un panell a la dreta i "Posada a punt" (qualitat, duplicats, dades, noms, genere i energia en un boto).
-     **Fase 3 (pendent)**: Llistes, Festa, el buscador sempre a dalt i Configuracio curta.
+   - **Fase 2 (feta)**: regla 68. **Fase 3 (pendent)**: Llistes, Festa, el buscador sempre a dalt i Configuracio curta.
+
+68. **Fase 2: la taula, el panell i la Posada a punt** (27/12/2026; l'usuari: "No m'agrada Revisar. Vull que s'assembli mes a
+   Biblioteca"; proves a `test_ronda20.py`):
+   - **Una sola taula** (`taula.js`) per a Revisar i Biblioteca. Cada pantalla li passa un adaptador `T` (`val`, `est`, `posa`, `marcada`,
+     `estat`, `panell`...); no en facis una altra. `est` d'una cel.la: `prop` (proposat i clar), `dubte` (taronja + tic), `cal` (falta),
+     `canviat`. Les files de "Per triar" son les primeres de Revisar i es trien al panell (`pintaPerTriar` amb una sola).
+   - `pintaTaula` / `escrivint` / `refrescaFila`: mai tornar a pintar la cel.la on l'usuari escriu (les feines van trobant coses).
+   - **Panell**: al costat a partir de `AMPLE_PANELL` (1240 px); mes estret, calaix a la dreta (Esc el tanca). Accions d'una canco: al panell,
+     no com a icones a la fila. L'any hi es sempre (a la taula s'amaga si es estreta).
+   - **Posada a punt** (`punt.js`): nomes engega les feines que ja hi havia (`miraQualitat`, `miraDuplicats`, `proposaGeneres`,
+     `miraDades`, `llegeixMoure`), l'una darrere l'altra, sobre 2 Musica, i cada linia obre la seva pantalla amb el resultat. Qualitat,
+     Duplicats, Dades d'Spotify i Noms (`VISTES.noms`) ja no son al menu: `DINS_DE` (base.js) diu on tornen amb "‹".
+   - `etiquetar_proposa(paths=, parcial=True)`: nomes aquestes, traient resultats. `duplicats_aplica` torna `trets`: els grups que queden
+     "Per mirar" no es perden en netejar els segurs.
 
 ## Coses externes que canvien
 

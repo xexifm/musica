@@ -59,9 +59,10 @@ def _any(y):
 SENSE_XARXA = 5          # cancons seguides sense que contesti cap font: no hi ha connexio
 
 
-def etiquetar_proposa(f, quina, camps, paths=None):
+def etiquetar_proposa(f, quina, camps, paths=None, parcial=False):
     """'quina': una carpeta o una llista (el selector de carpetes de la finestra). paths: nomes aquests
-       fitxers (Revisar les noves), sense tocar el resultat parcial de la feina."""
+       fitxers (Revisar les noves), sense tocar el resultat parcial de la feina si no es demana (la
+       Posada a punt si que el demana: nomes les que els falta alguna dada)."""
     cfg = config.carrega()
     k = _carpetes(cfg)
     arrels = _arrels(cfg, quina)
@@ -99,7 +100,7 @@ def etiquetar_proposa(f, quina, camps, paths=None):
         canvis[camp] = dada
     res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id, "avisos": avisos,
            "minim": float(cfg["etiquetes"].get("minim", 7.5))}
-    if paths is None:
+    if paths is None or parcial:
         f.parcial = res                   # la finestra les va ensenyant a mesura que surten
     f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
     remixos_dir = os.path.normcase(k["remixos"]) if k["remixos"] else "\0"
