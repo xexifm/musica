@@ -151,7 +151,8 @@ altres pantalles surten només els que hi fan servei.
 
 **Spotify dins del programa**: el botó d'Spotify fa sonar el **tros de 30 s**
 d'Spotify al reproductor de baix, per comprovar que és la mateixa cançó que el
-teu fitxer. *Sencera al meu Spotify*
+teu fitxer. Si a Spotify només en troba una de semblant (un remix, un directe...), t'ho diu
+en taronja; si no la troba, clica l'avís i la busques tu a Spotify. *Sencera al meu Spotify*
 la fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium); el primer
 cop et demana un permís nou d'Spotify.
 

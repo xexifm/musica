@@ -241,6 +241,7 @@ function lligaWidget() {
 /* ------------------------------------------------------------------ reproductor */
 const audio = () => $("#audio");
 async function reprodueix(path, boto = null) {
+  if (S.spCarrega) { S.spCarrega = null; marcaSonant(); }      // volia l'Spotify pero ara vol aquesta
   if (S.sonant === path && !audio().paused) { audio().pause(); return; }
   if (S.sonant === path) { audio().play(); return; }
   if (boto) {   // la cua son les cancons de la mateixa taula (o pantalla), en l'ordre que surten
@@ -258,9 +259,13 @@ async function reprodueix(path, boto = null) {
   $("#rp-cov").style.backgroundImage = r.caratula && r.caratula.src ? `url("${r.caratula.src}")` : "";
   $("#rp-khz").innerHTML = r.khz != null ? `<span class="etiqueta ${r.khz < S.ini.config.qualitat.khz_minim ? "err" : "ok"}">${r.khz.toFixed(1)} kHz</span>` : "";
   audio().src = r.url;
-  audio().play().catch(() => toast("Aquest format no es pot reproduir aquí.", "avis"));
+  sona("Aquest format no es pot reproduir aquí.");
   marcaSonant();
   pintaCua();
+}
+// play() que nomes es queixa si no pot sonar: si has canviat de canco abans que comences, no es cap error
+function sona(siFalla) {
+  return audio().play().catch((e) => { if (siFalla && e.name !== "AbortError") toast(siFalla, "avis"); });
 }
 function saltaCua(d) {
   const i = (S.cua || []).indexOf(S.sonant);
@@ -287,11 +292,11 @@ function marcaSonant() {
     if (es) (b.closest(".tg-op, .dl") || b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta"))?.classList.add("sonant");
   });
   $$("[data-spotify]").forEach((b) => {
-    const es = !!S.spClau && b.dataset.spotify === S.spClau;
-    const sona = es && String(S.sonant || "").startsWith("spotify:") && !audio().paused;
+    const { es, sona, carrega } = estatSp(JSON.parse(b.dataset.spotify));
     b.innerHTML = (sona ? ONES + ico("pausa") : ico("spotify")) + h(b.dataset.text || "");
     b.classList.toggle("sona", sona);
     b.classList.toggle("actual", es);
+    b.classList.toggle("carrega", carrega);
     if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta, .tg-op"))?.classList.add("sonant");
   });
 }
@@ -422,9 +427,16 @@ function canco(t, extra = "") {
    - l'accio principal de la pantalla, a baix: .btn.prim.gran (barra-accio)
    - accions secundaries (capcalera i targetes): .btn ; destructives: .btn.perill
    - .btn.fantasma nomes per a Marca/Desmarca i per tancar o descartar */
+// Quina canco es la d'un boto d'Spotify: el fitxer, si n'hi ha (encara que li canviis el titol mentre sona)
+const clauSp = (d) => d.p || d.id || `${d.a}|${d.t}`;
+const estatSp = (d) => {
+  const es = !!S.spClau && clauSp(d) === S.spClau && String(S.sonant || "").startsWith("spotify:");
+  return { es, sona: es && !audio().paused, carrega: !!S.spCarrega && clauSp(d) === S.spCarrega };
+};
 function botoSpotify(t, path = "") {
   const dades = { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p: path };
-  return `<button class="ico spotify" title="Escoltar a Spotify" data-spotify='${q(dades)}'>${ico("spotify")}</button>`;
+  const { es, sona, carrega } = estatSp(dades);
+  return `<button class="ico spotify ${es ? "actual" : ""} ${sona ? "sona" : ""} ${carrega ? "carrega" : ""}" title="Comparar-la amb Spotify (un tros de 30 s)" data-spotify='${q(dades)}'>${sona ? ONES + ico("pausa") : ico("spotify")}</button>`;
 }
 const jugaBoto = (p) => botonsFitxer(p, { spotify: false, espectre: false, rebusca: false, mp3tag: false, carpeta: false });
 /* El menu "...": les mateixes accions, amb el nom escrit. */
@@ -628,20 +640,26 @@ document.addEventListener("click", async (e) => {
    (api.spotify_tros). Al reproductor hi ha "Sencera al meu Spotify" (Premium) i "Obrir".
    Abans era una targeta amb l'iframe d'Spotify: no sonava sola i sovint no sonava. */
 async function obreSpotify(t) {
-  const clau = JSON.stringify(t);
-  if (S.spClau === clau && S.sonant) { const a = audio(); a.paused ? a.play() : a.pause(); return; }
-  S.spClau = clau;
+  const clau = clauSp(t);
+  if (S.spCarrega === clau) return;                    // ja hi va: un segon clic no ha de fer res
+  if (S.spClau === clau && String(S.sonant || "").startsWith("spotify:")) { S.spCarrega = null; const a = audio(); a.paused ? sona("") : a.pause(); return; }
+  S.spCarrega = clau;                                  // rodeta al boto; mentrestant, el que sonava segueix
   marcaSonant();
-  const r = await api().spotify_tros(t.id || "", t.a || "", t.t || "", t.p || "");
-  if (S.spClau !== clau) return;                       // mentrestant n'han demanat una altra
-  if (!r || !r.id) { S.spClau = null; marcaSonant(); return toast(h((r && r.error) || "No l'he trobada a Spotify."), "avis"); }
-  S.spId = r.id;
+  let r = null;
+  try { r = await api().spotify_tros(t.id || "", t.a || "", t.t || "", t.p || ""); } catch (e) { /* surt com a error, a sota */ }
+  if (S.spCarrega !== clau) return;                    // mentrestant n'han demanat una altra
+  S.spCarrega = null;
+  if (!r || !r.id) {
+    marcaSonant();
+    const a = (r && r.artista) || t.a || "", ti = (r && r.titol) || t.t || "";
+    return toast(`${h((r && r.error) || "Spotify no respon.")}${a || ti ? "<br><small>Clica aquí per buscar-la tu a Spotify</small>" : ""}`, "avis", a || ti ? () => api().obre_spotify("", a, ti) : null);
+  }
   const titol = r.titol || t.t || "", artista = (r.artistes || []).join(", ") || t.a || "";
   if (!r.url) {
-    S.spClau = null; marcaSonant();
-    toast(`${ico("spotify")} Spotify no dona el tros de 30 s d'aquesta. Clica aquí per obrir-la a l'app d'Spotify.`, "avis", () => api().obre_spotify(r.id));
-    return;
+    marcaSonant();
+    return toast(`${ico("spotify")} ${h(r.error || "Spotify no dona el tros de 30 s d'aquesta.")}<br><small>Clica aquí per obrir-la a l'app d'Spotify</small>`, "avis", () => api().obre_spotify(r.id));
   }
+  S.spId = r.id; S.spClau = clau;
   S.cua = [];
   S.sonant = "spotify:" + r.id;
   modeSpotify(true);
@@ -652,12 +670,14 @@ async function obreSpotify(t) {
   $("#rp-cov").style.backgroundImage = r.caratula ? `url("${r.caratula}")` : "";
   $("#rp-khz").innerHTML = "";
   audio().src = r.url;
-  audio().play().catch(() => toast("No ha pogut començar a sonar. Dona-li al play de baix.", "avis"));
+  $("#rp-sp-text").textContent = r.dubte ? "Potser no és la teva: " + r.dubte : "Tros de 30 s d'Spotify";
+  $("#rp-sp").classList.toggle("dubte", !!r.dubte);
+  sona("Spotify no m'ha deixat fer sonar el tros. Torna-ho a provar.");
   marcaSonant();
   pintaCua();
 }
 function modeSpotify(si) {
-  if (!si) S.spClau = null;
+  if (!si) S.spClau = S.spCarrega = null;
   $("#reproductor").classList.toggle("spotify", si);
   $("#rp-sp").hidden = !si;
   $("#rp-sp-acc").hidden = !si;

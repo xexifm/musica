@@ -14,7 +14,21 @@ import time
 from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, llistes_dj, noms, noves, organitza, reproductor, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports, report_ara
 
-_IDS = {}       # artista|titol -> id d'Spotify (per no buscar-la cada cop)
+_IDS = {}       # artista|titol|fitxer -> (id d'Spotify, dubte), per no buscar-la cada cop. Nomes les trobades.
+_TROSSOS = {}   # id d'Spotify -> (quan, el tros de 30 s): per comparar-la diverses vegades sense esperar
+
+
+def _tros(track_id):
+    quan, t = _TROSSOS.get(track_id) or (0, None)
+    if t and time.time() - quan < 3600:
+        return t
+    try:
+        t = spotify.tros_embed(track_id)
+    except Exception as e:
+        return {"error": "No he pogut llegir-la d'Spotify: %s" % e}
+    if t.get("url"):
+        _TROSSOS[track_id] = (time.time(), t)
+    return t
 
 # tipus de feina -> (titol, funcio, exclusiva)
 FEINES = {
@@ -442,21 +456,29 @@ class Api:
         return accions.descarta_etiquetes(claus or [])
 
     # ------------------------------------------------------------ Spotify
-    def spotify_id(self, artista="", titol="", path=""):
-        """L'id d'Spotify d'una canco (per escoltar-la al reproductor d'Spotify de la finestra)."""
+    def spotify_id(self, artista="", titol="", path="", busca=False):
+        """{"id", "dubte"} d'una canco. Si el programa ja sap quina es (`sid`: l'ha baixat d'una llista o l'ha
+           trobat per a les llistes DJ), aquella; si no, la busca. busca=True: pel nom encara que ho sapiga."""
+        sid = biblioteca.sid_de(path) if path and not busca and os.path.isfile(path) else ""
+        if sid:
+            return {"id": sid, "dubte": ""}
         if path and not (artista and titol):
             artista, titol = biblioteca.art_tit(path)
-        clau = (artista or "").lower() + "|" + (titol or "").lower()
-        if clau in _IDS:
-            return {"id": _IDS[clau]}
-        try:
-            sp = spotify.Spotify()
-            sp.connecta(permet_login=False)
-            d = (biblioteca.info(path) or {}).get("d", 0) if path else 0
-            _IDS[clau] = sp.troba_id(artista, titol, d)
-            return {"id": _IDS[clau]}
-        except Exception as e:
-            return {"id": None, "error": "No he pogut buscar-la a Spotify: %s" % e}
+        nom = os.path.basename(path) if path else ""
+        clau = "|".join((artista or "", titol or "", nom)).lower()
+        if clau not in _IDS:
+            mes = {"id": None, "artista": artista, "titol": titol}
+            try:
+                sp = spotify.Spotify()
+                sp.connecta(permet_login=False)
+                d = (biblioteca.info(path) or {}).get("d", 0) if path else 0
+                trobada = sp.troba_id(artista, titol, d, nom)
+            except Exception as e:
+                return dict(mes, error="No he pogut buscar-la a Spotify: %s" % e)
+            if not trobada[0]:
+                return dict(mes, error="No l'he trobada a Spotify.")      # no es recorda: potser corregeix el titol
+            _IDS[clau] = trobada
+        return {"id": _IDS[clau][0], "dubte": _IDS[clau][1]}
 
     def khz(self, path):
         """Mesura (i desa) on es talla el so d'un fitxer. None si no es pot."""
@@ -475,16 +497,17 @@ class Api:
 
     def spotify_tros(self, track_id="", artista="", titol="", path=""):
         """El tros de 30 s d'Spotify per sonar-lo al reproductor de la finestra."""
-        if not track_id:
-            r = self.spotify_id(artista, titol, path)
-            track_id = r.get("id")
-            if not track_id:
-                return {"id": None, "error": r.get("error") or "No l'he trobada a Spotify."}
-        try:
-            t = spotify.tros_embed(track_id)
-        except Exception as e:
-            return {"id": track_id, "url": None, "error": "No he pogut llegir-la d'Spotify: %s" % e}
-        return dict(t, id=track_id)
+        r = {"id": track_id, "dubte": ""} if track_id else self.spotify_id(artista, titol, path)
+        if not r.get("id"):
+            return r
+        t = _tros(r["id"])
+        if not t.get("url") and not track_id:         # aquella no en dona: potser una altra edicio de la mateixa canco si
+            r2 = self.spotify_id(artista, titol, path, busca=True)
+            if r2.get("id") and r2["id"] != r["id"] and not r2.get("dubte"):
+                t2 = _tros(r2["id"])
+                if t2.get("url"):
+                    r, t = r2, t2
+        return dict(t, id=r["id"], dubte=r.get("dubte") or "")
 
     def spotify_sona(self, track_id="", artista="", titol="", path=""):
         """La fa sonar sencera al teu Spotify obert (PC o mobil). Si no pot, diu per que."""

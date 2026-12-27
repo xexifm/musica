@@ -410,14 +410,16 @@ class Spotify:
         except ErrorSpotify as e:
             return "error: %s" % e.missatge
 
-    def troba_id(self, artista, titol, durada=0):
-        """L'id d'Spotify d'una canco que tens en local (per escoltar-la a Spotify)."""
+    def troba_id(self, artista, titol, durada=0, nom=""):
+        """(id, dubte) d'una canco que tens en local, per escoltar-la a Spotify. dubte: per que pot no
+           ser la teva ("a Spotify hi ha un remix..."), o "" si es segura. nom: el del fitxer."""
         from . import a_spotify
         if not artista:
-            return (self.cerca(titol, 10) or [{}])[0].get("id")
+            r = self.cerca(titol, 10)
+            return (r[0].get("id"), "la teva no diu l'artista") if r else (None, "")
         prefix = (config.carrega().get("etiquetes") or {}).get("prefix_remix", "")
-        t, _grau, _motiu = a_spotify.troba(lambda q: self.cerca(q, 10), artista, titol, durada or 0, prefix=prefix)
-        return t["id"] if t else None
+        t, _grau, motiu = a_spotify.troba(lambda q: self.cerca(q, 10), artista, titol, durada or 0, nom=nom, prefix=prefix)
+        return (t["id"], motiu) if t else (None, "")
 
     def cerca(self, q, limit=10):
         d = self.api("/search?type=track&limit=%d&q=%s" % (min(limit, 10), urllib.parse.quote(q)))

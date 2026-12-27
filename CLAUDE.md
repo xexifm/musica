@@ -725,6 +725,17 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - **El reproductor i la barra d'activitat son files de la graella de `#app`**: no tapen mai el boto gran ni l'ultima fila.
    - En acabar, una feina ho diu a la barra de baix ("veure'n el resultat"); la notificacio nomes surt si la barra n'ensenya una altra.
 
+70. **El boto d'Spotify** (report de l'usuari, 27/12/2026: "no funciona be"; proves a `test_boto_spotify.py`):
+   - Buscava sempre pel NOM, encara que el programa sabes quina canco es: ara primer el `sid` del fitxer (sense cap consulta a
+     l'API); pel nom nomes si no en te, amb el nom del fitxer (`nom=`: de vegades es l'unic lloc on diu de qui es el remix).
+   - Feia sonar els DUBTES (`a_spotify`: un remix per l'original...) com si fossin la teva: ara `dubte` surt en taronja al reproductor.
+   - Un "no trobada" es recordava fins a tancar el programa. Ara `_IDS` nomes guarda les trobades; `_TROSSOS`, els trossos d'una hora.
+   - Finestra: `S.spCarrega` (la que s'espera: rodeta al boto, un segon clic no fa res) es una cosa i `S.spClau` (la que sona) una
+     altra. Abans el segon clic parava la teva canco i, si no la trobava, la que sonava es quedava sense marcar. `estatSp`
+     diu l'estat d'un boto; `clauSp` l'identifica pel fitxer. Si no la troba, l'avis obre la cerca a Spotify.
+   - `sona()` en lloc de `audio().play()`: canviar de canco de pressa (AbortError) no es cap error.
+   - Des de la sessio no s'arriba a open.spotify.com: `tros_embed` no s'ha provat contra la pagina de debo.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

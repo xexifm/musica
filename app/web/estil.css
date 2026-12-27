@@ -302,7 +302,7 @@ tr.ignorada td { opacity: .45; }
 }
 .rp-esq { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .rp-cov { width: 46px; height: 46px; border-radius: 8px; background: var(--sup3) center/cover; flex: none; }
-.rp-tit { display: grid; min-width: 0; }
+.rp-tit { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; }
 .rp-tit b, .rp-tit small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-tit small { color: var(--suau); }
 .rp-mig { display: flex; align-items: center; gap: 12px; }
@@ -576,9 +576,12 @@ tr:not(.det):has([data-play].actual) td { background: rgba(255, 79, 216, .08) !i
 tr:not(.det):has([data-play].actual) td:first-child, tr.sonant td:first-child { box-shadow: inset 3px 0 0 var(--mag); }
 .alt-fila.sonant, .alt-cap.sonant { background: rgba(255, 79, 216, .08); }
 [data-play].sona { color: var(--mag); }
-[data-play].sona svg { display: none; }
-[data-play].sona:hover .ones { display: none; }
-[data-play].sona:hover svg { display: block; }
+:is([data-play], [data-spotify]).sona svg { display: none; }
+:is([data-play], [data-spotify]).sona:hover .ones { display: none; }
+:is([data-play], [data-spotify]).sona:hover svg { display: block; }
+[data-spotify] .ones i { background: #1ed760; }
+[data-spotify].carrega { position: relative; } [data-spotify].carrega svg { opacity: .35; }
+[data-spotify].carrega::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid transparent; border-top-color: #1ed760; animation: gira .8s linear infinite; }
 .ones { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
 .ones i { width: 3px; border-radius: 2px; background: var(--grad); animation: eq 0.9s ease-in-out infinite; }
 .ones i:nth-child(2) { animation-delay: -.3s; } .ones i:nth-child(3) { animation-delay: -.6s; } .ones i:nth-child(4) { animation-delay: -.15s; }
@@ -711,7 +714,9 @@ th.ordena.on { color: var(--cia); }
 #reproductor.spotify { border-top-color: rgba(30, 215, 96, .45); }
 #reproductor.spotify .rp-play { background: #1ed760; box-shadow: 0 4px 16px rgba(30, 215, 96, .3); }
 .rp-sp { display: flex; align-items: center; gap: 5px; color: #1ed760; font-size: 10.5px; letter-spacing: .4px; text-transform: uppercase; font-weight: 700; }
-.rp-sp svg { width: 12px; height: 12px; }
+.rp-sp svg { width: 12px; height: 12px; flex: none; }
+.rp-sp > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rp-sp.dubte { color: var(--avis); text-transform: none; letter-spacing: 0; font-size: 12px; line-height: 1.2; font-weight: 600; } .rp-sp.dubte > span { white-space: normal; }
 .rp-sp-acc { display: flex; align-items: center; gap: 6px; }
 .btn.sp-verd { color: #1ed760; border-color: rgba(30, 215, 96, .4); }
 .btn.sp-verd svg { width: 15px; height: 15px; }
