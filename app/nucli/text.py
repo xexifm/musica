@@ -481,5 +481,19 @@ def es_llarga(nom, dur=0):
     return bool(_LLARGA.search(nom or "")) and not re.search(r"\bradio\b", nom, re.I) and (not dur or dur >= 240)
 
 
+_BPM_A_BPM = r"(\d{2,3})\s*(?:bpm)?\s*(?:-|\u2013|>|to|a)\s*(\d{2,3})\s*(?:bpm)?"
+_TRANSICIO = re.compile(r"\btransi(?:tion|cion|ci\u00f3n|cio|ci\u00f3)\W*" + _BPM_A_BPM + r"\b|\b" + _BPM_A_BPM + r"\W*transi(?:tion|ci)", re.I)
+
+
+def es_transicio(nom):
+    """Una versio per a DJ que canvia de velocitat a mitja canco ("Salsa To Mambo Transition 95-125"): no es la canco
+       normal. Ha de dir de quants BPM a quants: "Transition" sol pot ser el titol o el nom d'una carpeta."""
+    for m in _TRANSICIO.finditer(nom or ""):
+        a, b = [int(x) for x in m.groups() if x]
+        if 60 <= a <= 200 and 60 <= b <= 200 and a != b:
+            return True
+    return False
+
+
 def nom_canco(artista, titol):
     return netexja(" - ".join(x for x in (artista, titol) if x))

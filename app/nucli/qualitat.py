@@ -9,7 +9,7 @@ import re
 from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .soulseek import Sockseek
-from .text import art_tit_de_nom, titol_net, unic
+from .text import art_tit_de_nom, es_transicio, titol_net, unic
 from .comu import _arrels, _bitrate, _carpetes, _espectre, _ffmpeg, fitxers_de, mesura_khz, posa_al_lloc
 
 
@@ -203,6 +203,8 @@ def millors(f, paths, opcions=None):
                 if not (claus & (keys_from(n) | {sa(titol_simple(n))}) or sa(titol_simple(t["title"])) in sa(n)):
                     return False
                 if not versio_meva and (_ALTRA_VERSIO.search(r.get("fitxer") or n) or remix_de(n, t["title"])):      # un remix o un directe no la substitueix
+                    return False
+                if es_transicio(n) and not es_transicio(t["title"]):
                     return False
                 dur, dt = r.get("durada") or 0, t.get("dur") or 0
                 if dur and dt and abs(dur - dt) > 45:

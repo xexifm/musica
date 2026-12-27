@@ -754,6 +754,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    Els botons, tots a la fila (escoltar, espectre, carpeta), sense "···". Aqui NO valen nomes les paraules (regla 67): son per comparar.
    - `opcions._completa` hi posa el que falta (tambe a les que es van desar abans), en registrar-les i a `per_triar(dades=True)`.
    - Un **"Redrum"** es un remix (`remix_de`): sortia com a "millor que la teva". "21 Savage - redrum" (el titol) no ho es.
+   - Una **"Transition 95-125"** (canvia de BPM a mitja canco, per enllacar-ne dues) no es la mateixa versio: `text.es_transicio` (ha de dir de quants a
+     quants BPM; "Transition" sol pot ser el titol o una carpeta). Ho miren `revisa_versio`, Tornar a buscar i Per triar.
 
 73. **Spotify tanca la cerca unes hores** (report del 27/12/2026, 22:31: 95 de 854 cancons "sense buscar"; proves a `test_pausa_spotify.py`):
    - Un 429 amb un `Retry-After` llarg es desa a `spotify_pausa.json` (per app): fins aquella hora `Spotify.api` no fa cap cerca (`/search`; la

@@ -29,7 +29,7 @@ from . import biblioteca, config, sistema
 from .comu import _bitrate, _carpetes, _durada, _tags_fitxer, posa_al_lloc
 from .feines import Aturada
 from .soulseek import SenseSoulseek, TEMPS_INTENT
-from .text import art_tit_de_nom, clau_canco, es_de_la_canco, parts_titol, pla, remix_de, sa
+from .text import art_tit_de_nom, clau_canco, es_de_la_canco, es_transicio, parts_titol, pla, remix_de, sa
 
 N = 3     # quantes opcions per triar
 MAX_BAIXADES = 9     # com a molt, fitxers baixats per canco (abans, sense limit: 18 per a una de sola)
@@ -294,6 +294,8 @@ def _completa(tipus, objectiu, opcions):
         for x in opcions:
             if not x.get("altra") and remix_de(x.get("nom_original") or "", o.get("titol") or ""):
                 x["altra"], x["millor"] = "és un remix", False
+            elif not x.get("altra") and es_transicio(x.get("nom_original")) and not es_transicio(o.get("nom")):
+                x["altra"], x["millor"] = "canvia de velocitat a mitja cançó", False
 
 
 def registra(grup, tipus, objectiu, opcions):

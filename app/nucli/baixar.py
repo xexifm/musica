@@ -14,7 +14,7 @@ from . import biblioteca, config, dades, etiquetes, noms, opcions
 from . import opcions as opcions_mod      # dins de baixar(), 'opcions' es el parametre
 from .feines import escriu_report
 from .soulseek import SILENCI_REINTENT, SenseResposta, Sockseek, fitxers_mp3
-from .text import art_tit_de_nom, artista_canco, atoks_de, atoks_tot, brut, clau_canco, es_llarga, iguala, keys_from, keys_titol, mateixa_versio, remix_de, sa, titol_net, versio_de
+from .text import art_tit_de_nom, artista_canco, atoks_de, atoks_tot, brut, clau_canco, es_llarga, es_transicio, iguala, keys_from, keys_titol, mateixa_versio, remix_de, sa, titol_net, versio_de
 from .comu import (_bitrate, _carpetes, _durada, _espectre, _ffmpeg, _spotify_si_pot,
                    _tags_fitxer, mou, mou_amb_paciencia, posa_al_lloc, qualitat_tupla, track_publica)
 from .llistes import compara
@@ -48,6 +48,8 @@ def revisa_versio(path, t, ruta=""):
     m = _NO_ES.search(text) or (None if igual else _DIRECTE.search(text))
     if m and m.group(0) not in demanat:
         return "es una altra versio (%s)" % m.group(0), ""
+    if (es_transicio(nom) or es_transicio(ruta)) and not es_transicio(t["title"]):
+        return "es una altra versio (transicio: canvia de velocitat)", ""
     # que duri igual no el salva si diu ben clar de qui es el remix ("La jungla (Chris Lake Remix)")
     remix = remix_de(nom, t["title"]) or set()
     altri = bool(remix - {"remix"}) and not remix & set(demanat.split())
