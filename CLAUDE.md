@@ -37,6 +37,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/organitza.py` | Reorganitzar carpetes (pla -> aplicar), Biblioteca (`per_moure`: 1 Noves + 2 Musica, editor d'etiquetes, MOURE a la col.leccio), `rekordbox.xml`. |
 | `app/nucli/reproductor.py` | Servidor local (127.0.0.1, port aleatori, Range) que passa l'audio a l'`<audio>` de la finestra. Nomes fitxers registrats. |
 | `app/nucli/estils.py` | El model que escolta (Essentia Discogs-EffNet, ONNX): 400 estils i un vector per canco (regla 53). |
+| `app/nucli/catala.py` | Reconeix el catala pels titols (regla 58). |
+| `eines/entrena_traductor.py` | Refa `families_so.npz` (no forma part del programa). |
 | `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet (memoria per font) -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
 | `app/nucli/noves.py` | Revisar les noves: propostes preparades en acabar la baixada (`precalcula`), `revisa` i `aplica` (etiquetes + moure). |
 | `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (NOMES 2 Musica, genere de l'etiqueta; + el que hi ha a ma a les llistes DJ; id d'Spotify per fitxer, `sid`), `actualitza` (sola despres de moure) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
@@ -260,19 +262,17 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    memoria `generes_cau.json`) i l'usuari l'edita; els generes d'abans no es fan
    servir. **Criteri de l'usuari: generes el MENYS SEMBLANTS possible entre ells,
    NO de mida semblant** (`agrupa` ajunta sempre la parella mes propera segons
-   `distancia`: mateixa macro 1, macros veines 2, mateix bloc 3, res a veure 4;
-   les families de <1% van amb la mes semblant; el nombre de cancons nomes desempata).
+   `distancia`; el nombre de cancons nomes desempata; xifres i excepcions: regla 58).
    **DOS NIVELLS** (decidit amb l'usuari): GENERE = la llista (rekordbox "House",
    Spotify "DJ House"); SUBGENERE (1-3 per genere, `subdivideix`: families de >=10%
    del genere) = el que va a l'ETIQUETA Genere (l'energia segueix a Album). El nom
-   del subgenere CONTE el del genere (`nom_sub`: "Tech House", "Melodic Techno",
+   del subgenere CONTE el del genere (`nom_sub`: "Tech House",
    "Reggaeton Llati") perque una llista intel.ligent "Genere conte House" les reculli;
    `avisos_noms` avisa a l'editor si no (o si conte el d'un altre genere). El genere
    sol tambe val com a etiqueta (si cap subgenere encaixa: `tria_sub` < 0.4).
    `mapa_etiquetes` (etiqueta -> (genere, subgenere)) es el que fan servir les
    llistes; `estructura` converteix les llistes velles (sense subgeneres).
-   2) `proposa`: genere = 0.65 internet + 0.35 so (veins entre les seves
-   cancons amb un genere de la llista); energia = veins entre les que ja tenen
+   2) `proposa`: genere = model i internet multiplicats + veins (regla 58); energia = veins entre les que ja tenen
    energia (per defecte nomes a les que no en tenen). El subgenere es tria igual dins
    del genere (`v_sub`, `punts_sub`). PUNTUACIO 0-10 = part dels
    vots; per sota de `classificacio.minim` (7.5) surt desmarcada (regla 46). Cada fila porta
@@ -407,7 +407,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Last.fm: des de l'1/12/2026 una clau nova demana Pro (de pagament). Beatport: l'API nomes per
      a socis (no). Spotify: res public. Essentia (Discogs-EffNet, 400 estils pel so): el millor,
      pero llicencia CC BY-NC-SA (no comercial) i sense roda de Windows; pendent de l'usuari.
-   - **Apple Music** (`_tags_itunes`, cerca publica d'iTunes, sense clau, ~20/min: una cada 3,2 s;
+   - **Apple Music** (NOMES DE RESERVA des del 27/12: regla 58) (`_tags_itunes`, cerca publica d'iTunes, sense clau, ~20/min: una cada 3,2 s;
      `classificacio.apple_music`): el genere de la discografica per canco. Nomes si artista i
      titol coincideixen. `GENERICS` (Dance, Electronic...) pesen menys.
    - **D'on ve el fitxer** (`biblioteca.desa_origen/origen_de`, clau `og` de la memoria, sobreviu
@@ -429,8 +429,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    tornar-ho a comparar. Trossos de 128 trames cada 62, mitjana. Fins a 6 min del mig.
    Memoria de la biblioteca: `st` (estils >= 0.05), `em` (vector 1280 float16 base64), `stv`
    (versio); sobreviuen a reescriure etiquetes (`_GUARDA`). `estils.etiquetes` -> noms per a `familia`.
-   **Pesos** (`classifica.PES_FONTS`, `reps_canco`/`barreja`): model 0.45, canco (Apple, Discogs,
-   d'on ve) 0.35, artista 0.20 = "internet" (65%) + veins 35%. Veins: amb >= 30 cancons amb vector,
+   **Pesos**: substituits per la regla 58. Veins: amb >= 30 cancons amb vector,
    `Veins(cosinus=True)` sobre els vectors del model (si no, les 9 mesures `ft`). L'energia segueix
    amb `ft`. La llista de generes (`proposa_generes`) es fa per CANCO (model + artista).
    `classificacio.model_so` (Configuracio > Soulseek i Spotify > Com sona). Les proves no el baixen
@@ -493,6 +492,34 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    parava): `soulseek.corre` compta els intents d'entrar fallits seguits; si duren `SENSE_ENTRAR` (60 s) el para i
    llanca `SenseSoulseek` amb una frase clara. `_lot` torna a llancar l'error del fil; la festa no plega (la peticio
    queda pendent sense gastar intent). No era la contrasenya: el servidor no contestava. Les que faltaven surten a `demanades` del resultat.
+
+58. **Estudi del genere i l'energia** (27/12/2026, ronda 15; proves a `test_generes.py`, `test_classifica.py`,
+   `test_estils.py`). Mesurat amb 3.788 fragments (Deezer) de ~1.000 artistes que el model NO havia sentit, 14
+   generes: abans 63,7% d'encert, 23% de les cancons >= 7,5 i 0% del catala; ara 81%, 67% (d'aquestes, 93%
+   encertades) i 75%. Si canvies pesos o taules, torna-ho a mesurar aixi (per ARTISTA, mai per canco):
+   - **Traductor** (`estils.families`, `families_so.npz`): regressio logistica del vector del model a les 20
+     families (sense catala). Els noms de Discogs no son els dels DJ. Es refa amb
+     `eines/entrena_traductor.py` (artistes a `eines/artistes_per_estil.json`) si canvien les FAMILIES.
+   - **Les fonts es MULTIPLIQUEN** (`barreja`, `PES_FONTS` com a exponents; `EPS`), no se'n fa la mitjana. Una
+     etiqueta ampla ("Dance", "Electronic", "Pop") reparteix segons `AMPLES` (mesurat), no va a una sola familia.
+   - **Deezer** (`deezer_discos`): es busca l'ARTISTA (primer amb el nom sencer: "AC/DC", "Chase & Status") i es
+     compten els generes dels seus discos; respon per a gairebe tots (abans, 1 de cada 7). 4 fils.
+     **MusicBrainz** nomes si cap altra font no en sap res (503 molt sovint). **Apple Music** no hi aporta res si
+     hi ha el model (152 cancons: igual o pitjor) i era la mes lenta: nomes de reserva.
+   - **Catala** (`catala.py`): es una llengua, no un so; surt dels titols dels discos i va en un vot a part
+     (`vota_genere(cat=)`). 53 de 66 artistes, 0 falsos de 190. Els que publiquen poc en catala no surten.
+   - **`agrupa`**: una familia ha de tenir el 2,5% de les cancons (o 25) per fer genere; les petites van amb el
+     genere que mes s'hi assembla. Catala i "Altres" van a part. `VEINES` = quant se les confon el model.
+     "Melodic" es de la branca House (sona a deep/afro house, no a techno).
+   - **Vocabulari**: el genere que l'usuari ha posat (`gu`, `biblioteca.desa_genere_teu`) compta per a l'artista
+     (`PerArtista`, fins a la meitat dels vots); el del fitxer baixat, no.
+   - **`proposa` va traient propostes** des del primer minut; `aplica` posa al dia rekordbox.xml i llistes DJ
+     (`posa_al_dia`); canviar el nom d'un genere (`reanomena`) el canvia a les cancons si l'usuari vol; `estat()` =
+     quantes en te classificades. `noves.py` refa les propostes si canvia `classifica.VERSIO`.
+   - **Energia** (`decideix_energia`): es una escala; a la puntuacio, els vots del grau del costat compten la
+     meitat (abans quasi cap arribava a 7,5). Provat i descartat: regressio en lloc de veins (pitjor), altres K.
+     L'encert real nomes se sap amb les cancons de l'usuari (`encert_energia`).
+   - Pendent de l'usuari: llistes que no son un estil ("80", "Italia") i acceptar soles les de nota molt alta.
 
 ## Coses externes que canvien
 

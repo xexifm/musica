@@ -298,7 +298,7 @@ DEFECTE = {
         "minim": 7.5,            # per sota d'aquesta puntuacio, la proposta surt desmarcada
         "lastfm_key": "",        # opcional: les etiquetes de Last.fm son les millors per a DJ
         "model_so": True,        # el model d'Essentia que reconeix l'estil pel so (nucli/estils.py)
-        "apple_music": True,     # el genere de cada canco (cerca publica d'iTunes, sense clau)
+        "apple_music": True,     # el genere de cada canco (iTunes): nomes de reserva, si el model no va
         "discogs_token": "",     # opcional (gratis): els estils de Discogs (Tech House, Deep House...)
         "prefix_llistes": "DJ ", # llistes "DJ + Genere" a Spotify i al rekordbox (llistes_dj.py)
     },

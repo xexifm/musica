@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Llistes "DJ + Genere" (ronda 12): les teves cancons repartides en una llista
-per genere (la llista de 8-10 generes de Genere i energia), iguals a Spotify i
+per genere (la llista d'uns 10 generes de Genere i energia), iguals a Spotify i
 al rekordbox.xml.
 
 PROPOSAR (`proposa`) -> la finestra ho ensenya i ho pots canviar -> CREAR

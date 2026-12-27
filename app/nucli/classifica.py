@@ -2,18 +2,18 @@
 """
 GENERE I ENERGIA PROPOSATS (ronda 12). El programa proposa; l'usuari escolta i decideix.
 
-1. ELS TEUS GENERES (`proposa_generes`): de cada artista es busquen les etiquetes
-   d'estil a internet (Spotify, MusicBrainz, Last.fm si hi ha clau, Deezer de
-   reserva). Cada etiqueta cau en una FAMILIA (Tech House, Reggaeton, Catala...;
-   taula FAMILIES) i les families s'agrupen fins a tenir 8-10 generes TAN
-   DIFERENTS ENTRE ELLS COM ES POT (`agrupa`: sempre s'ajunten els dos que mes
-   s'assemblen, `distancia`; el nombre de cancons no decideix). L'usuari els reanomena, ajunta o treu i els desa
-   (config `classificacio.generes`: [{nom, families}]).
+1. ELS TEUS GENERES (`proposa_generes`): de cada canco se'n mira com sona (el model,
+   `estils.families`) i que diu internet de l'artista (Deezer, Discogs i Last.fm si hi ha
+   clau, Spotify; MusicBrainz si cap no en sap res). Tot va a parar a les 21 FAMILIES
+   (Tech House, Reggaeton, Catala...) i s'agrupen fins a tenir uns 10 generes TAN
+   DIFERENTS ENTRE ELLS COM ES POT (`agrupa`: s'ajunten els dos que mes s'assemblen,
+   `distancia`). L'usuari els reanomena, ajunta o treu i els desa (config
+   `classificacio.generes`: [{nom, subgeneres: [{nom, families}], families}]).
 
 2. PROPOSAR (`proposa`): per a cada canco
-   - GENERE: les etiquetes d'internet (de l'artista i, si n'hi ha, de la canco)
-     repartides entre els teus generes, i com sona comparada amb les teves
-     cancons que JA tenen aquell genere (veins mes propers).
+   - GENERE: com sona i internet, MULTIPLICATS (`barreja`: han d'estar d'acord), les teves
+     cancons que sonen igual i JA tenen genere (`PES_VEINS`) i el que has posat a l'artista
+     (`vota_genere`). El catala va a part: es una llengua, no un so (`catala.py`).
    - ENERGIA (+1..+5): com sona (volum, dinamica, brillantor, greus, ritme...)
      comparada amb les teves cancons que ja tenen energia (veins mes propers).
    La PUNTUACIO (0-10) es com de segur n'esta: la part dels vots que se'n duu

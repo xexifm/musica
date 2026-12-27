@@ -216,13 +216,13 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   per text. Les de `1 Noves` que tenen tot el que cal (es tria a la
   configuració, i que la qualitat sigui bona) surten com a **llestes**, i amb un
   clic van a `2 Música` i s'actualitza el `rekordbox.xml`.
-- **Gènere i energia**: primer et proposa **la teva llista de gèneres** (8 a 10,
-  tan diferents entre ells com es pugui, a partir de les etiquetes d'estil que hi
-  ha a internet dels teus artistes). Cada gènere té **1 a 3 subgèneres**: per
+- **Gènere i energia**: primer et proposa **la teva llista de gèneres** (uns 10,
+  tan diferents entre ells com es pugui, escoltant la teva música i mirant què
+  diu internet dels teus artistes). Cada gènere té **1 a 3 subgèneres**: per
   exemple *House* = *Tech House*, *Deep House* i *House*. El **gènere** és la
   llista (al rekordbox *House*, a Spotify *DJ House*) i el **subgènere** és el
   que va a l'**etiqueta Gènere** de la cançó. El nom del subgènere porta el del
-  gènere (Tech **House**, Melodic **Techno**, Reggaeton **Llatí**): així una
+  gènere (Tech **House**, Reggaeton **Llatí**): així una
   llista intel·ligent del rekordbox «Gènere conté House» les recull totes (si en
   poses un que no, l'editor t'avisa). Si una cançó no encaixa en cap subgènere,
   l'etiqueta és el gènere sol. La llista la reanomenes, ajuntes o treus i la
@@ -231,24 +231,27 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   posa a prova amb les teves cançons i et diu **quantes n'encerta**.
   Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que desmarques
   o descartes no te'l torna a proposar, i el que apliques li serveix per encertar
-  més la propera vegada. Opcional: un **token de Discogs** (gratis; Configuració › Soulseek i
-  Spotify, on hi ha els passos) millora molt els gèneres i sobretot els subgèneres
-  (Discogs té l'estil de cada disc: Tech House, Deep House, Afro House...). Una
-  clau de Last.fm també ajuda, però ara Last.fm demana subscripció per fer-ne.
-  **D'on treu el gènere** (per ordre de pes): 1) **com sona** (45%): el programa
-  escolta cada cançó amb el model Discogs-EffNet d'Essentia (400 estils; es baixa
-  un cop, 18 MB, i va sense internet); 2) **la cançó** (35%): Apple Music (gratis,
-  sense compte), Discogs i d'on la vas baixar de Soulseek (moltes carpetes porten el
-  gènere); 3) **l'artista** (20%): Discogs, MusicBrainz, Deezer. Això fa el 65% de la
-  proposta; l'altre 35% són **les teves cançons que sonen igual** i ja tenen gènere.
+  més la propera vegada. A la barra de dalt veus **quantes en tens de classificades**
+  i el botó **Classificar les que falten**. Si canvies el nom d'un gènere, et pregunta
+  si el vol canviar també a les cançons que ja el portaven.
+  **D'on treu el gènere**: 1) **com sona**: escolta cada cançó amb el model
+  Discogs-EffNet d'Essentia (es baixa un cop, 18 MB, i va sense internet) i el
+  tradueix als estils de DJ; 2) **l'artista**: el gènere dels seus discos a Deezer i,
+  si en tens clau, a Discogs (un **token gratis**, a Configuració › Soulseek i Spotify) o
+  Last.fm; 3) d'on vas baixar el fitxer (moltes carpetes de Soulseek porten el gènere). Es
+  multipliquen: només surt una nota alta si estan d'acord. A més hi compten **les teves
+  cançons que sonen igual** (una quarta part) i **el gènere que has posat a l'artista**.
+  El **català** es reconeix pels títols dels discos, perquè és una llengua i no un so.
+  Provat amb 3.788 fragments d'artistes que el model no havia sentit mai (14 gèneres):
+  encerta el 81%, i 9 de cada 10 quan la nota passa de 7,5.
   *El model és del Music Technology Group (Universitat Pompeu Fabra), llicència
   CC BY-NC-SA 4.0: només per a ús no comercial. Alonso-Jiménez, Serra i Bogdanov,
   «Music Representation Learning Based on Editorial Metadata from Discogs», ISMIR 2022.*
 - **Puntuació de 0 a 10** (la mateixa a Gènere i energia i a Dades d'Spotify):
   com de segur n'està el programa. Per sota del **mínim** (7.5, es canvia a la
   mateixa pantalla) la proposta surt desmarcada, i pots amagar-les. A *Què vol
-  dir la puntuació?* hi ha l'explicació. A Gènere i energia és la part dels vots
-  (10 = tot diu el mateix, 7.5 = tres de cada quatre, 5 = dubte); a Dades
+  dir la puntuació?* hi ha l'explicació. A Gènere i energia,
+  10 = totes les pistes diuen el mateix, 7.5 = gairebé segur, 5 = dubte; a Dades
   d'Spotify és com s'assembla el que ha trobat a la teva cançó (10 = la mateixa
   gravació segur; 7-9 = la mateixa cançó amb algun detall diferent; 5-7 =
   escolta-la).
