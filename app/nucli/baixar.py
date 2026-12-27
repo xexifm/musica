@@ -249,6 +249,9 @@ class Baixada:
         if khz is not None:
             t["_khz"] = khz
             biblioteca.desa_khz(desti, khz)
+        if t.get("festa") and os.path.isfile(t["festa"]):      # la copia de la festa ja no cal (festa.passa)
+            from .festa import rellevada
+            rellevada(self.f, t["festa"], desti)
         return desti
 
 
@@ -331,7 +334,8 @@ def _lot(f, b, ss, tracks, tmp, total, bandejats=(), simple=False, quiet=None, c
 
 
 def baixar(f, tracks, opcions=None):
-    """Baixa les cancons 'tracks' (de compara() o de la cerca a ma)."""
+    """Baixa les cancons 'tracks' (de compara(), de la cerca a ma o d'una festa). opcions: "soundcloud";
+       "mes" (el que ha de dur tambe el resultat parcial) i "seccions" (del report), si es part d'una altra feina."""
     opcions = opcions or {}
     cfg = config.carrega()
     b = Baixada(f, cfg)
@@ -355,6 +359,7 @@ def baixar(f, tracks, opcions=None):
     usar_sc = opcions.get("soundcloud", cfg["fonts"].get("soundcloud", True))
     # el que ja s'ha baixat es veu a mesura; si s'atura, les que falten son "no baixades"
     f.parcial = lambda: {
+        **(opcions.get("mes") or {}),
         "fets": [_feta(t) for t in b.fets],
         "fallats": [track_publica(t) for t in pendents if not t.get("_ok")] if f.aturant else [],
         "rebutjats": [{k: v for k, v in x.items() if k != "_t"} for x in b.rebutjats],
@@ -444,6 +449,7 @@ def baixar(f, tracks, opcions=None):
         f, "Baixar",
         [("Es buscaven", len(pendents)), ("Baixades i OK", len(b.fets)), ("NO trobades", len(fallats)),
          ("Rebutjades", len(b.rebutjats))],
+        (opcions.get("seccions") or []) +
         [("NO S'HAN POGUT BAIXAR",
           "Ningu les comparteix ara mateix en mp3 %d kbps. Torna-ho a provar mes tard\n"
           "(al vespre i el cap de setmana hi ha mes gent connectada), o busca-les a ma." % b.min_br,

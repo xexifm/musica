@@ -211,7 +211,7 @@ function pintaResultat(e) {
   if (e.tipus === "al_dia" && !r.demanades) {       // encara mira les llistes
     const ll = r.llistes || [];
     d.innerHTML = `<div class="targeta"><h2>Mirant què et falta</h2><table class="taula"><tbody>${ll.map((l) => `<tr><td>${h(l.nom)}</td><td class="suau petit">${l.error ? `<span class="etiqueta err" title="${h(l.error)}">no l'he pogut llegir</span>` : `${num(l.tens)} de ${num(l.total)}`}</td></tr>`).join("")}</tbody></table></div>`;
-  } else if (["baixar", "remixos", "al_dia"].includes(e.tipus)) {
+  } else if (["baixar", "remixos", "al_dia", "festa_passa"].includes(e.tipus)) {
     const enMarxa = e.estat === "corrent";
     // les que ja has triat de "Per triar" passen a les baixades
     const triades = (r.per_triar || []).map((g) => S.tgTriades.get(g.grup)).filter(Boolean);
@@ -222,27 +222,33 @@ function pintaResultat(e) {
     const fetes = new Set([...fets, ...fallats].map((t) => t.clau).filter(Boolean));
     const falta = (r.demanades || (e.params && e.params.tracks) || []).filter((t) => !fetes.has(t.clau));
     const rebutjats = r.rebutjats || [];
+    const passades = r.passades || [], jaHiSon = r.ja_hi_son || [];       // despres d'una festa
     d.innerHTML =
-      seccio("baixades", `Baixades${enMarxa ? " fins ara" : ""}`, fets.length,
+      (e.tipus === "festa_passa" ? seccio("passades", `Passades a ${h(S.ini.noms.noves)}`, passades.length,
+        passades.length ? `<p class="apagat petit">Ja tenien prou qualitat.</p><table class="taula"><tbody>${passades.map((x) => `<tr><td>${canco({ title: x.titol, artists: [x.artista] })}</td><td>${khzBarra(x.khz, minim, x.path)}</td><td class="acc">${botonsFitxer(x.path, { track: { artista: x.artista, titol: x.titol } })}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="suau">${enMarxa ? "Encara cap. Primer miro la qualitat de cadascuna." : "Cap."}</p>`) +
+        (jaHiSon.length ? seccio("jahison", "Ja les tenies fora de la festa", jaHiSon.length, `<p class="apagat petit">No les he tocat: les de la festa segueixen a la seva carpeta.</p><table class="taula"><tbody>${jaHiSon.map((x) => `<tr><td>${h(x.nom)}</td><td class="acc">${botonsFitxer(x.path)}</td></tr>`).join("")}</tbody></table>`, { plegada: true }) : "") : "") +
+      (e.tipus === "festa_passa" && !(r.demanades || []).length ? "" :
+      seccio("baixades", `${e.tipus === "festa_passa" ? "Baixades amb més qualitat" : "Baixades"}${enMarxa ? " fins ara" : ""}`, fets.length,
         fets.length ? `<p class="apagat petit">Han passat el control de qualitat (bitrate i tall de freqüències) i són a ${h(e.tipus === "remixos" ? S.ini.noms.noves + " › " + S.ini.noms.remixos : S.ini.noms.noves)}, etiquetades.</p>
           <table class="taula"><tbody>${fets.map((t) => `<tr><td>${t.title ? canco(t, t.grup ? ` <span class="etiqueta lila">triada</span>` : t.avis ? ` <span class="etiqueta avis" title="No dura el mateix que la d'Spotify: potser és l'Extended o una altra versió. Escolta-la.">${h(t.avis)}</span>` : "") : h(t.nom)}</td><td>${khzBarra(t.khz, minim, t.path)}</td><td class="acc">${t.path ? botonsFitxer(t.path, { track: t.title ? t : null }) : t.title ? botoSpotify(t) : ""}</td></tr>`).join("")}</tbody></table>`
-          : `<p class="suau">${enMarxa ? "Encara cap. Van sortint a mesura que es baixen." : "Cap."}</p>`) +
+          : `<p class="suau">${enMarxa ? "Encara cap. Van sortint a mesura que es baixen." : "Cap."}</p>`)) +
       ((r.per_triar || []).length ? seccio("pertriar", "Per triar", perTriar.length, `<div id="a-tg"></div>`,
         { extra: perTriar.some((g) => g.tipus === "baixar" && g.opcions[0].semblanca === "alta") ? `<button class="btn petit" id="a-tg-clares">${ico("check")}Triar les clares</button>` : "" }) : "") +
       (rebutjats.length ? seccio("rebutjades", "Descartades pel control de qualitat", rebutjats.length,
         `<p class="apagat petit">Fitxers que s'havien baixat però <b>no eren bons</b>: tallats per sota de ${minim} kHz (mp3 de menys qualitat «inflats» a 320), de menys kbps, duplicats d'una que ja tenies, o que no he sabut de quina cançó eren. <b>S'han esborrat</b>; quan era per qualitat, he buscat la cançó a una altra font.</p>
           <p class="suau petit">Cada fitxer que no passa el control s'esborra i el programa prova <b>una altra font</b> de la mateixa cançó (sense tornar a la que ha fallat). Si cap no arriba, la busca amb un nom més senzill i, si en troba, surt a Per triar.</p>
           <table class="taula"><tbody>${rebutjats.map((x) => `<tr><td>${h(x.canco || x.nom)}${x.canco ? `<div class="suau petit">${h(x.nom)}</div>` : ""}</td><td class="suau petit">${h(x.motiu)}</td><td class="petit">${x.despres ? `<span class="${x.ok ? "ok" : "suau"}">${x.ok ? "✓ " : "→ "}${h(x.despres)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`, { plegada: true }) : "") +
-      (enMarxa
+      (e.tipus === "festa_passa" && !(r.demanades || []).length ? "" : enMarxa
         ? seccio("perbaixar", "Per baixar", r.pendents != null ? r.pendents : falta.length,
           `<p class="apagat petit">Les vaig buscant. Les que surten passen a «Baixades» i ja les pots escoltar.</p>
             ${falta.length ? `<div class="per-baixar">${falta.slice(0, 300).map((t) => `<span class="pb">${t.cover_petita ? `<img src="${h(t.cover_petita)}" alt="">` : ""}<span><b>${h(t.title)}</b><small>${h((t.artists || []).join(", "))}</small></span></span>`).join("")}</div>` : ""}`, { gira: true })
         : seccio("notrobades", e.estat === "aturada" ? "No baixades" : "No trobades", fallats.length,
           fallats.length ? `<table class="taula"><tbody>${fallats.map((t, i) => `<tr><td>${t.title ? canco(t) : h(t.artista + " - " + t.titol)}</td><td class="acc">${t.title ? botoSpotify(t) : ""}${t.title ? `<button class="ico" title="Buscar-la tu mateix a Soulseek" data-ama="${i}">${ico("cerca")}</button>` : ""}</td></tr>`).join("")}</tbody></table>
-            <p class="apagat petit">Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">Totes trobades!</p>`)) +
+            <p class="apagat petit">${e.tipus === "festa_passa" ? "Les de la festa segueixen a la seva carpeta: hi pots tornar més tard. " : ""}Sovint és qüestió d'hora: al vespre i el cap de setmana hi ha molta més gent connectada.</p>` : `<p class="suau">Totes trobades!</p>`)) +
       ((r.gates || []).length ? seccio("gates", "Descàrrega gratuïta a SoundCloud (a mà)", r.gates.length,
         `<p class="suau petit">L'artista la regala però demana seguir-lo abans. Fes-ho des del navegador:</p><table class="taula"><tbody>${r.gates.map((g) => `<tr><td><b>${h(g.title)}</b><div class="suau petit">${h(g.artists.join(", "))}${g.per ? " · per a " + h(g.per) : ""}</div></td><td class="acc"><button class="btn petit" data-url="${h(g.gate)}">${ico("link")}Obrir</button></td></tr>`).join("")}</tbody></table>`) : "") +
-      (fets.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('noves')">${ico("moure")}Següent pas: revisar les noves</button></div>` : "");
+      (fets.length + passades.length && !enMarxa ? `<div class="fila mt"><span class="espai"></span><button class="btn prim" onclick="mostra('noves')">${ico("moure")}Següent pas: revisar les noves</button></div>` : "");
     lligaSeccions(d);
     if ($("#a-tg", d)) {
       const repinta = () => pintaResultat(e);

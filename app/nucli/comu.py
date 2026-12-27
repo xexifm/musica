@@ -156,7 +156,7 @@ def _spotify_si_pot(f, cfg):
 def track_publica(t):
     """Una canco per enviar a la finestra (sense res que no es pugui serialitzar)."""
     return {k: t.get(k) for k in ("id", "title", "artists", "album", "year", "cover",
-                                  "cover_petita", "dur", "llista", "clau", "ignorada", "tens")}
+                                  "cover_petita", "dur", "llista", "clau", "ignorada", "tens", "festa")}
 
 
 def _arrels(cfg, quina):

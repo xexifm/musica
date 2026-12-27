@@ -619,7 +619,7 @@ th.ordena.on { color: var(--cia); }
 /* resultat d'una feina: seccions iguals i plegables */
 .seccio .sec-cap { gap: 10px; cursor: pointer; user-select: none; }
 .seccio .sec-cap h2 { margin: 0; display: flex; align-items: center; gap: 8px; }
-.seccio .sec-n { font-size: 13px; font-weight: 600; color: var(--suau); background: rgba(255, 255, 255, .07); padding: 1px 9px; border-radius: 99px; }
+.sec-n { font-size: 13px; font-weight: 600; color: var(--suau); background: rgba(255, 255, 255, .07); padding: 1px 9px; border-radius: 99px; }
 .seccio .sec-cos { margin-top: 10px; }
 .seccio.plegat { padding-top: 12px; padding-bottom: 12px; }
 .seccio .sec-cap:hover .act-fletxa { color: var(--text); }

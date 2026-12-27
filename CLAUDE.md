@@ -538,6 +538,12 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      rekordbox.xml; `revisa_versio` si, kHz no; el 2n intent, de seguida amb `consulta_simple`; si res arriba en `LENTA` s
      i hi ha peticions noves, talla el lot. Sense Soulseek no es gasten intents. La finestra no toca `festa.json` mentre
      corre: `festa.ordena(clau, "torna"|"treu")` ho encua. Es pot continuar 12 h (no per la data). A la cua, la pantalla ho diu.
+   - **Despres de la festa** (demanat per l'usuari, 27/12): `festa.passa` (feina `festa_passa`, pantalla Mode festa > "Quines
+     et quedes?"). Les de la festa (>=192, sense kHz) constaven com a "ja la tens" i la versio bona no es baixava mai. Les
+     bones van a 1 Noves tal com son (sense el genere "Automatic", amb l'any de la canco); les altres passen per `baixar()`
+     amb `t["festa"]` = la ruta de la copia: `a_nou` crida `festa.rellevada` (hereda el genere i l'energia de l'usuari i la
+     copia va a la paperera), tambe si surt a Per triar i la tria dies despres. Sense cap de millor, es queda on era.
+     `opcions["mes"]`/`["seccions"]` de `baixar()`: per fer-lo servir dins d'una altra feina.
    - **L'any** (`dades.any_original`): Spotify dona el de l'ALBUM (sovint una reedicio). Mesurat amb 60 classics, +-1 any:
      iTunes 54, el de l'album 31, MusicBrainz 7 de 20. Es pren el mes antic dels que han trobat la canco, i nomes es
      proposa si no en tens o el teu es mes nou. Tambe en baixar (`any_de_debo` a `a_nou`; a la festa no, per rapidesa).

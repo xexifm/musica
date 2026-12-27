@@ -52,9 +52,11 @@ async function pintaFesta(primer) {
         <li><div><b>Abans:</b> a Spotify, fes una llista i activa «Convida col·laboradors». Passa l'enllaç (o el codi QR) a la gent. Necessiten compte d'Spotify.</div></li>
         <li><div><b>A rekordbox (un sol cop):</b> crea una <b>llista intel·ligent</b> amb la regla <i>Gènere és «${h(cfg.genere || "Automatic")}»</i> i activa l'anàlisi automàtica en importar.</div></li>
         <li><div><b>Durant la festa:</b> les peticions es baixen soles, unes quantes alhora (d'1 a 5 minuts; alguna no sortirà). Quan n'hi ha de noves, al rekordbox: <b>rekordbox xml › Musica › Festes › Festa ${avui}</b> › clic dret › <b>Importar</b>. S'analitzen soles i surten a la llista intel·ligent.</div></li>
-        <li><div><b>Després:</b> les de la festa són a la seva carpeta. Les pots repassar (Qualitat, Dades d'Spotify) i quedar-te-les, o esborrar la carpeta.</div></li></ol></div>
+        <li><div><b>Després:</b> les de la festa són a la seva carpeta. Marca aquí sota (<i>Quines et quedes?</i>) les que et vulguis quedar i clica <b>Passar a la col·lecció</b>; la resta, les pots esborrar amb la carpeta.</div></li></ol></div>
     </div>
-    ${e && e.peticions.length ? `<div class="targeta mt"><div class="fila mb"><h2 style="margin:0">Última festa: ${h(e.data)} · ${h(e.nom || "")}</h2><span class="espai"></span><button class="btn" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Obrir la carpeta</button></div>${taulaPeticions(e)}</div>` : ""}`;
+    <div id="fs-passar"></div><div id="fs-ultima"></div>`;
+  pintaUltimaFesta(e);
+  carregaPassar(e);
   const comenca = async (nova) => {
     const id = $("#fs-llista").value;
     if (!id) return toast("Tria la llista de la festa.", "avis");
@@ -66,7 +68,56 @@ async function pintaFesta(primer) {
   };
   if ($("#fs-continua")) $("#fs-continua").onclick = () => { $("#fs-llista").value = e.llista; comenca(false); };
   $("#fs-nova").onclick = () => comenca(!!potContinuar);
+}
+
+// les peticions de l'ultima festa (les que encara es poden passar surten a l'altra taula)
+function pintaUltimaFesta(e) {
+  const hi = new Set((S.festaPassar ? S.festaPassar.cancons : []).map((x) => x.path));
+  const peticions = e ? e.peticions.filter((p) => !(p.estat === "llesta" && hi.has(p.path))) : [];
+  $("#fs-ultima").innerHTML = peticions.length ? `<div class="targeta mt"><div class="fila mb"><h2 style="margin:0">${hi.size ? "Altres peticions de l'última festa" : "Última festa"}: ${h(e.data)} · ${h(e.nom || "")}</h2><span class="espai"></span><button class="btn" data-mostra='${q(e.carpeta)}'>${ico("carpeta")}Obrir la carpeta</button></div>${taulaPeticions({ ...e, peticions })}</div>` : "";
   lligaPeticions();
+}
+
+/* DESPRES DE LA FESTA: quines et quedes. Les bones van a 1 Noves tal com son i, de les altres
+   (menys kbps, o tallades), se'n busca una de bona com en una baixada normal. */
+async function carregaPassar(e) {
+  if (S.festaPassar) pintaPassar();
+  const r = await feina("festa_fitxers");
+  if (!teResultat(r) || S.vista !== "festa" || !$("#fs-passar")) return;
+  S.festaPassar = r.resultat;
+  S.passarTriades = new Set([...(S.passarTriades || [])].filter((p) => S.festaPassar.cancons.some((x) => x.path === p && !x.tens)));
+  pintaPassar();
+  pintaUltimaFesta(e);
+}
+function pintaPassar() {
+  const P = S.festaPassar, c = $("#fs-passar");
+  if (!c) return;
+  if (!P.cancons.length) { c.innerHTML = ""; return; }
+  const T = S.passarTriades = S.passarTriades || new Set();
+  c.innerHTML = `<div class="targeta mt"><div class="fila"><h2 style="margin:0">Quines et quedes? <span class="sec-n">${num(P.cancons.length)}</span></h2><span class="espai"></span>${botonsMarca("passar")}</div>
+      <p class="suau petit">Durant la festa es baixen de pressa, sense mirar-ne bé la qualitat. De les que marquis, les bones van a <b>${h(S.ini.noms.noves)}</b> tal com són i, de les altres, en busco una de millor.</p>
+      <table class="taula"><thead><tr><th></th><th>Cançó</th><th>Festa</th><th class="num">kbps</th><th>kHz</th><th></th></tr></thead><tbody>
+      ${P.cancons.map((x) => `<tr><td style="width:34px"><input type="checkbox" data-p="${h(x.path)}" ${T.has(x.path) ? "checked" : ""} ${x.tens ? "disabled" : ""}></td>
+        <td>${canco({ title: x.titol, artists: [x.artista] }, x.tens ? ` <span class="etiqueta ok" title="${h(x.tens)}">ja la tens</span>` : "")}</td><td class="suau petit" style="white-space:nowrap">${h(x.festa)}</td>
+        <td class="num" ${x.br && x.br < P.kbps - 5 ? `style="color:var(--err)"` : ""}>${x.br || ""}</td><td>${khzBarra(x.khz, P.minim, x.path)}</td>
+        <td class="acc">${botonsFitxer(x.path, { track: { artista: x.artista, titol: x.titol } })}</td></tr>`).join("")}</tbody></table></div>
+    <div class="barra-accio"><span class="suau"><b style="color:var(--text)" id="fs-n">${T.size}</b> marcades</span><span class="espai"></span>
+      <button class="btn prim gran" id="fs-passa">${ico("moure")}Passar a la col·lecció</button></div>`;
+  lligaMarca("passar", () => P.cancons.filter((x) => !x.tens).map((x) => x.path), T, pintaPassar);
+  $$("input[data-p]", c).forEach((x) => (x.onchange = () => { x.checked ? T.add(x.dataset.p) : T.delete(x.dataset.p); $("#fs-n").textContent = T.size; }));
+  $("#fs-passa").onclick = async () => {
+    const paths = P.cancons.filter((x) => T.has(x.path)).map((x) => x.path);
+    if (!paths.length) return toast("Marca les cançons que et vols quedar.", "avis");
+    if (!(await confirma("Passar a la col·lecció", `${paths.length === 1 ? "Aquesta cançó anirà" : `Aquestes ${paths.length} cançons aniran`} a ${h(S.ini.noms.noves)}, per posar-hi gènere i energia com a les altres. Si alguna no té prou qualitat, en busco una de bona i la de la festa va a la paperera; si no en trobo cap, es queda on és.<br><br>Al rekordbox, a la llista de la festa hi sortiran com a fitxers que falten: ja les en pots treure.`, "Passar-les"))) return;
+    deixaAnar(paths);
+    T.clear(); S.festaPassar = null;
+    mostra("activitat");
+    const r = await feina("festa_passa", { paths, _titol: `Passant ${paths.length === 1 ? "una cançó" : paths.length + " cançons"} de la festa a la col·lecció` });
+    if (!teResultat(r)) return;
+    S.tauler = null; S.comparacio = null; S.nov = null; S.moure = null;
+    const n = (r.resultat.passades || []).length + (r.resultat.fets || []).length, t = (r.resultat.per_triar || []).length, no = (r.resultat.fallats || []).length;
+    avisFet(`${n} ${n === 1 ? "cançó" : "cançons"} de la festa a ${h(S.ini.noms.noves)}.${t ? ` ${t} per triar.` : ""}${no ? ` ${no} es ${no === 1 ? "queda" : "queden"} a la carpeta de la festa: no n'he trobat cap de millor.` : ""}`);
+  };
 }
 
 // una altra feina fa servir Soulseek: abans la festa quedava a la cua i la pantalla no en deia res
@@ -84,7 +135,7 @@ function pintaFestaEnCua(e) {
 function taulaPeticions(e) {
   return `<table class="taula fixa"><colgroup><col><col style="width:130px"><col style="width:110px"><col style="width:215px"></colgroup><tbody>${e.peticions.map((p) => {
     const [cls, txt] = ESTAT_PETICIO[p.estat] || ["", p.estat];
-    return `<tr><td>${canco(p)}</td><td><span class="etiqueta ${cls}">${txt}</span>${p.estat === "no_trobada" ? `<div class="apagat petit">${p.intents === 1 ? "1 intent" : p.intents + " intents"}</div>` : ""}${p.motiu || p.avis ? `<div class="apagat petit">${h(p.motiu || p.avis)}</div>` : ""}</td>
+    return `<tr><td>${canco(p)}</td><td><span class="etiqueta ${cls}">${p.passada ? "passada" : txt}</span>${p.estat === "no_trobada" ? `<div class="apagat petit">${p.intents === 1 ? "1 intent" : p.intents + " intents"}</div>` : ""}${p.motiu || p.avis ? `<div class="apagat petit">${h(p.motiu || p.avis)}</div>` : ""}</td>
       <td class="num apagat">${haFet(p.llesta || p.quan)}</td><td class="acc">${p.path ? botonsFitxer(p.path, { track: p }) : botoSpotify(p) + botonsPeticio(p)}</td></tr>`;
   }).join("")}</tbody></table>`;
 }

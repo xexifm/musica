@@ -355,8 +355,17 @@ rekordbox.
 3. Al rekordbox: **rekordbox xml › Musica › Festes › Festa <data>** › clic
    dret › **Importar**. S'analitzen soles i surten a la llista intel·ligent.
    El rekordbox no rellegeix el XML sol: fes-ho quan vegis que n'han arribat.
-4. **Després**: *Aturar la festa*. Les cançons queden a la carpeta de la festa:
-   les pots repassar (Qualitat, Dades d'Spotify) i quedar-te-les, o esborrar la carpeta.
+4. **Després**: *Aturar la festa*. A la mateixa pantalla, a **Quines et quedes?**,
+   surten les cançons que encara són a les carpetes de les festes. Marca les que
+   vulguis i clica **Passar a la col·lecció**:
+   - les que tenen prou qualitat (320 kbps i el mínim de kHz) van a `1 Noves`, i
+     d'allà segueixen el camí de sempre (*Revisar les noves*);
+   - de les altres, en busca una de bona. Quan la té, la de la festa va a la
+     paperera; si no en troba cap, es queda on és i hi pots tornar més tard.
+
+   Al rekordbox, les que has passat sortiran com a fitxers que falten a la llista
+   de la festa: les en pots treure. La resta de cançons, les pots esborrar amb la
+   carpeta.
 
 Mentre la festa està en marxa, la resta de baixades esperen (Soulseek només
 deixa una connexió per usuari) i el programa ha d'estar obert. Si en comences una

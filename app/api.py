@@ -45,6 +45,8 @@ FEINES = {
     "tauler": ("Llegint la col.leccio", lambda f: biblioteca.estadistiques(f), False),
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
     "festa": ("Mode festa", accions.festa, True),
+    "festa_fitxers": ("Mirant les de la festa", accions.festa_fitxers, False),
+    "festa_passa": ("Passant les de la festa a la col.leccio", accions.festa_passa, True),
     "desfes": ("Desfent l'ultim etiquetatge", etiquetes.desfes, True),
     "generes_proposa": ("Proposant la teva llista de generes", classifica.proposa_generes, False),
     "classifica": ("Proposant genere i energia", classifica.proposa, False),   # es pot aplicar mentre busca
@@ -339,7 +341,7 @@ class Api:
         r = f.resultat or {}
         if f.estat == "error":
             text = f.error[:180]
-        elif f.tipus in ("baixar", "remixos", "al_dia"):
+        elif f.tipus in ("baixar", "remixos", "al_dia", "festa_passa"):
             text = "%d baixades, %d no trobades." % (len(r.get("fets", [])), len(r.get("fallats", r.get("sense", []))))
         elif f.tipus == "millors":
             text = "%d cancons amb opcions per triar." % len(r.get("per_triar", []))
@@ -683,6 +685,11 @@ def _per_reprendre(f, args, kw):
         kw["cancons"] = falten
     elif f.tipus == "millors" and "paths" in kw:
         falten = [p for p in kw["paths"] if p not in set(r.get("mirades", []))]
+        if not falten:
+            return None
+        kw["paths"] = falten
+    elif f.tipus == "festa_passa" and "paths" in kw:
+        falten = [p for p in kw["paths"] if os.path.isfile(p)]       # les passades ja no son a la festa
         if not falten:
             return None
         kw["paths"] = falten

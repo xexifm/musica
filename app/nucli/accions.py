@@ -60,12 +60,14 @@ from .duplicats import (
 from .cerca import (
     cerca_soulseek,
     cerca_spotify)
-from .festa import festa
+from .festa import festa, passa as festa_passa, per_passar as festa_fitxers
 from .diagnostic import (
     diagnostic)
 
 __all__ = [
     "festa",
+    "festa_fitxers",
+    "festa_passa",
     "_arrel",
     "_bitrate",
     "_carpetes",

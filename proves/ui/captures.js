@@ -66,6 +66,18 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => { window.__FESTA = "feta"; mostra("festa"); });
   await espera(900);
   await pg.screenshot({ path: path.join(SORTIDA, "festa-feta.png") });
+  // despres de la festa: passar-les a la col.leccio
+  await pg.click('[data-marca="passar"]');
+  await pg.evaluate(() => { $("#fs-passar").scrollIntoView(); });
+  await espera(400);
+  await pg.screenshot({ path: path.join(SORTIDA, "festa-passar.png") });
+  await pg.click("#fs-passa");
+  await espera(400);
+  await pg.screenshot({ path: path.join(SORTIDA, "festa-passar-confirma.png") });
+  await pg.click("#modal .btn.prim");
+  await espera(1500);
+  if ((await pg.evaluate(() => S.vista)) !== "activitat") errors.push("Passar a la col.leccio no porta a Activitat");
+  await pg.screenshot({ path: path.join(SORTIDA, "festa-passada.png") });
   await pg.evaluate(() => { window.__FESTA = "feta"; mostra("inici"); });
   await espera(500);
   // Inici: clicar una barra ensenya les seves cancons

@@ -18,14 +18,19 @@ durant la sessio, i el programa les baixa soles i les posa al rekordbox.xml.
 
 L'estat es desa a %LOCALAPPDATA%\\Musica\\festa.json: si tanques i tornes a
 obrir el programa (encara que hagi passat la mitjanit), la festa continua on era.
+
+Despres de la festa (passa): les que triis passen a 1 Noves, com qualsevol altra
+de nova. Les que no tenen prou qualitat es tornen a buscar com una baixada normal.
 """
 import os
 import re
 import shutil
 import time
 
-from . import biblioteca, config, dades, etiquetes
-from .baixar import Baixada, _genere_original, _lot, _semblanca, consulta_csv, consulta_simple, revisa_versio
+from . import biblioteca, config, dades, etiquetes, sistema
+from .baixar import (Baixada, _genere_original, _lot, _semblanca, baixar, consulta_csv, consulta_simple,
+                     mou_amb_paciencia, revisa_versio)
+from .comu import _bitrate, _durada, _espectre, _spotify_si_pot, mesura_khz
 from .feines import escriu_report
 from .soulseek import SenseSoulseek, Sockseek
 from .spotify import Spotify
@@ -97,6 +102,11 @@ def nova_o_continua(cfg, llista_id, nom_llista, nova=False):
 
 
 def _ordre(e, clau, que):
+    if que.startswith("ara:"):              # clau = la ruta d'abans: el fitxer ha passat a 1 Noves
+        seves = [p for p in e["peticions"].values() if p.get("path") == clau]
+        for p in seves:
+            p.update(path=que[4:], passada=True)
+        return bool(seves)
     p = e["peticions"].get(clau)
     if not p:
         return False
@@ -312,7 +322,6 @@ class _Festa:
         self.canvis, self.ultima = True, time.time()
         f.say("   OK  %s%s" % (os.path.basename(desti), "  (%s)" % avis if avis else ""))
         _desa(e)
-        from . import sistema
         if not sistema.finestra_al_davant():
             sistema.notifica_fons("Ja tens: " + p["title"], ", ".join(p["artists"]) + "  (Festa)")
         return True
@@ -331,11 +340,7 @@ class _Festa:
         if not self.canvis or (not ja and time.time() - self.exportat < ENTRE_XML):
             return
         self.canvis, self.exportat = False, time.time()
-        try:
-            from . import organitza
-            organitza.exporta_rekordbox(self.f)
-        except Exception as ex:      # noqa: BLE001
-            self.f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % ex)
+        _posa_al_rekordbox(self.f)
 
     def progres(self):
         n = _comptes(self.e)
@@ -344,6 +349,210 @@ class _Festa:
 
 def _nom(p):
     return "%s - %s" % (", ".join(p["artists"]), p["title"])
+
+
+# ---------------------------------------------------------------------------
+#  DESPRES DE LA FESTA: PASSAR-LES A LA COL.LECCIO
+# ---------------------------------------------------------------------------
+def _arrel_festes(cfg, k):
+    return os.path.join(k["coleccio"], cfg["festa"].get("subcarpeta") or "Festa") if k["coleccio"] else ""
+
+
+def _a_les_festes(p, arrel):
+    return bool(arrel) and os.path.normcase(os.path.abspath(p)).startswith(os.path.normcase(os.path.abspath(arrel)) + os.sep)
+
+
+def _index_sense_festes(k, arrel):
+    """El que tens de debo: una copia de la festa (sense control de qualitat) no compta."""
+    return biblioteca.Index([(p, e) for p, e in biblioteca.escaneja([k["coleccio"], k["noves"]], None)
+                             if not _a_les_festes(p, arrel)])
+
+
+def per_passar(f=None):
+    """Les cancons que encara son a les carpetes de les festes (totes, no nomes l'ultima)."""
+    cfg = config.carrega()
+    k = config.carpetes(cfg)
+    arrel = _arrel_festes(cfg, k)
+    out = []
+    if os.path.isdir(arrel):
+        idx = _index_sense_festes(k, arrel)
+        for p in biblioteca.fitxers_audio(arrel, nomes_mp3=True):
+            e = biblioteca.info(p) or {}
+            art, tit = biblioteca.art_tit(p)
+            ja, mateixa = idx.busca(art, tit)
+            out.append({"path": p, "artista": art, "titol": tit, "br": _bitrate(p), "khz": biblioteca.khz_de(p),
+                        "festa": os.path.relpath(p, arrel).split(os.sep)[0], "sid": e.get("sid") or "",
+                        "tens": ja if ja and mateixa else ""})
+        out.sort(key=lambda x: (sa(x["artista"]), sa(x["titol"])))
+        out.sort(key=lambda x: x["festa"], reverse=True)
+    return {"cancons": out, "minim": float(cfg["qualitat"]["khz_minim"]), "kbps": int(cfg["qualitat"]["kbps_minim"])}
+
+
+def _canvia_path(vell, nou):
+    """La peticio segueix el fitxer (si no, l'ultima festa sortiria sense les que ja has passat)."""
+    if _corre[0]:
+        _ordres.append((vell, "ara:" + nou))
+        return
+    e = estat()
+    if e and _ordre(e, vell, "ara:" + nou):
+        config.escriu_json(ruta_estat(), e)
+
+
+def _genere_auto(cfg):
+    return (cfg["festa"].get("genere") or "").strip().lower()
+
+
+def _carpeta_fora(p):
+    try:
+        os.rmdir(os.path.dirname(p))          # nomes si ha quedat buida
+    except OSError:
+        pass
+
+
+def rellevada(f, vella, nova):
+    """Ja tens la versio bona d'una de la festa (baixar.a_nou): hereta el genere i l'energia que hi haguessis
+       posat tu (no l'"Automatic") i la de la festa va a la paperera."""
+    cfg = config.carrega()
+    e = biblioteca.info(vella) or {}
+    g = (e.get("g") or "").strip()
+    teu = {"energia": e.get("al") or "", "genere": g if g.lower() != _genere_auto(cfg) else ""}
+    teu = {x: v for x, v in teu.items() if v}
+    try:
+        if teu:
+            etiquetes.escriu_camps(nova, teu)
+            biblioteca.oblida(nova)
+            if "genere" in teu and biblioteca.genere_teu(e):
+                biblioteca.desa_genere_teu(nova, g)
+        sistema.a_la_paperera(vella)
+    except Exception as ex:      # noqa: BLE001 - la bona ja hi es: com a molt, en queden dues
+        f.say("   !! La de la festa s'ha quedat on era (%s): %s" % (os.path.basename(vella), ex))
+        return
+    biblioteca.oblida(vella)
+    _canvia_path(vella, nova)
+    _carpeta_fora(vella)
+
+
+def _passa_bona(f, cfg, p, noves):
+    """Una que ja te prou qualitat: a 1 Noves tal com es, sense el genere "Automatic" i amb l'any de la canco
+       (a la festa, per anar de pressa, es queda el de l'album). None si alla ja n'hi ha una amb aquell nom."""
+    desti = os.path.join(noves, os.path.basename(p))
+    if os.path.exists(desti):
+        return None
+    e = dict(biblioteca.info(p) or {})
+    art, tit = biblioteca.art_tit(p)
+    os.makedirs(noves, exist_ok=True)
+    mou_amb_paciencia(p, desti)
+    biblioteca.mou_fitxer(p, desti)
+    camps = {}
+    if (e.get("g") or "").strip() and e["g"].strip().lower() == _genere_auto(cfg):
+        camps["genere"] = ""
+    any_ = dades.any_de_debo(art, tit, e["y"], _durada(desti)) if e.get("y") else ""
+    if any_ and any_ != e["y"]:
+        camps["any"] = any_
+    if camps:
+        try:
+            etiquetes.escriu_camps(desti, camps)
+            biblioteca.oblida(desti)
+        except Exception as ex:      # noqa: BLE001 - ja es al seu lloc
+            f.say("   !! %s: %s" % (os.path.basename(desti), ex))
+    _canvia_path(p, desti)
+    _carpeta_fora(p)
+    return desti
+
+
+def _track_de(p, peticions, sp):
+    """La canco d'Spotify d'un fitxer de la festa, per tornar-la a buscar."""
+    t = next((dict(x) for x in peticions if x.get("path") == p), None)
+    sid = biblioteca.sid_de(p)
+    if t is None and sid and sp is not None:          # d'una festa d'abans
+        try:
+            t = sp.canco(sid)
+        except Exception:      # noqa: BLE001 - amb les etiquetes tambe es pot
+            t = None
+    if t is None:
+        art, tit = biblioteca.art_tit(p)
+        t = {"id": sid, "title": tit, "artists": [a.strip() for a in art.split(", ") if a.strip()] or [art],
+             "year": (biblioteca.info(p) or {}).get("y", ""), "dur": _durada(p)}
+    t = {x: t.get(x) for x in ("id", "title", "artists", "album", "year", "cover", "cover_petita", "dur")}
+    return dict(t, clau=clau_canco(t["artists"], t["title"]), llista="Festa", festa=p)
+
+
+def passa(f, paths):
+    """Les de la festa que et vols quedar, a 1 Noves. A la festa mana la rapidesa (des de 192 kbps i sense mirar
+       els kHz), i despres constaven com a tingudes: la versio bona no es baixava mai."""
+    cfg = config.carrega()
+    k = config.carpetes(cfg)
+    arrel, esp = _arrel_festes(cfg, k), _espectre()
+    if esp is None:
+        raise RuntimeError("Per mirar la qualitat cal ffmpeg i numpy. Torna a obrir el programa amb Musica.bat "
+                           "perque els instal.li.")
+    min_br, min_khz = int(cfg["qualitat"]["kbps_minim"]), float(cfg["qualitat"]["khz_minim"])
+    paths = [p for p in paths if os.path.isfile(p) and _a_les_festes(p, arrel)]
+    passades, ja_hi_son, buscar = [], [], []
+    res = {"passades": passades, "ja_hi_son": ja_hi_son, "fets": [], "per_triar": [], "rebutjats": [], "gates": [],
+           "demanades": []}
+    f.parcial = res
+    f.say("== Passant %d cancons de la festa a %s ==" % (len(paths), config.NOMS["noves"]))
+    f.say("   Les que tenen prou qualitat (%d kbps i %.0f kHz) hi van tal com son; les altres les torno a buscar." % (
+        min_br, min_khz))
+    idx = _index_sense_festes(k, arrel)
+    mirar = []
+    for p in paths:
+        ja, mateixa = idx.busca(*biblioteca.art_tit(p))
+        if ja and mateixa:
+            ja_hi_son.append({"nom": os.path.basename(p), "path": ja})
+            f.say("   ==  %s: ja la tens fora de la festa (%s)" % (os.path.basename(p), ja))
+        elif 0 < (_bitrate(p) or 0) < min_br - 5:
+            buscar.append(p)                          # no cal ni escoltar-la
+        else:
+            mirar.append(p)
+    khz = {p: biblioteca.khz_de(p) for p in mirar}
+    khz.update(mesura_khz(f, [p for p in mirar if khz[p] is None], esp))
+    # (si no es pot mesurar pero sona be, es dona per bona: com a espectre.es_bona)
+    bona = {p: khz[p] >= min_khz if khz[p] is not None else not esp.trencada(p) for p in mirar}
+    f.comprova()
+    for i, p in enumerate(mirar, 1):
+        f.comprova()
+        f.progres(i - 1, len(mirar), "Passant: " + os.path.basename(p))
+        desti = _passa_bona(f, cfg, p, k["noves"]) if bona[p] else None
+        if desti:
+            art, tit = biblioteca.art_tit(desti)
+            passades.append({"path": desti, "nom": os.path.basename(desti), "artista": art, "titol": tit, "khz": khz[p]})
+            f.say("   OK  %s%s" % (os.path.basename(desti), "  (%.1f kHz)" % khz[p] if khz[p] else ""))
+        elif bona[p]:
+            ja_hi_son.append({"nom": os.path.basename(p), "path": os.path.join(k["noves"], os.path.basename(p))})
+            f.say("   ==  %s: a %s ja n'hi ha una amb aquest nom" % (os.path.basename(p), config.NOMS["noves"]))
+        else:
+            buscar.append(p)
+    biblioteca.desa_cau()
+    seccions = [("PASSADES A %s  (ja tenien prou qualitat)" % config.NOMS["noves"].upper(), "", ["   " + x["nom"] for x in passades]),
+                ("JA LES TENIES FORA DE LA FESTA  (no les he tocat)", "", ["   " + x["nom"] for x in ja_hi_son] or None)]
+    if passades:
+        _posa_al_rekordbox(f)                # ja: si despres la cerca falla, que no hi quedin rutes velles
+    if buscar:
+        sp = _spotify_si_pot(f, cfg)
+        peticions = list(((estat() or {}).get("peticions") or {}).values())
+        f.say("")
+        f.say("   %d no arriben a la qualitat minima: en busco una de bona. La de la festa es queda fins que la tingui." % len(buscar))
+        tracks = [_track_de(p, peticions, sp) for p in buscar]
+        r = baixar(f, tracks, {"mes": {"passades": passades, "ja_hi_son": ja_hi_son}, "seccions": seccions})
+        res = dict(r, passades=passades, ja_hi_son=ja_hi_son)
+    else:
+        escriu_report(f, "Passar les de la festa", [("Passades", len(passades)), ("Ja les tenies", len(ja_hi_son))], seccions)
+    if passades and not res["fets"]:
+        from . import noves                  # (si se n'ha baixat alguna, ja ho ha fet baixar)
+        noves.precalcula(f)
+    if res["fets"]:
+        _posa_al_rekordbox(f)
+    return res
+
+
+def _posa_al_rekordbox(f):
+    try:
+        from . import organitza
+        organitza.exporta_rekordbox(f)
+    except Exception as ex:      # noqa: BLE001 - les cancons ja son al seu lloc
+        f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % ex)
 
 
 def festa(f, llista, nom="", nova=False):
