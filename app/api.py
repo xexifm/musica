@@ -37,6 +37,7 @@ FEINES = {
     "baixa_resultat": ("Baixant un resultat", accions.baixa_resultat, True),
     "per_moure": ("Mirant que es pot moure", organitza.per_moure, False),
     "noves": ("Revisant les noves", noves.revisa, False),
+    "noves_dup": ("Quedant-me amb una de les dues", noves.resol_dup, False),
     "noves_aplica": ("Aplicant i movent les noves", noves.aplica, True),
     "moure": ("Movent a la col.leccio", organitza.mou, True),
     "neteja_noms": ("Traient els (2) dels noms", organitza.neteja_noms, True),
@@ -716,7 +717,7 @@ def _per_reprendre(f, args, kw):
         if not falten:
             return None
         kw["paths"] = falten
-    elif f.tipus in ("etiquetar_aplica", "tria_opcio", "substitueix", "moure", "noves_aplica", "duplicats_aplica", "neteja_noms"):
+    elif f.tipus in ("etiquetar_aplica", "tria_opcio", "substitueix", "moure", "noves_aplica", "duplicats_aplica", "noves_dup", "neteja_noms"):
         return None          # son rapides i les ha demanat l'usuari un cop: no es continuen soles
     return args, kw
 

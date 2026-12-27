@@ -744,6 +744,19 @@ th.ordena.on { color: var(--cia); }
 .etiqueta.punts { font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
 .nv-taula .khz { grid-template-columns: 70px 40px; }
 .nv-taula td.acc { white-space: nowrap; }
+.nv-dades { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.nv-dada { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.nv-dada.off { opacity: .75; }
+.nv-dada input[type=text] { width: 150px; padding: 3px 8px; font-size: 13px; }
+.nv-dada input.any { width: 62px; }
+.nv-dada img { border-radius: 5px; object-fit: cover; }
+.nv-taula tr:has(+ .nv-dup) > td { border-bottom: 0; }
+.nv-dup > td { padding-top: 0; }
+.targeta:has(> .nv-taula) { container-type: inline-size; }
+.nv-dup-c { position: sticky; left: 10px; box-sizing: border-box; width: calc(100cqw - 20px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--sup2); border: 1px solid var(--vora); border-radius: 10px; padding: 8px 12px; }
+.nv-dup-c .txt { flex: 1 1 260px; white-space: normal; }
+.nv-dup-c .khz { flex: none; }
+.nv-dup-b { display: flex; flex-wrap: wrap; gap: 6px; }
 .tg-cov { flex: none; width: 40px; height: 40px; border-radius: 6px; overflow: hidden; display: grid; place-items: center; background: rgba(255, 255, 255, .05); }
 .tg-cov img { display: block; width: 40px; height: 40px; object-fit: cover; }
 .tg-cov .sense { width: 40px; height: 40px; display: grid; place-items: center; color: var(--apagat); }

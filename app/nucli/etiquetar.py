@@ -59,8 +59,9 @@ def _any(y):
 SENSE_XARXA = 5          # cancons seguides sense que contesti cap font: no hi ha connexio
 
 
-def etiquetar_proposa(f, quina, camps):
-    """'quina': una carpeta o una llista (el selector de carpetes de la finestra)."""
+def etiquetar_proposa(f, quina, camps, paths=None):
+    """'quina': una carpeta o una llista (el selector de carpetes de la finestra). paths: nomes aquests
+       fitxers (Revisar les noves), sense tocar el resultat parcial de la feina."""
     cfg = config.carrega()
     k = _carpetes(cfg)
     arrels = _arrels(cfg, quina)
@@ -77,7 +78,7 @@ def etiquetar_proposa(f, quina, camps):
         avisos.append("Spotify no està connectat: busco només a iTunes i MusicBrainz.")
     if "titol" in camps and any(not os.path.normcase(a).startswith(noves_dir) for a in arrels):
         avisos.append("El títol i l'artista només els repasso a %s: les altres ja les has revisat." % config.NOMS["noves"])
-    tots = fitxers_de(arrels)
+    tots = fitxers_de(arrels) if paths is None else [p for p in paths if os.path.isfile(p)]
     fitxers = [p for p in tots if etiquetes.es_mp3(p)]
     if len(tots) > len(fitxers):
         avisos.append("%d fitxers no són mp3 i no els puc repassar aquí." % (len(tots) - len(fitxers)))
@@ -98,7 +99,8 @@ def etiquetar_proposa(f, quina, camps):
         canvis[camp] = dada
     res = {"propostes": propostes, "arrel": arrel, "arrels": arrels, "feina_id": f.id, "avisos": avisos,
            "minim": float(cfg["etiquetes"].get("minim", 7.5))}
-    f.parcial = res                       # la finestra les va ensenyant a mesura que surten
+    if paths is None:
+        f.parcial = res                   # la finestra les va ensenyant a mesura que surten
     f.interna["caratules"] = caratules    # i les pots aplicar sense esperar que acabi
     remixos_dir = os.path.normcase(k["remixos"]) if k["remixos"] else "\0"
     pref = cfg["etiquetes"].get("prefix_remix") or ""
@@ -239,7 +241,7 @@ def etiquetar_aplica(f, feina_proposta, decisions):
                     pass
         copia.append({"path": desti, "abans": p, "canvis": fets_aqui, "tag": guarda})
         f.say("   %s: %s%s" % (prop["nom"], ", ".join(fet), ("  ->  " + os.path.basename(desti)) if desti != p else ""))
-        fets.append({"nom": os.path.basename(desti), "fet": fet})
+        fets.append({"nom": os.path.basename(desti), "fet": fet, "abans": p, "path": desti})
     if copia:
         etiquetes.desa_backup(copia)
         posa_al_dia(f, [x["path"] for x in copia])       # el rekordbox.xml i les llistes DJ (abans, no)

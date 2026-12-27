@@ -116,6 +116,39 @@ def parelles(empremtes):
     return [(int(x >> np.uint64(32)), int(x & np.uint64(0xFFFFFFFF))) for x in v[n >= 8]]
 
 
+def parelles_de(empremtes, nomes):
+    """Com parelles(), pero nomes les que tenen alguna de 'nomes' (indexs): molt mes rapid amb poques noves."""
+    np = espectre._numpy()
+    noves = [(i, np.unique(empremtes[i])) for i in sorted(nomes) if empremtes[i] is not None and len(empremtes[i])]
+    if not noves:
+        return []
+    tot = np.concatenate([u for _i, u in noves])
+    qui = np.concatenate([np.full(len(u), i, dtype=np.int64) for i, u in noves])
+    ordre = np.argsort(tot, kind="stable")
+    tot, qui = tot[ordre], qui[ordre]
+    # filtre: gairebe cap trama de la col.leccio no es a les noves, i aixi no cal ni buscar-la
+    def calaix(x):
+        return (x.astype(np.uint32) * np.uint32(2654435761)) >> np.uint32(10)
+    hi_son = np.zeros(1 << 22, dtype=bool)
+    hi_son[calaix(tot)] = True
+    out = set()
+    for j, e in enumerate(empremtes):
+        if e is None or not len(e):
+            continue
+        u = e[hi_son[calaix(e)]]
+        if len(u) < 8:
+            continue
+        u = np.unique(u)
+        a, b = np.searchsorted(tot, u, "left"), np.searchsorted(tot, u, "right")
+        trobades = [qui[a[a + k < b] + k] for k in range(8)]
+        trobades = np.concatenate(trobades)
+        if not len(trobades):
+            continue
+        ids, n = np.unique(trobades, return_counts=True)
+        out |= {(min(int(i), j), max(int(i), j)) for i, x in zip(ids, n) if x >= 8 and i != j}
+    return sorted(out)
+
+
 # ---------------------------------------------------------------------------
 #  A disc (empremtes.db): nomes s'escolta cada canco una vegada
 # ---------------------------------------------------------------------------

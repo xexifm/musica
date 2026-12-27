@@ -592,6 +592,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      internet plega de seguida; una familia de genere que ja no existeix no atura les propostes.
    - A la finestra, `noLlegida(e)`: "no ho he pogut llegir" no es el mateix que "no n'hi ha"; les taules amples es desplacen.
 
+62. **Revisar les noves: "ja la tens" i les dades que falten** (demanat per l'usuari, 27/12/2026; proves a
+   `test_noves_dades.py`):
+   - `duplicats.de_les_noves` (a `noves.revisa`): cada nova porta `dup` = [{path, segur, motiu, nova_millor...}]. NO escolta tota
+     la col.leccio: nomes les noves i les que s'hi assemblen pel nom (de la resta es fa servir l'empremta si ja la te, p. ex. perque
+     s'ha passat Duplicats). `empremta.parelles_de` nomes compara les noves (3.000 cancons: 2 s; sense el filtre `calaix`, 10).
+     Les copies de les festes no compten (regla 59). Una "segura" surt sense marcar per moure.
+   - `duplicats.resol` (feina `noves_dup`): si et quedes la nova i la vella era a 2 Musica, la nova va AL SEU LLOC (mateixa ruta: el
+     rekordbox la segueix trobant) amb les teves etiquetes; de la nova nomes s'agafa el que a la teva li faltava.
+     Netejar duplicats tambe posa al dia el rekordbox.xml i les llistes DJ.
+   - `noves._dades`: el que falta (titol, artista, any, caratula) a `p_dades`, amb la mateixa cerca de Dades d'Spotify
+     (`etiquetar_proposa(paths=)`), `MAX_DADES` per lectura, i `_MIRADES` perque les no trobades no tapin les seguents. S'aplica amb
+     `etiquetar_aplica` (canvia el nom del fitxer i es pot desfer). Nomes surt el que falta: el que ja hi es es canvia a Biblioteca.
+   - A la finestra, `N.dec[path].c` = {camp: {v, on, tocat}}; el que l'usuari ha tocat mentre es buscava es conserva.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

@@ -16,7 +16,7 @@ from itertools import combinations
 from . import biblioteca, config, empremta, etiquetes, sistema
 from .feines import escriu_report
 from .text import atoks_tot, brut, iguala, keys_from, keys_titol, kt, pla, remix_de
-from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, mesura_khz, qualitat_tupla
+from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, mesura_khz, posa_al_lloc, qualitat_tupla
 
 
 # ---------------------------------------------------------------------------
@@ -140,8 +140,9 @@ def descarta(paths):
             d[_clau_descart(a, b)] = 1
 
 
-def _escolta(f, fitxers):
-    """L'empremta de cada fitxer (None si no s'ha pogut), escoltant nomes els que no s'havien escoltat mai."""
+def _escolta(f, fitxers, quins=None):
+    """L'empremta de cada fitxer (None si no s'ha pogut), escoltant nomes els que no s'havien escoltat mai.
+       quins: els indexs que val la pena escoltar (de la resta, nomes la que ja es tingui)."""
     if not empremta.disponible():
         return [None] * len(fitxers)
     out = [None] * len(fitxers)
@@ -149,7 +150,7 @@ def _escolta(f, fitxers):
         falten = []
         for i, p in enumerate(fitxers):
             out[i] = mag.treu((biblioteca.info(p) or {}).get("fp"))
-            if out[i] is None:
+            if out[i] is None and (quins is None or i in quins):
                 falten.append(i)
         if falten:
             f.say("   N'escolto %d (cada canco nomes s'escolta el primer cop)" % len(falten))
@@ -170,12 +171,12 @@ def _escolta(f, fitxers):
     return out
 
 
-def troba(f, fitxers):
-    """[(indexs, segur, motiu)]: primer els grups segurs i despres els dubtosos."""
+def _parelles(f, fitxers, nomes=None):
+    """({(i, j): motiu} segures, {(i, j): motiu} dubtoses). nomes: els indexs que interessen (les noves):
+       aleshores s'escolten nomes aquestes i les que s'hi assemblen pel nom."""
     fitxes = [Fitxa(p) for p in fitxers]
-    emp = _escolta(f, fitxers)
     fora = config.llegeix_json(config.ruta_dades("duplicats_descartats.json"), {}) or {}
-    candidats = set(tuple(sorted(x)) for x in empremta.parelles(emp))
+    candidats = set()
     # pel nom: nomes es miren les que comparteixen artista (o que no en diuen cap)
     per_art = defaultdict(set)
     for i, x in enumerate(fitxes):
@@ -186,11 +187,19 @@ def troba(f, fitxers):
     noms = {}
     for t, ids in per_art.items():
         f.comprova()
-        for i, j in combinations(sorted(ids), 2):
+        ids = sorted(ids)
+        for i, j in (combinations(ids, 2) if nomes is None else
+                     {(min(a, b), max(a, b)) for a in ids if a in nomes for b in ids if a != b}):
             if (i, j) not in noms:
                 noms[(i, j)] = _noms(fitxes[i], fitxes[j])
                 if noms[(i, j)]:
                     candidats.add((i, j))
+    if nomes is None:
+        emp = _escolta(f, fitxers)
+        candidats |= set(empremta.parelles(emp))
+    else:
+        emp = _escolta(f, fitxers, set(nomes) | {x for c in candidats for x in c})
+        candidats |= set(empremta.parelles_de(emp, nomes))
     segures, dubtoses = {}, {}
     for i, j in sorted(candidats):
         if _clau_descart(fitxers[i], fitxers[j]) in fora:
@@ -198,6 +207,12 @@ def troba(f, fitxers):
         r = compara(fitxes[i], fitxes[j], empremta.compara(emp[i], emp[j]), noms.get((i, j)))
         if r:
             (segures if r[0] else dubtoses)[(i, j)] = r[1]
+    return segures, dubtoses
+
+
+def troba(f, fitxers):
+    """[(indexs, segur, motiu)]: primer els grups segurs i despres els dubtosos."""
+    segures, dubtoses = _parelles(f, fitxers)
     grups = _agrupa(len(fitxers), segures)
     out = [(g, True, next(m for (i, j), m in segures.items() if i in g)) for g in grups]
     de = {i: n for n, g in enumerate(grups) for i in g}
@@ -215,6 +230,97 @@ def troba(f, fitxers):
             unio[cap(a)] = cap(b)
             dub[(i, j)] = m
     return out + [(list(p), False, m) for p, m in dub.items()]
+
+
+def _ordre(p, esp, col):
+    """La de mes qualitat; si empaten, la que ja es a la col.leccio (el rekordbox la coneix)."""
+    nom = os.path.splitext(os.path.basename(p))[0]
+    return (qualitat_tupla(p, esp), os.path.normcase(p).startswith(col), not re.search(r"\(\d{1,2}\)$", nom))
+
+
+def de_les_noves(f, noves):
+    """Quines de 1 Noves ja tens (a 2 Musica o a la mateixa 1 Noves), encara que es diguin diferent:
+       {path: [{path, nom, carpeta, khz, br, dur, segur, motiu, nova_millor}]}. Les copies de les festes no compten:
+       van sense control de qualitat i s'esperen que en tinguis una de bona (regla 59)."""
+    from . import festa
+    cfg = config.carrega()
+    k = _carpetes(cfg)
+    noves = [p for p in noves if os.path.isfile(p)]
+    if not noves:
+        return {}
+    festes = festa._arrel_festes(cfg, k)
+    meves = {os.path.normcase(p) for p in noves}
+    altres = [p for p in fitxers_de([x for x in (k["coleccio"], k["noves"]) if x])
+              if os.path.normcase(p) not in meves and not festa._a_les_festes(p, festes)]
+    tots = noves + altres
+    segures, dubtoses = _parelles(f, tots, set(range(len(noves))))
+    esp, col = _espectre(), os.path.normcase(k["coleccio"] or "\0")
+    out = defaultdict(list)
+    for (i, j), motiu, segur in [(c, m, True) for c, m in segures.items()] + [(c, m, False) for c, m in dubtoses.items()]:
+        f.comprova()
+        for a, b in ((i, j), (j, i)):
+            if a >= len(noves):
+                continue
+            p, q = tots[a], tots[b]
+            e = biblioteca.info(q) or {}
+            a_col = os.path.normcase(q).startswith(col)
+            out[p].append({"path": q, "nom": os.path.basename(q), "segur": segur, "motiu": motiu, "a_coleccio": a_col,
+                           "carpeta": config.NOMS["coleccio" if a_col else "noves"], "br": e.get("br", 0), "dur": e.get("d") or 0,
+                           "nova_millor": _ordre(p, esp, col) > _ordre(q, esp, col)})
+            out[p][-1]["khz"] = biblioteca.khz_de(q)
+    biblioteca.desa_cau()
+    return {p: sorted(v, key=lambda x: not x["segur"])[:3] for p, v in out.items()}
+
+
+def resol(f, conserva, treu):
+    """Revisar les noves: et quedes una de les dues i l'altra va a la paperera. Si et quedes la nova i l'altra
+       era a 2 Musica, la nova va al seu lloc amb les teves etiquetes (el rekordbox segueix trobant-la)."""
+    for p in (conserva, treu):
+        if not os.path.isfile(p or ""):
+            raise RuntimeError("%s ja no hi és: torna a llegir la carpeta." % os.path.basename(p or "?"))
+    if os.path.normcase(os.path.abspath(conserva)) == os.path.normcase(os.path.abspath(treu)):
+        raise RuntimeError("És el mateix fitxer.")
+    k = _carpetes(config.carrega())
+    col = os.path.normcase(k["coleccio"] or "\0") + os.sep
+    mateix_format = os.path.splitext(conserva)[1].lower() == os.path.splitext(treu)[1].lower()
+    a_col = os.path.normcase(treu).startswith(col)
+    desti = conserva
+    if a_col and mateix_format and not os.path.normcase(conserva).startswith(col):
+        nova, vella = biblioteca.info(conserva) or {}, biblioteca.info(treu) or {}
+        khz, sid = biblioteca.khz_de(conserva), vella.get("sid") or nova.get("sid")
+        emplena = {c: nova[x] for c, x in (("titol", "t"), ("artista", "a"), ("genere", "g"), ("energia", "al"), ("any", "y"))
+                   if nova.get(x) and not vella.get(x) and (c != "energia" or biblioteca.energia(nova[x]))}
+        cap = etiquetes.any_i_caratula(conserva)[1] if etiquetes.es_mp3(conserva) and not vella.get("c") else None
+        etiquetes.copia_etiquetes(treu, conserva)
+        if emplena:
+            etiquetes.escriu_camps(conserva, emplena)          # el que a la teva li faltava
+        if cap:
+            etiquetes.aplica(conserva, nova_caratula=cap)
+        genere = vella.get("g") if biblioteca.genere_teu(vella) else ""
+        posa_al_lloc(conserva, treu)
+        desti = treu
+        biblioteca.oblida(conserva)
+        biblioteca.oblida(desti, so_nou=True)
+        biblioteca.desa_sid(desti, sid)
+        biblioteca.desa_genere_teu(desti, genere)
+        if khz is not None:
+            biblioteca.desa_khz(desti, khz)
+        f.say("   %s: la nova al lloc de la que tenies (la vella, a la paperera)" % os.path.basename(desti))
+    else:
+        _hereta(conserva, treu)
+        sistema.a_la_paperera(treu)
+        biblioteca.oblida(treu)
+        f.say("   %s: es queda. A la paperera: %s" % (os.path.basename(conserva), os.path.basename(treu)))
+    biblioteca.desa_cau()
+    _posa_al_dia(f, [treu] if a_col else [])
+    return {"path": desti, "tret": treu, "a_coleccio": os.path.normcase(desti).startswith(col)}
+
+
+def _posa_al_dia(f, paths):
+    """Si s'ha tret alguna copia de 2 Musica: el rekordbox.xml i les llistes DJ (hi quedaven les esborrades)."""
+    from . import classifica
+    if paths:
+        classifica.posa_al_dia(f, paths)
 
 
 def duplicats_proposa(f, quina):
@@ -238,10 +344,6 @@ def duplicats_proposa(f, quina):
         except ValueError:
             return os.path.dirname(p)
 
-    def ordre(p):
-        # la de mes qualitat; si empaten, la que ja es a la col.leccio (el rekordbox la coneix)
-        nom = os.path.splitext(os.path.basename(p))[0]
-        return (qualitat_tupla(p, esp), os.path.normcase(p).startswith(col), not re.search(r"\(\d{1,2}\)$", nom))
     if esp is None:
         f.say("   [!] Sense ffmpeg/numpy no puc escoltar-les: les comparo pel nom i la durada.")
     out = []
@@ -254,7 +356,7 @@ def duplicats_proposa(f, quina):
                 pass
         for i, (g, segur, motiu) in enumerate(trobats, 1):
             f.comprova()
-            paths = sorted((fitxers[x] for x in g), key=ordre, reverse=True)
+            paths = sorted((fitxers[x] for x in g), key=lambda p: _ordre(p, esp, col), reverse=True)
             f.progres(i - 1, len(trobats), os.path.basename(paths[0]))
             out.append({"segur": segur, "motiu": motiu, "fitxers": [
                 {"path": p, "nom": os.path.basename(p), "carpeta": on(p), "khz": biblioteca.khz_de(p), "br": _bitrate(p),
@@ -282,7 +384,7 @@ def _hereta(conserva, treu):
 
 def duplicats_aplica(f, quina, decisions):
     """decisions: [{conserva: path, treu: [paths]}] -> les 'treu' van a la paperera de Windows."""
-    moguts = []
+    moguts, trets = [], []
     f.parcial = lambda: {"moguts": len(moguts)}
     for d in decisions:
         if not os.path.isfile(d.get("conserva") or ""):       # la que s'ha de quedar ja no hi es: no en trec cap
@@ -295,11 +397,13 @@ def duplicats_aplica(f, quina, decisions):
                 _hereta(d["conserva"], s)
                 sistema.a_la_paperera(s)
                 biblioteca.oblida(s)
+                trets.append(s)
                 moguts.append((os.path.basename(s), os.path.basename(d.get("conserva", ""))))
                 f.say("   %s  -> paperera" % os.path.basename(s))
             except Exception as e:
                 f.say("   !! %s: %s" % (os.path.basename(s), e))
     biblioteca.desa_cau()
+    _posa_al_dia(f, trets)
     escriu_report(f, "Netejar duplicats", [("Copies tretes", len(moguts))],
                   [("DUPLICATS TRETS  -> a la paperera de Windows (es poden recuperar)", "",
                     ["   %s\n        (es conserva: %s)" % m for m in moguts])])

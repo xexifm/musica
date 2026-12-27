@@ -213,6 +213,11 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   `2 Música` (i al `rekordbox.xml` i a les llistes DJ). Les propostes es preparen
   en acabar cada baixada, i per això normalment ja hi són quan obres la pantalla.
   Res s'escriu sense que ho marquis tu.
+  Si una cançó **ja la tens** (encara que es digui diferent), t'ho diu a sota: les
+  escoltes totes dues i et quedes la millor. Si et quedes la nova, va al lloc de la
+  que tenies amb les teves etiquetes, i la vella va a la paperera de Windows. I si
+  li falta el títol, l'artista, l'any o la caràtula, els acceptes o els escrius
+  allà mateix.
 - **Biblioteca** (abans *Moure*): totes les cançons, de `1 Noves` i de
   `2 Música`, en una taula on pots **editar** títol, artista, energia (+1 a +5,
   camp Àlbum), gènere i any, una a una o a totes les marcades de cop, i buscar
