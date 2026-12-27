@@ -14,7 +14,7 @@
     botigues: ["beatport", "traxsource", "bandcamp", "juno", "itunes", "soundcloud", "djcity", "zipdj", "volumo"],
     soulseek: { usuari: "usuari_prova", contrasenya: "", contrasenya_posat: true, sockseek: "", cerca_rapida: true },
     spotify: { client_id: "abcd1234efgh", client_secret: "", client_secret_posat: true, refresh_token_posat: true, port: 48721 },
-    llistes: { seleccionades: ["a", "b", "__liked__"], preferides: ["a", "b", "e"], noms: {}, manuals: [] },
+    llistes: { seleccionades: ["a", "b", "__liked__"], noms: {}, manuals: [] },
     qualitat: { kbps_minim: 320, khz_minim: 19, khz_marge_millora: 1, reintents_maxims: 3 },
     fonts: { soundcloud: true }, etiquetes: { prefix_remix: "REMIX", llindar_titol: 5, llindar_dades: 4.5, minim: 7.5 },
     programes: { mp3tag: "" },
@@ -42,7 +42,7 @@
   ];
   const comp = {
     total_falten: 7, llistes: [
-      { id: "a", nom: "DJ", total: 100, tens: 96, avis: "", les_tens: [Object.assign(tr(["Dom Dolla"], "Saving Up", "2023", 190, 5, "DJ"), { path: P + "3 Col·lecció\\Dom Dolla - Saving Up.mp3", nom: "Dom Dolla - Saving Up.mp3" })], falten: [tr(["Alok", "Ella Eyre"], "Deep Down (feat. Never Dull)", "2019", 196, 0, "DJ"), tr(["Fisher"], "Losing It", "2018", 247, 1, "DJ"), tr(["Mau P"], "Drugs From Amsterdam", "2022", 158, 2, "DJ"), tr(["John Summit"], "Where You Are", "2023", 178, 3, "DJ"), Object.assign(tr(["Avicii"], "Levels - Skrillex Remix", "2011", 280, 4, "DJ"), { altra_versio: "Avicii - Levels.mp3", altra_path: P + "2 Música\\Avicii - Levels.mp3" })] },
+      { id: "a", nom: "DJ", total: 100, tens: 96, avis: "", les_tens: [Object.assign(tr(["Dom Dolla"], "Saving Up", "2023", 190, 5, "DJ"), { path: P + "3 Col·lecció\\Dom Dolla - Saving Up.mp3", nom: "Dom Dolla - Saving Up.mp3" })], falten: [tr(["Alok", "Ella Eyre"], "Deep Down (feat. Never Dull)", "2019", 196, 0, "DJ"), tr(["Fisher"], "Losing It", "2018", 247, 1, "DJ"), tr(["Mau P"], "Drugs From Amsterdam", "2022", 158, 2, "DJ"), tr(["John Summit"], "Where You Are", "2023", 178, 3, "DJ"), Object.assign(tr(["Avicii"], "Levels - Skrillex Remix", "2011", 280, 4, "DJ"), { altra_versio: "Avicii - Levels.mp3", altra_path: P + "2 Música\\Avicii - Levels.mp3", altra_dur: 199, altra_path: P + "2 Música\\Avicii - Levels.mp3" })] },
       { id: "b", nom: "DJ Chill", total: 87, tens: 85, avis: "", falten: [tr(["Paul Kalkbrenner"], "Feed Your Head", "2012", 312, 4, "DJ Chill"), Object.assign(tr(["Bonobo"], "Kerala", "2017", 245, 5, "DJ Chill"), { ignorada: true })] },
       { id: "__liked__", nom: "Cançons que m'agraden", total: 412, tens: 410, avis: "", falten: [tr(["Rosalía"], "Despechá", "2022", 157, 6, "Cançons que m'agraden"), tr(["Bad Bunny"], "Tití Me Preguntó", "2022", 243, 7, "Cançons que m'agraden")] },
     ],
@@ -89,7 +89,7 @@
     generes: ["Tech House", "House", "Reggaeton", "Pop", "Català"], obligatoris: ["titol", "artista", "energia", "genere", "any"], qualitat_ok: true, khz_minim: 19 };
   const log = ["== Baixant 7 cançons de Soulseek (nomes mp3 320 kbps) ==", "   Cada canco s'etiqueta i va a _NOU tan bon punt acaba de baixar-se.", "", "   | Searching: Fisher - Losing It", "   | Downloading: Fisher - Losing It.mp3 from 'djmaster'", "   OK  Fisher - Losing It.mp3", "   | Searching: Mau P - Drugs From Amsterdam", "   OK  Mau P - Drugs From Amsterdam.mp3", "   xx  Rosalia - Despecha.mp3  (tallada a 16.2 kHz (per sota de 19): possible fake)", "== Reintentant 1 cancons tallades amb altres fonts ==", "   [1/1] Rosalía - Despechá", "   OK  Rosalía - Despechá.mp3"];
   const resultats = {
-    tauler: tauler, llistes: { llistes, seleccionades: ["a", "b", "__liked__"], preferides: ["a", "b", "e"] }, compara: comp,
+    tauler: tauler, llistes: { llistes, seleccionades: ["a", "b", "__liked__"] }, compara: comp,
     baixar: { per_triar: PERTRIAR.slice(0, 1), fets: comp.llistes[0].falten.slice(0, 3).map((t) => ({ ...t, path: P + "_NOU\\a.mp3" })), fallats: [comp.llistes[2].falten[1]], rebutjats: [{ nom: "Rosalia - Despecha.mp3", motiu: "tallada a 16.2 kHz (per sota de 19): possible fake", path: "x" }], gates: [{ artists: ["Mau P"], title: "Drugs From Amsterdam (VIP Edit)", gate: "https://hypeddit.com/x", per: "Mau P - Drugs From Amsterdam" }] },
     qualitat: { arrel: P + "MUSICA", minim: 19, mirades: 3184, cancons: [["Nada", "Amore Disperato", 15.9], ["La Frontera", "El Límite", 16.4], ["Van Morrison", "Moondance", 17.1], ["Mozart La Para", "Mujeres", 18.6], ["Matthias Meyer", "Tout Va Bien", 19.6]].map(([a, t, k], i) => ({ path: P + "MUSICA\\" + a + ".mp3", nom: a + " - " + t + ".mp3", khz: k, artista: a, titol: t, br: 320, dubtosa: k < 19 })) },
     etiquetar: { feina_id: "x", arrel: P + "_NOU", minim: 7.5, avisos: ["iTunes no ha contestat per a 3 cançons. Torna a clicar «Proposar canvis» d'aquí a una estona: només preguntarà per aquestes."], propostes: [

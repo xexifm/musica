@@ -41,8 +41,10 @@ VISTES.config = async (anar) => {
   const linia = (id, nom, estatx, ajuda, control, mes = "") => `<div class="cf-p" id="cfp-${id}"><div class="cf-fila"><div class="cf-txt"><b>${nom} ${estatx}</b>${ajuda ? `<small>${ajuda}</small>` : ""}</div><div class="cf-ctl">${control}</div></div>${mes}</div>`;
   const avancat = (cos) => `<details class="cf-avancat"><summary>Opcions avançades <span class="apagat">(normalment no cal tocar-les)</span></summary><div class="targeta cf-files">${cos}</div></details>`;
 
+  if (S.vista !== "config") return;
+  if (actual) { S.lloc.nom = SECCIONS.find((x) => x[0] === actual)[2]; pintaLloc(); }
   vista().innerHTML = `
-    <div class="cap"><div><h1>Configuració</h1></div>
+    <div class="cap"><div><p>${actual ? "" : "El que cal per funcionar. La resta, a Opcions avançades."}</p></div>
       <div class="accions"><span class="desat" id="cf-estat">${ico("check")}Els canvis es desen sols</span></div></div>
     <div class="cf-curta" id="cf-curta" ${actual ? "hidden" : ""}><div class="targeta cf-files">
       ${linia("base", "Carpeta de música", k.base ? "" : estat(false, "", "falta triar-la"), "On hi ha (o vols tenir) tota la teva música.", ruta("carpetes", "base", "Tria la teva carpeta de música"))}
@@ -195,6 +197,7 @@ VISTES.config = async (anar) => {
   // la pagina curta o una seccio (tot es a la pagina: res del que has escrit es perd en canviar)
   $$("[data-sec]", vista()).forEach((x) => (x.onclick = () => {
     const id = x.dataset.sec;
+    anotaLloc("config", id, id && SECCIONS.find((y) => y[0] === id)[2]);
     $("#cf-curta").hidden = !!id; $("#cf-marc").hidden = !id;
     $$(".cf-menu [data-sec]").forEach((y) => y.classList.toggle("on", !!id && y.dataset.sec === id));
     $$(".cf-sec").forEach((t) => (t.hidden = t.id !== "sec-" + id));

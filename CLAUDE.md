@@ -707,7 +707,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - **El panell de la dreta es va treure** (l'usuari: "no m'aporta res"): NO el tornis a proposar. Tots els botons, a la fila (regla 69).
    - **Posada a punt** (`punt.js`): nomes engega les feines que ja hi havia (`miraQualitat`, `miraDuplicats`, `proposaGeneres`,
      `miraDades`, `llegeixMoure`), l'una darrere l'altra, sobre 2 Musica, i cada linia obre la seva pantalla amb el resultat. Qualitat,
-     Duplicats, Dades d'Spotify i Noms (`VISTES.noms`) ja no son al menu: `DINS_DE` (base.js) diu on tornen amb "‹".
+     Duplicats, Dades d'Spotify i Noms (`VISTES.noms`) ja no son al menu: `DINS_DE` (base.js) deia on tornaven amb "‹" (canviat a la regla 71).
    - `etiquetar_proposa(paths=, parcial=True)`: nomes aquestes, traient resultats. `duplicats_aplica` torna `trets`: els grups que queden
      "Per mirar" no es perden en netejar els segurs.
 
@@ -719,7 +719,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      Per amagar una columna, amplada 0 i no `display: none` (els `colspan` de les linies de sota no quadrarien).
    - **Buscador** (`#dalt`, `lligaBuscador` a `cerca.js`; Ctrl+F): primer la teva musica (`cerca.cerca_meva`, de la memoria: uns ms, sense
      llegir carpetes) i, amb Intro, Spotify per baixar-la. `VISTES.cerca` = resultats + buscar-ne moltes + Soulseek directe.
-   - **Llistes** te dues pestanyes (`S.llTab`): les d'Spotify i "DJ + genere" (`mostra("llistes", "dj")`), que es on hi ha tambe l'editor
+   - **Llistes** son les d'Spotify, i "DJ + genere" (`mostra("llistes", "dj")`; al menu, regla 71) es on hi ha tambe l'editor
      de la llista de generes. `VISTES.generes` = nomes les propostes, i penja de la Posada a punt.
    - **Configuracio**: `#cf-curta` (7 linies) i la resta a "Opcions avancades" per seccions. Cada `data-k` surt UN sol cop a tota la pantalla.
    - **El reproductor i la barra d'activitat son files de la graella de `#app`**: no tapen mai el boto gran ni l'ultima fila.
@@ -735,6 +735,19 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      diu l'estat d'un boto; `clauSp` l'identifica pel fitxer. Si no la troba, l'avis obre la cerca a Spotify.
    - `sona()` en lloc de `audio().play()`: canviar de canco de pressa (AbortError) no es cap error.
    - Des de la sessio no s'arriba a open.spotify.com: `tros_embed` no s'ha provat contra la pagina de debo.
+
+71. **Navegar i comparar** (demanat per l'usuari, 27/12/2026; proves a `test_ronda22.py`): amagar pantalles per fer el menu curt
+   (regles 67-69) ho feia mes complicat. Ara:
+   - **Totes les pantalles son al menu** (`index.html`): les eines, sempre desplegades a sota de Biblioteca (`a.sub`), i "DJ + genere" a sota de
+     Llistes (ja no son pestanyes). NO n'amaguis cap: la prova ho mira. El mateix nom a tot arreu: `LLOCS` (base.js).
+   - **Barra de dalt fixa** (`#dalt`): Enrere, "Biblioteca › **Duplicats**" i el buscador. Es l'unic `<h1>`; les pantalles ja no porten titol, nomes
+     l'explicacio (`capEina`). `anotaLloc` / `pintaLloc`; una seccio de Configuracio tambe hi surt (`S.lloc.nom`).
+   - **Enrere** (`tornaEnrere`; Alt+esquerra, boto del ratoli): torna a la pantalla d'abans i a l'alcada on eres. Tornar a la Posada a punt no la torna a engegar.
+   - El que troba la Posada a punt surt al costat de cada eina del menu (`xipsPunt`).
+   - Tots els .js comparteixen l'ambit global: un `const` repetit en dos fitxers deixa el segon sense carregar (una prova ho mira).
+   - **"En tens una altra versio"** (Llistes): `altra_path`/`altra_dur`; una linia a sota amb "La teva" i "La de la llista" per escoltar-les i
+     "Ja em va be la meva" (= ignorar-la). `botoText` = boto amb text que fa sonar una canco.
+   - **L'estrella de "Preferides" es va treure**: nomes filtrava la vista i es confonia amb marcar-les, que es el que fa baixar. Es diu "Les que baixo" (no "Segueixo").
 
 ## Coses externes que canvien
 

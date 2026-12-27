@@ -28,7 +28,7 @@ async function pintaFesta(primer) {
   S._festaPintada = "repos";
   if (!S.llistes) {
     const r = await feina("llistes");
-    if (teResultat(r)) { S.llistes = r.resultat.llistes; S.seleccio = new Set(r.resultat.seleccionades); S.preferides = new Set(r.resultat.preferides || []); }
+    if (teResultat(r)) { S.llistes = r.resultat.llistes; S.seleccio = new Set(r.resultat.seleccionades); }
   }
   const cfg = S.ini.config.festa;
   const avui = avuiLocal();

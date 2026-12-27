@@ -61,7 +61,7 @@ function lligaBuscador() {
     ev.preventDefault(); (i < 0 ? camp : b[Math.min(i, b.length - 1)]).focus();
   };
   $("#cd-treu").onclick = () => { camp.value = ""; torn++; $("#cd-treu").hidden = true; tanca(); camp.focus(); };
-  document.addEventListener("mousedown", (ev) => { if (!ev.target.closest("#dalt")) { torn++; tanca(); } });
+  document.addEventListener("mousedown", (ev) => { if (!ev.target.closest(".cd-camp, #cd-res")) { torn++; tanca(); } });
   document.addEventListener("keydown", (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "f" && $("#modal").hidden) { ev.preventDefault(); camp.focus(); camp.select(); } });
 }
 const esEnllac = (t) => /spotify\.com|^spotify:/.test(t);
@@ -74,7 +74,7 @@ VISTES.cerca = async (que) => {
   }
   const t = S.cercaMevaDe || "", senseSp = !S.ini.config.spotify.client_id || S.ini.config.spotify.sense;
   $("#cd-text").value = t; $("#cd-treu").hidden = !t;
-  vista().innerHTML = `<div class="cap"><div><h1>${t ? `«${h(t.length > 70 ? t.slice(0, 70) + "…" : t)}»` : "Buscar per baixar"}</h1><p>${t ? "Primer el que ja tens; a sota, per baixar-la." : "Escriu-la a dalt, o busca-la aquí."}</p></div></div>
+  vista().innerHTML = `<div class="cap"><div>${t ? `<h2>«${h(t.length > 70 ? t.slice(0, 70) + "…" : t)}»</h2>` : ""}<p>${t ? "Primer el que ja tens; a sota, per baixar-la." : "Escriu el títol o l'artista a la caixa de dalt i clica Intro: primer surt el que ja tens i, a sota, per baixar-la."}</p></div></div>
     <div id="c-meva" class="mb"></div>
     <div id="c-res" class="mb"></div>
     <div id="s-res" class="mb"></div>
@@ -82,12 +82,13 @@ VISTES.cerca = async (que) => {
       <div class="fila mt"><input type="text" id="s-q" style="flex:1" placeholder="artista títol" value="${h(S.soulseekQ || (esEnllac(t) ? "" : t))}"><button class="btn" id="s-busca">${ico("cerca")}Buscar a Soulseek</button></div>
       <label class="fila petit suau mt"><input type="checkbox" id="s-tots">Ensenya'm també els que no són mp3 de ${h(S.ini.config.qualitat.kbps_minim)} kbps</label>
       <div id="s-etiq" class="mt"></div></details>
-    <details class="desplegable" id="c-caixa"><summary>Buscar-ne moltes de cop, o per enllaç d'Spotify</summary>
+    <details class="desplegable" id="c-caixa" ${t ? "" : "open"}><summary>Buscar-ne moltes de cop, o per enllaç d'Spotify</summary>
       <textarea id="c-text" class="mt" placeholder="Una per línia:&#10;Artista - Títol&#10;https://open.spotify.com/track/...&#10;https://open.spotify.com/album/...">${h(S.cercaText || "")}</textarea>
       <div class="fila mt"><span class="apagat petit">Accepta enllaços de cançons, àlbums i llistes.</span><span class="espai"></span><button class="btn" id="c-busca">${ico("cerca")}Buscar-les a Spotify</button></div></details>`;
   $("#c-busca").onclick = () => { S.cercaText = $("#c-text").value; cercaSpotify(); vista().scrollTop = 0; };
   $("#s-busca").onclick = cercaSoulseek;
   $("#s-q").onkeydown = (e) => { if (e.key === "Enter") cercaSoulseek(); };
+  if (!t) $("#cd-text").focus();
   pintaEtiquetarCom();
   if (S.soulseek) pintaSoulseek();
   if (t && !esEnllac(t)) {

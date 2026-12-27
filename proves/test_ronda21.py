@@ -59,7 +59,7 @@ def test_els_botons_son_a_la_fila_i_no_hi_ha_panell():
 
 def test_el_menu_curt_i_les_opcions_de_sempre():
     html = _llegeix("index.html")
-    assert re.findall(r'data-v="(\w+)"', html)[:5] == ["inici", "noves", "moure", "llistes", "festa"]
+    assert re.findall(r'<a href="#" data-v="(\w+)"><', html)[:5] == ["inici", "noves", "moure", "llistes", "cerca"]      # i, a dins, les altres (regla 71)
     assert "nav-mes" not in html and 'id="cd-text"' in html
     camps = re.findall(r'data-k="([\w.]+)"', _llegeix("js", "config.js"))
     assert len(camps) == len(set(camps))                # cap opcio repetida (es desa sola: la darrera guanyaria)

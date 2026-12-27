@@ -7,7 +7,7 @@ VISTES.inici = async () => {
   const hora = new Date().getHours();
   const salut = hora < 6 ? "Bona nit" : hora < 14 ? "Bon dia" : hora < 21 ? "Bona tarda" : "Bona nit";
   vista().innerHTML = `
-    <div class="cap"><div><h1>${salut}</h1></div>
+    <div class="cap"><div><h2>${salut}</h2></div>
       <div class="accions"><button class="ico cfg" id="b-refresca" title="Tornar a llegir les carpetes">${ico("refresca")}</button></div></div>
     ${posadaAPunt()}
     ${S.ini.estructura_antiga ? `<div class="info-caixa mb fila"><div><b>Encara fas servir les carpetes d'abans.</b> Et proposo passar a <b>${h(S.ini.noms.noves)} · ${h(S.ini.noms.coleccio)}</b> (sense «2 Per revisar»).</div><span class="espai"></span><button class="btn prim" id="b-reorg">Veure la proposta</button></div>` : ""}
@@ -46,7 +46,7 @@ function lligaPosadaAPunt() {
 async function connectaSpotify() {
   toast("T'he obert el navegador: dona-li a «Agree».");
   const f = await feina("connecta_spotify", { _titol: "Connectant Spotify" });
-  if (teResultat(f)) { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.ini = await api().estat_inicial(); S.llistes = null; mostra(S.vista); }
+  if (teResultat(f)) { toast(`Spotify connectat com a ${h(f.resultat.nom)}.`, "ok"); S.ini = await api().estat_inicial(); S.llistes = null; obreLloc(S.lloc); }
 }
 
 async function carregaTauler(forca) {
@@ -71,12 +71,12 @@ function queToca(falten) {
   const marc = (titol, text, botons) => `<div class="targeta ara"><div class="ara-txt"><h2>${titol}</h2><p>${text}</p></div><div class="ara-b">${botons}</div></div>`;
   if (alDiaViu()) return `<div class="targeta ara" id="ara-viu"><div class="ara-txt"><h2>Posant-te al dia</h2><p id="ara-text">Començant...</p><div class="barra indet" id="ara-barra"><i></i></div></div>
       <div class="ara-b"><button class="btn" id="ara-detall">Veure el detall</button></div></div>`;
-  const aldia = (cls) => `<button class="btn ${cls}" id="b-aldia" title="Mira les ${num(marcades)} llistes que segueixes, baixa el que hi falta i et prepara el gènere i l'energia">${ico("baixa")}Posa'm al dia</button>`;
+  const aldia = (cls) => `<button class="btn ${cls}" id="b-aldia" title="Mira les ${num(marcades)} llistes marcades, baixa el que hi falta i et prepara el gènere i l'energia">${ico("baixa")}Posa'm al dia</button>`;
   if (n) return marc(`Tens ${n === 1 ? "1 cançó" : `${num(n)} cançons`} per revisar`, "Escolta-les, mira si el gènere i l'energia que et proposo són bons i passa-les a la col·lecció.",
     `<button class="btn prim gran" data-anar="noves">${ico("check")}Revisar-les</button>${marcades ? aldia("") : ""}`);
-  if (!marcades) return marc("Quines llistes d'Spotify segueixes?", "Marca-les un cop i, a partir d'aquí, un sol clic baixa tot el que hi vagis afegint.",
+  if (!marcades) return marc("De quines llistes d'Spotify vols baixar?", "Marca-les un cop i, a partir d'aquí, un sol clic baixa tot el que hi vagis afegint.",
     `<button class="btn prim gran" data-anar="llistes">${ico("spotify")}Marcar llistes</button>`);
-  return marc("Posa'm al dia", `Miro ${marcades === 1 ? "la llista que segueixes" : `les ${num(marcades)} llistes que segueixes`}, baixo el que hi falta i et preparo el gènere i l'energia.`, aldia("prim gran"));
+  return marc("Posa'm al dia", `Miro ${marcades === 1 ? "la llista que tens marcada" : `les ${num(marcades)} llistes que tens marcades`}, baixo el que hi falta i et preparo el gènere i l'energia.`, aldia("prim gran"));
 }
 // mentre es posa al dia: per on va, en paraules
 function pintaAlDiaViu(R) {

@@ -57,7 +57,6 @@ VISTES.activitat = async () => {
   pintaLlistaFeines();
   if (String(S.actSel).startsWith("r:")) pintaDetallFeina();
 };
-VISTES.reports = () => mostra("activitat");     // la pantalla de Reports ara es dins d'Activitat
 function pintaLlistaFeines() {
   const c = $("#act-llista");
   if (!c) return;

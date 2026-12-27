@@ -108,11 +108,16 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
 El dia a dia són tres clics: **Posa'm al dia** (a Inici) › **Revisar** › **Passar a la
 col·lecció**.
 
-Al menú de l'esquerra hi ha les cinc pantalles de cada dia: **Inici**, **Revisar**,
-**Biblioteca**, **Llistes** i **Festa**. A sota, Activitat i Configuració. Qualitat,
-Duplicats, Dades d'Spotify, els noms i el gènere i l'energia són a **Biblioteca › Posada a
-punt**; Remixos és un botó de cada cançó (o, per a moltes de cop, el **···** de dalt de
-Biblioteca).
+**On ets**: a dalt de tot sempre hi ha el nom de la pantalla (p. ex. *Biblioteca › Duplicats*) i,
+al menú, la mateixa ressaltada. **Totes les pantalles són al menú**, sense res amagat: les que treballen
+amb la col·lecció, a sota de *Biblioteca*. **← Enrere** (o Alt + ←, o el botó del ratolí) et torna on eres.
+
+- **Inici**: què toca fer ara. **Revisar**: les cançons noves, abans de passar-les a la col·lecció.
+- **Biblioteca**: tota la teva música. A sota hi ha les eines: **Posada a punt** (ho mira tot
+  d'un cop i posa al menú quantes coses ha trobat a cada eina), **Noms**, **Qualitat**, **Duplicats**, **Gènere i
+  energia**, **Dades d'Spotify** i **Remixos**.
+- **Llistes**: les d'Spotify d'on baixes. A sota, les teves **DJ + gènere**.
+- **Cerca**, **Festa**, **Activitat** (què fa el programa i els reports) i **Configuració**.
 
 **El buscador de dalt** hi és sempre (o Ctrl+F): escrius i surten les cançons que **ja
 tens**; amb Intro, a més, la busca a Spotify per **baixar-la**. Vegeu *Buscar cançons*.
@@ -175,12 +180,13 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
 ### 1 · Descarregar
 - **Llistes**: totes les teves llistes d'Spotify i «Cançons que m'agraden».
-  Marques les que vols; l'**estrella** les fa preferides i pots veure només les que
-  segueixes, les preferides o totes. A l'altra pestanya hi ha **les teves «DJ + gènere»**. *Mirar què em falta* et diu, per llista, què tens i
+  **Marques les que vols baixar** (*Les que baixo*): *Posa'm al dia* en baixa sempre el que
+  hi falta. *Mirar què em falta* et diu, per llista, què tens i
   què no. Pots desmarcar cançons, **ignorar-les** (no te les tornarà a
   proposar) i veure també **les que ja tens** per escoltar-les i comprovar que
   és la mateixa. Si només en tens **una altra versió** (l'original quan la llista
-  porta un remix, o al revés), t'ho diu i surt sense marcar. Si desmarques una llista, les seves cançons surten del llistat.
+  porta un remix, o al revés), t'ho diu i surt sense marcar: a sota tens **La teva** i **La de la
+  llista** per escoltar-les l'una rere l'altra, i *Ja em va bé la meva* si no la vols. Si desmarques una llista, les seves cançons surten del llistat.
 - **Buscar cançons** (la caixa de dalt): primer et diu si **ja la tens**, amb els botons
   per escoltar-la; a sota, el que hi ha a Spotify, amb un botó per **baixar-la**. També hi
   pots enganxar un enllaç d'Spotify (cançó, àlbum o llista). A sota de tot hi ha com

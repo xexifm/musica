@@ -216,7 +216,8 @@ def compara(f, ids):
             falten.append(track_publica(t) | {"repetida": t["repetida"],
                                               "per_triar": "b:" + t["clau"] in espera,
                                               "altra_versio": os.path.basename(path) if path else "",
-                                              "altra_path": path or ""})
+                                              "altra_path": path or "",
+                                              "altra_dur": (biblioteca.info(path) or {}).get("d", 0) if path else 0})
         total[0] += sum(1 for t in falten if not (t["ignorada"] or t["repetida"] or t["per_triar"] or t["altra_versio"]))
         if not error:
             f.say("   %-24s %4d cancons, en falten %3d%s" % (nom[:24], len(tr), sum(1 for t in falten if not t["altra_versio"]),

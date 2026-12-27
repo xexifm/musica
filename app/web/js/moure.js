@@ -10,14 +10,12 @@ const pla = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").to
 const LLEGINT = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint les carpetes...</div>`;
 VISTES.moure = async () => {
   const n = S.ini.noms;
-  vista().innerHTML = `<div class="cap"><div><h1>Biblioteca</h1><p>Corregeix el que vulguis a la mateixa fila. A la dreta tens tot el que pots fer amb cada cançó.</p></div>
+  vista().innerHTML = `<div class="cap"><div><p>Corregeix el que vulguis a la mateixa fila. A la dreta tens tot el que pots fer amb cada cançó.</p></div>
       <div class="accions"><button class="btn prim" id="mv-punt" title="Miro tota la col·lecció i et dic què cal arreglar: qualitat, duplicats, noms, gèneres i dades que falten">${ico("estrella")}Posada a punt</button><button class="ico" id="mv-menu" data-menu-b title="Més coses" aria-haspopup="menu"><b class="punts3">···</b></button></div></div>
     <div id="mv-cont">${LLEGINT}</div>`;
   $("#mv-punt").onclick = () => mostra("punt", true);
   $("#mv-menu").onclick = (ev) => obreMenu(ev.currentTarget, [
     ["refresca", "Tornar a llegir les carpetes", () => { S.moure = null; $("#mv-cont").innerHTML = LLEGINT; carregaMoure(true); }],
-    ["remix", "Buscar remixos de moltes cançons", () => mostra("remixos")],
-    ["etiqueta", "Arreglar els noms", () => mostra("noms")],
     S.ini.programes.mp3tag && ["tag", `Obrir ${h(n.noves)} amb Mp3tag`, async () => { const r = await api().mp3tag([], "noves"); if (!r.ok) toast(h(r.error), "err"); }],
     ["config", "Configuració de Biblioteca", () => mostra("config", "moure")],
   ]);
@@ -44,7 +42,7 @@ async function carregaMoure(forca) {
 
 /* Els noms: "Artista - Títol" i "Artista - Títol (REMIX de qui)", igual al fitxer i a l'etiqueta (noms.py) */
 VISTES.noms = async () => {
-  vista().innerHTML = capEina("Els noms", `Les cançons queden com a <b>Artista - Títol</b> i els remixos com a <b>Artista - Títol (REMIX de qui)</b>, perquè surtin al costat de l'original al PC i al rekordbox. A les versions llargues els poso <b>Extended</b> al Comentari: al rekordbox, columna <i>Comments</i>.`) + `<div id="nm-cont">${LLEGINT}</div>`;
+  vista().innerHTML = capEina("Noms", `Les cançons queden com a <b>Artista - Títol</b> i els remixos com a <b>Artista - Títol (REMIX de qui)</b>, perquè surtin al costat de l'original al PC i al rekordbox. A les versions llargues els poso <b>Extended</b> al Comentari: al rekordbox, columna <i>Comments</i>.`) + `<div id="nm-cont">${LLEGINT}</div>`;
   const be = await llegeixMoure(false);
   if (S.vista !== "noms") return;
   if (!be) { $("#nm-cont").innerHTML = noLlegida(S.moureError); return; }

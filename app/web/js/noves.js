@@ -17,7 +17,7 @@ const segurDup = (f) => (f.dup || []).some((d) => d.segur);
 const minimNov = () => (S.nov && S.nov.minim != null ? S.nov.minim : (S.ini.config.classificacio || {}).minim ?? 7.5);
 
 VISTES.noves = async () => {
-  vista().innerHTML = `<div class="cap"><div><h1 id="nv-titol">Revisar</h1><p>El que surt en taronja és el que has de mirar.</p></div>
+  vista().innerHTML = `<div class="cap"><div><h2 id="nv-titol"></h2><p>El que surt en taronja és el que has de mirar.</p></div>
       <div class="accions"><button class="btn" id="nv-recarrega">${ico("refresca")}Tornar a llegir</button></div></div>
     <div id="nv-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint les noves...</div></div>`;
   titolNoves();
@@ -45,7 +45,7 @@ function triadaNova(g, cap) {
 }
 function titolNoves() {
   const n = perRevisar();
-  if ($("#nv-titol")) $("#nv-titol").textContent = n ? `${num(n)} ${n === 1 ? "cançó" : "cançons"} per revisar` : "Revisar";
+  if ($("#nv-titol")) $("#nv-titol").textContent = n ? `${num(n)} ${n === 1 ? "cançó" : "cançons"} per revisar` : "";
 }
 // hi ha una canco nova: es torna a llegir sense perdre el que ja has tocat ni el que es veu
 async function rellegeixNoves() {

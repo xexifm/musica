@@ -15,7 +15,7 @@ const S = {
   ini: null, vista: "inici",
   feinaAct: null,         // feina exclusiva en curs (la del bloc d'Activitat)
   feines: {}, ordreFeines: [], actSel: null,   // totes les feines principals d'aquesta sessio (Activitat)
-  llistes: null, seleccio: new Set(), preferides: new Set(),
+  llistes: null, seleccio: new Set(),
   comparacio: null, mostraIgnorades: false, mostraTens: false, triades: new Set(),
   cerca: null, cercaTriades: {}, soulseek: null, etiquetarCom: null,
   remix: null, remixTriades: new Set(), remixFiltre: { text: "", genere: "", energia: "", amaga: true },
@@ -433,6 +433,7 @@ const estatSp = (d) => {
   const es = !!S.spClau && clauSp(d) === S.spClau && String(S.sonant || "").startsWith("spotify:");
   return { es, sona: es && !audio().paused, carrega: !!S.spCarrega && clauSp(d) === S.spCarrega };
 };
+const dadesSp = (t, path = "") => ({ id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p: path });
 function botoSpotify(t, path = "") {
   const dades = { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p: path };
   const { es, sona, carrega } = estatSp(dades);
@@ -488,12 +489,9 @@ function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusc
     (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "") +
     (treu ? `<button class="ico treu" title="No m'agrada: eliminar-la i no tornar-la a baixar" data-nomagrada='${q(p)}'>${ico("paperera")}</button>` : "");
 }
-/* Les pantalles que ara son dins d'una altra: es torna enrere amb "‹" i al menu queda marcada la de fora */
-const DINS_DE = { punt: "moure", remixos: "moure", qualitat: "punt", duplicats: "punt", etiquetes: "punt", noms: "punt", generes: "punt" };
-const NOM_VISTA = { moure: "Biblioteca", punt: "Posada a punt" };
+/* El que hi ha a dalt de cada pantalla. El titol no: es a la barra de dalt, sempre a la vista (pintaLloc) */
 function capEina(titol, desc, seccio, accions = "") {
-  const de = DINS_DE[S.vista];
-  return `${de ? `<button class="torna" onclick="mostra('${de}')">‹ ${NOM_VISTA[de]}</button>` : ""}<div class="cap"><div><h1>${titol}</h1><p>${desc}</p></div><div class="accions">${accions}
+  return `<div class="cap"><div><p>${desc}</p></div><div class="accions">${accions}
     ${seccio ? `<button class="ico cfg" title="Configuració de ${h(titol)}" data-cfg="${seccio}">${ico("config")}</button>` : ""}</div></div>`;
 }
 /* PUNTUACIO (0-10): la mateixa a totes les propostes (Gènere i energia, Dades d'Spotify).
@@ -739,12 +737,58 @@ document.addEventListener("mouseover", (ev) => {
 
 /* ------------------------------------------------------------------ navegacio */
 const VISTES = {};
-function mostra(nom, ...args) {
-  S.vista = nom; S.taula = null; if (nom !== "cerca" && $("#cd-text") !== document.activeElement) { $("#cd-text").value = ""; $("#cd-treu").hidden = true; } vista().classList.remove("nomes-resultat");
-  const alMenu = DINS_DE[nom] ? "moure" : nom;
-  $$("#nav a").forEach((a) => a.classList.toggle("actiu", a.dataset.v === alMenu));
-  vista().scrollTop = 0;
-  (VISTES[nom] || VISTES.inici)(...args);
+/* ON SOM (regla 71). Totes les pantalles son al menu, i cap mes: [nom, a dins de quina]. El mateix nom al
+   menu, a la barra de dalt i a la Posada a punt. Una pantalla nova: aqui i a index.html. */
+const LLOCS = {
+  inici: ["Inici"], noves: ["Revisar"], moure: ["Biblioteca"],
+  punt: ["Posada a punt", "moure"], noms: ["Noms", "moure"], qualitat: ["Qualitat", "moure"], duplicats: ["Duplicats", "moure"],
+  generes: ["Gènere i energia", "moure"], etiquetes: ["Dades d'Spotify", "moure"], remixos: ["Remixos", "moure"],
+  llistes: ["Llistes"], dj: ["DJ + gènere", "llistes"], cerca: ["Cerca"], festa: ["Festa"], activitat: ["Activitat"], config: ["Configuració"],
+};
+S.lloc = null;           // {v: vista, a: que en concret (la pestanya, la seccio, el text buscat), nom: si no es el de LLOCS}
+S.enrere = [];           // d'on venim (amb l'alcada on erem), per al boto Enrere
+const clauLloc = (l) => (l.v === "llistes" && l.a === "dj" ? "dj" : l.v);
+const nomPantalla = (l) => l.nom || LLOCS[clauLloc(l)][0];
+function anotaLloc(v, a = "", nom = "", torna = false) {
+  if (S.lloc && !torna && (S.lloc.v !== v || S.lloc.a !== a)) { S.enrere.push({ ...S.lloc, y: vista().scrollTop }); S.enrere = S.enrere.slice(-40); }
+  S.lloc = { v, a, nom };
+  pintaLloc();
 }
-$$("#nav a").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));
+function pintaLloc() {
+  const l = S.lloc, clau = clauLloc(l), pare = l.nom ? l.v : LLOCS[clau][1], de = S.enrere[S.enrere.length - 1];
+  $("#lloc").innerHTML = `${pare ? `<button data-pare="${pare}" title="Anar a ${h(LLOCS[pare][0])}">${h(LLOCS[pare][0])}</button><i>›</i>` : ""}<h1>${h(nomPantalla(l))}</h1>`;
+  if (pare) $("[data-pare]", $("#lloc")).onclick = () => mostra(pare);
+  $("#b-enrere").disabled = !de;
+  $("#b-enrere").title = de ? `Tornar a ${nomPantalla(de)} (Alt + ←)` : "";
+  $$("#nav a").forEach((a) => {
+    const seu = clauLloc({ v: a.dataset.v, a: a.dataset.a }), es = seu === clau;
+    a.classList.toggle("actiu", es); a.classList.toggle("pare", !es && seu === pare);
+    if (es) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (es) a.scrollIntoView({ block: "nearest" });
+  });
+}
+function tornaEnrere() {
+  const l = S.enrere.pop();
+  if (!l) return;
+  obreLloc(l);
+  // la pantalla es pinta a trossos: es torna a l'alcada on erem quan ja hi cap
+  const aqui = S.lloc;
+  let n = 0;
+  const baixa = () => { if (S.lloc !== aqui || vista().scrollTop) return; if (vista().scrollHeight - vista().clientHeight >= l.y) vista().scrollTop = l.y; else if (n++ < 40) setTimeout(baixa, 50); };
+  if (l.y) baixa();
+}
+const obreLloc = (l) => obrePantalla(l.v, [l.v === "cerca" ? { text: l.a } : l.a], true);
+const mostra = (nom, ...args) => obrePantalla(VISTES[nom] ? nom : "inici", args, false);
+function obrePantalla(nom, args, torna) {
+  const x = args[0];
+  anotaLloc(nom, nom === "cerca" ? (x && x.text != null ? x.text : S.cercaMevaDe || "") : ["llistes", "config"].includes(nom) ? x || "" : "", "", torna);
+  S.vista = nom; S.taula = null; if (nom !== "cerca" && $("#cd-text") !== document.activeElement) { $("#cd-text").value = ""; $("#cd-treu").hidden = true; } vista().classList.remove("nomes-resultat");
+  vista().scrollTop = 0;
+  if (nom === "punt" && torna) args = [];            // tornar-hi no ha de tornar a comencar res
+  VISTES[nom](...args);
+}
+$$("#nav a").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); mostra(a.dataset.v, ...(a.dataset.a ? [a.dataset.a] : [])); }));
+$("#b-enrere").onclick = tornaEnrere;
+document.addEventListener("keydown", (ev) => { if (ev.altKey && ev.key === "ArrowLeft" && $("#modal").hidden) { ev.preventDefault(); tornaEnrere(); } });
+document.addEventListener("mouseup", (ev) => { if (ev.button === 3 && $("#modal").hidden) { ev.preventDefault(); tornaEnrere(); } });     // el boto "enrere" del ratoli
 $(".act-obre").onclick = () => { if (S.feinaAct) S.actSel = S.feinaAct.id; mostra("activitat"); };

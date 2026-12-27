@@ -25,7 +25,7 @@ const PASSOS_PUNT = [
       return proposaGeneres({ carpetes: ["coleccio"], camps });
     },
     n: () => S.gen && S.gen.propostes.filter((p) => !S.gen.fetes.has(p.path) && (p.genere || p.energia)).length, obre: () => mostra("generes") },
-  { id: "dades", nom: "Any i caràtula", icona: "etiqueta", que: (n) => `He trobat dades per a ${num(n)} que no en tenien`, be: "No hi ha res per completar",
+  { id: "dades", nom: "Dades d'Spotify", icona: "spotify", que: (n) => `He trobat l'any o la caràtula de ${num(n)} que no en tenien`, be: "No hi ha res per completar",
     mira: async () => {
       const paths = senseDades().map((f) => f.path);
       if (!paths.length) { S.etiq = { propostes: [], feina_id: null }; S.etiqDec = {}; S.etiqFets = new Set(); return true; }
@@ -68,7 +68,15 @@ function obrePas(id, ambResultat) {
   $("#pt-altres").onclick = () => { vista().classList.remove("nomes-resultat"); $("#pt-altres").remove(); };
 }
 const feinaPunt = () => S.ordreFeines.map((id) => S.feines[id]).find((R) => R && ["qualitat", "duplicats", "classifica", "etiquetar"].includes(R.tipus) && ["corrent", "en_cua"].includes(R.estat));
+// el que ha trobat, tambe al costat de cada eina del menu
+function xipsPunt() {
+  $$("[data-xip]").forEach((b) => {
+    const x = PASSOS_PUNT.find((y) => y.id === b.dataset.xip), n = S.punt ? x.n() : 0;
+    b.hidden = !(n > 0); b.textContent = n > 0 ? num(n) : "";
+  });
+}
 function pintaPunt() {
+  xipsPunt();
   const c = $("#pt-cont");
   if (!c) return;
   const P = S.punt;

@@ -303,10 +303,6 @@ class Api:
         config.actualitza({"llistes": {"manuals": manuals, "seleccionades": sel, "noms": noms}})
         return {"id": pid}
 
-    def desa_preferides(self, ids):
-        c = config.actualitza({"llistes": {"preferides": list(ids or [])}})
-        return c["llistes"]["preferides"]
-
     def treu_llista_manual(self, pid):
         with config.canvia() as c:
             c["llistes"]["manuals"] = [m for m in c["llistes"]["manuals"] if m["id"] != pid]

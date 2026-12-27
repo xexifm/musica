@@ -248,7 +248,7 @@ DEFECTE = {
     },
     "llistes": {
         "seleccionades": [],   # ids de les llistes marcades (o "__liked__")
-        "preferides": [],      # ids de les llistes amb estrella
+        "preferides": [],      # (ja no es fa servir: regla 71)
         "noms": {},            # id -> nom (per ensenyar-les encara que no hi hagi connexio)
         "manuals": [],         # [{"id":..., "nom":...}] llistes afegides per enllac
     },

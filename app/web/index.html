@@ -37,6 +37,7 @@
   <symbol id="i-moure" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3zM10 14h7m-3-3 3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z" fill="currentColor"/></symbol>
   <symbol id="i-estrella-buida" viewBox="0 0 24 24"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-enrere" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-fletxa" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-carpeta" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-espectre" viewBox="0 0 24 24"><path d="M2 12c2 0 2-7 4-7s2 14 4 14 2-10 4-10 2 6 4 6 2-3 4-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
@@ -58,21 +59,32 @@
       <div class="nom">Musica</div>
     </div>
     <nav id="nav">
-      <a data-v="inici"><svg><use href="#i-inici"/></svg>Inici</a>
-      <a data-v="noves"><svg><use href="#i-check"/></svg>Revisar<b class="xip" id="xip-noves" hidden>0</b></a>
-      <a data-v="moure"><svg><use href="#i-biblioteca"/></svg>Biblioteca</a>
-      <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
-      <a data-v="festa"><svg><use href="#i-festa"/></svg>Festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
+      <a href="#" data-v="inici"><svg><use href="#i-inici"/></svg><span>Inici</span></a>
+      <a href="#" data-v="noves"><svg><use href="#i-check"/></svg><span>Revisar</span><b class="xip" id="xip-noves" hidden>0</b></a>
+      <a href="#" data-v="moure"><svg><use href="#i-biblioteca"/></svg><span>Biblioteca</span></a>
+      <a href="#" data-v="punt" class="sub"><svg><use href="#i-estrella"/></svg><span>Posada a punt</span></a>
+      <a href="#" data-v="noms" class="sub"><svg><use href="#i-tag"/></svg><span>Noms</span><b class="xip suau-x" data-xip="noms" hidden></b></a>
+      <a href="#" data-v="qualitat" class="sub"><svg><use href="#i-qualitat"/></svg><span>Qualitat</span><b class="xip suau-x" data-xip="qualitat" hidden></b></a>
+      <a href="#" data-v="duplicats" class="sub"><svg><use href="#i-duplicats"/></svg><span>Duplicats</span><b class="xip suau-x" data-xip="duplicats" hidden></b></a>
+      <a href="#" data-v="generes" class="sub"><svg><use href="#i-activitat"/></svg><span>Gènere i energia</span><b class="xip suau-x" data-xip="generes" hidden></b></a>
+      <a href="#" data-v="etiquetes" class="sub"><svg><use href="#i-spotify"/></svg><span>Dades d'Spotify</span><b class="xip suau-x" data-xip="dades" hidden></b></a>
+      <a href="#" data-v="remixos" class="sub"><svg><use href="#i-remix"/></svg><span>Remixos</span></a>
+      <a href="#" data-v="llistes"><svg><use href="#i-llistes"/></svg><span>Llistes</span></a>
+      <a href="#" data-v="llistes" data-a="dj" class="sub"><svg><use href="#i-estrella-buida"/></svg><span>DJ + gènere</span></a>
+      <a href="#" data-v="cerca"><svg><use href="#i-cerca"/></svg><span>Cerca</span></a>
+      <a href="#" data-v="festa"><svg><use href="#i-festa"/></svg><span>Festa</span><b class="xip" id="xip-festa" hidden>en marxa</b></a>
       <div class="nav-peu">
-        <a data-v="activitat"><svg><use href="#i-activitat"/></svg>Activitat</a>
-        <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
+        <a href="#" data-v="activitat"><svg><use href="#i-reports"/></svg><span>Activitat</span></a>
+        <a href="#" data-v="config"><svg><use href="#i-config"/></svg><span>Configuració</span><b class="xip avis" id="xip-config" hidden>!</b></a>
       </div>
     </nav>
     <div class="peu" id="versio"></div>
   </aside>
 
   <header id="dalt">
-    <div class="cd-camp"><svg><use href="#i-cerca"/></svg><input type="text" id="cd-text" placeholder="Busca una cançó: a la teva música o per baixar-la" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="cd-res" aria-label="Buscar una cançó"><button class="ico petit" id="cd-treu" title="Esborrar" hidden><svg><use href="#i-x"/></svg></button></div>
+    <button class="btn" id="b-enrere" disabled><svg><use href="#i-enrere"/></svg>Enrere</button>
+    <div id="lloc" aria-live="polite"></div>
+    <div class="cd-camp"><svg><use href="#i-cerca"/></svg><input type="text" id="cd-text" placeholder="Busca o baixa una cançó" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="cd-res" aria-label="Buscar una cançó"><button class="ico petit" id="cd-treu" title="Esborrar" hidden><svg><use href="#i-x"/></svg></button></div>
     <div id="cd-res" hidden></div>
   </header>
 
@@ -128,7 +140,6 @@
 <script src="js/noves.js"></script>
 <script src="js/duplicats.js"></script>
 <script src="js/punt.js"></script>
-<script src="js/reports.js"></script>
 <script src="js/festa.js"></script>
 <script src="js/config.js"></script>
 <script src="js/arrencada.js"></script>

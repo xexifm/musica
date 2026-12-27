@@ -7,6 +7,7 @@ function actualitzaXips() {
   $("#xip-config").hidden = !(S.ini.falta && S.ini.falta.length);
   const n = perRevisar();
   $("#xip-noves").hidden = !n; $("#xip-noves").textContent = num(n);
+  xipsPunt();
 }
 // tot el que espera que decideixis: les noves i les que tens per triar (Inici, el menu i Revisar diuen el mateix)
 function perRevisar() {
