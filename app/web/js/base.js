@@ -15,7 +15,7 @@ const S = {
   ini: null, vista: "inici",
   feinaAct: null,         // feina exclusiva en curs (la del bloc d'Activitat)
   feines: {}, ordreFeines: [], actSel: null,   // totes les feines principals d'aquesta sessio (Activitat)
-  llistes: null, seleccio: new Set(), preferides: new Set(), nomesPreferides: false,
+  llistes: null, seleccio: new Set(), preferides: new Set(),
   comparacio: null, mostraIgnorades: false, mostraTens: false, triades: new Set(),
   cerca: null, cercaTriades: {}, soulseek: null, etiquetarCom: null,
   remix: null, remixTriades: new Set(), remixFiltre: { text: "", genere: "", energia: "", amaga: true },
@@ -148,7 +148,7 @@ async function segueixFeina(r, tipus, params = {}, { silenci = false, enParcial 
       else if (e.cancellada) toast("Treta de la cua: " + h(R.titol), "avis");
       else if (e.estat === "error" && !silenci) toast("<b>Error</b><br>" + h(e.error) + (veure ? "<br><small>Clica per veure el detall</small>" : ""), "err", veure);
       else if (e.estat === "aturada" && !silenci) toast(e.resultat ? "Aturat. Es conserva el que s'havia fet fins ara." : "Aturat.", "avis", e.resultat && veure);
-      else if (e.estat === "fet" && principal && S.vista !== "activitat" && !(S.punt && S.punt.corrent) && !["al_dia", "noves_aplica", "millors"].includes(tipus)) /* aquestes ja ho diuen elles */ toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
+      else if (e.estat === "fet" && principal && S.feinaAct !== R /* si no, ja ho diu la barra de baix */ && S.vista !== "activitat" && !(S.punt && S.punt.corrent) && !["al_dia", "noves_aplica", "millors"].includes(tipus)) /* aquestes ja ho diuen elles */ toast(`<b>Fet:</b> ${h(e.titol)}<br><small>Clica per veure el resultat</small>`, "ok", veure);
       return e;
     }
   }
@@ -176,7 +176,7 @@ function acabaActivitat(e) {
   document.body.classList.remove("treballant");
   $("#act").classList.add("fet");
   $("#act-barra-p").hidden = true;
-  $("#act-det").textContent = ({ fet: "Fet: ", error: "Error: ", aturada: "Aturat: " }[e.estat] || "") + e.titol;
+  $("#act-det").textContent = ({ fet: "Fet: ", error: "Error: ", aturada: "Aturat: " }[e.estat] || "") + e.titol + (e.estat === "fet" ? "  ·  veure'n el resultat" : "");
 }
 function pintaWidget() {
   const R = S.feinaAct, corre = !!(R && R.estat === "corrent");
@@ -226,9 +226,6 @@ async function sincronitzaCua() {
 }
 function lligaWidget() {
   $("#act-tanca").onclick = () => { if (S.feinaAct) S.feinaAct.vista = true; pintaWidget(); };
-  const obre = (si) => { $("#nav-eines").hidden = !si; $("#nav-mes").setAttribute("aria-expanded", si); $("#nav-mes .act-fletxa").textContent = si ? "▾" : "▸"; };
-  $("#nav-mes").onclick = () => { obre($("#nav-eines").hidden); try { localStorage.setItem("nav:eines", $("#nav-eines").hidden ? "" : "1"); } catch (e) { /* res */ } };
-  try { obre(localStorage.getItem("nav:eines") === "1"); } catch (e) { /* res */ }
   $("#act-atura").onclick = async (ev) => {
     ev.stopPropagation(); ev.preventDefault();
     const R = S.feinaAct;
@@ -247,9 +244,8 @@ async function reprodueix(path, boto = null) {
   if (S.sonant === path && !audio().paused) { audio().pause(); return; }
   if (S.sonant === path) { audio().play(); return; }
   if (boto) {   // la cua son les cancons de la mateixa taula (o pantalla), en l'ordre que surten
-    const taula = $("#tb-files"), dins = (a) => a && $$("[data-play]", a).some((b) => b.dataset.play === boto.dataset.play);
-    const ambit = boto.closest("table") || (boto.closest("#panell") && (dins(taula) ? taula : boto.closest(".tg-grup, .pn-bloc"))) || vista();
-    S.cua = [...new Set($$("[data-play]", ambit).map((b) => JSON.parse(b.dataset.play)))];
+    const ambit = boto.closest(".tg-grup, .dl") || boto.closest("table") || vista();
+    S.cua = [...new Set($$("[data-play]", ambit).filter((b) => !ambit.matches("table") || !b.closest(".det")).map((b) => JSON.parse(b.dataset.play)))];
   } else if (!S.cua || !S.cua.includes(path)) S.cua = [path];
   const r = await api().audio(path);
   if (!r || !r.url) return toast("No trobo el fitxer.", "err");
@@ -288,7 +284,7 @@ function marcaSonant() {
     b.innerHTML = (sona ? ONES + ico("pausa") : ico("play")) + h(b.dataset.text || "");
     b.classList.toggle("sona", sona);
     b.classList.toggle("actual", !!es);
-    if (es) (b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta, .tg-op, .pn-dup"))?.classList.add("sonant");
+    if (es) (b.closest(".tg-op, .dl") || b.closest("tr") || b.closest(".alt-fila, .alt-cap, .proposta"))?.classList.add("sonant");
   });
   $$("[data-spotify]").forEach((b) => {
     const es = !!S.spClau && b.dataset.spotify === S.spClau;
@@ -421,8 +417,8 @@ function canco(t, extra = "") {
 }
 /* BOTONS (iguals a totes les pantalles):
    - a cada fila, nomes icones i sempre en aquest ordre:
-       Escoltar · Spotify · Espectre · Tornar-la a buscar · Mp3tag · Carpeta
-     (a Revisar i a "Quina versio vols?", nomes Escoltar i la resta, amb el nom, al menu "..." : botoMes)
+       Escoltar · Spotify · Espectre · Tornar-la a buscar · (Remixos) · Mp3tag · Carpeta · (Paperera)
+     a la dreta de la fila (a "Quina versio vols?", nomes Escoltar i la resta, amb el nom, al menu "..." : botoMes)
    - l'accio principal de la pantalla, a baix: .btn.prim.gran (barra-accio)
    - accions secundaries (capcalera i targetes): .btn ; destructives: .btn.perill
    - .btn.fantasma nomes per a Marca/Desmarca i per tancar o descartar */
@@ -469,21 +465,22 @@ function tancaMes() { const m = $("#menu-mes"); if (m) m.remove(); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mes]"); if (b) { e.stopPropagation(); obreMes(b); } else if (!e.target.closest("[data-menu-b]")) setTimeout(tancaMes, 0); }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") tancaMes(); });
 document.addEventListener("scroll", tancaMes, true);
-function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusca = true, mp3tag = true, carpeta = true, treu = false } = {}) {
+function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusca = true, remixa = undefined, mp3tag = true, carpeta = true, treu = false } = {}) {
   const actual = S.sonant === p, sona = actual && !audio().paused;
   return `<button class="ico ${actual ? "actual" : ""} ${sona ? "sona" : ""}" title="Escoltar" data-play='${q(p)}'>${sona ? ONES + ico("pausa") : ico("play")}</button>` +
     (spotify ? botoSpotify(track || {}, p) : "") +
     (espectre ? `<button class="ico" title="Veure l'espectre (qualitat)" data-espectre='${q(p)}'>${ico("espectre")}</button>` : "") +
     (rebusca ? `<button class="ico" title="Tornar-la a buscar: una còpia millor o, si és un remix, un altre remix" data-rebusca='${q(p)}'>${ico("refresca")}</button>` : "") +
+    (remixa !== undefined ? `<button class="ico" title="${remixa ? "Buscar-ne remixos (fins a 3, per triar)" : "Ja és un remix, o li falta el títol o l'artista"}" ${remixa ? `data-remixa='${q(remixa)}'` : "disabled"}>${ico("remix")}</button>` : "") +
     (mp3tag && S.ini.programes.mp3tag ? `<button class="ico" title="Obrir amb Mp3tag (només aquesta)" data-mp3tag='${q(p)}'>${ico("tag")}</button>` : "") +
     (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "") +
-    (treu ? `<button class="ico" title="No m'agrada: eliminar-la i no tornar-la a baixar" data-nomagrada='${q(p)}'>${ico("paperera")}</button>` : "");
+    (treu ? `<button class="ico treu" title="No m'agrada: eliminar-la i no tornar-la a baixar" data-nomagrada='${q(p)}'>${ico("paperera")}</button>` : "");
 }
 /* Les pantalles que ara son dins d'una altra: es torna enrere amb "‹" i al menu queda marcada la de fora */
-const DINS_DE = { punt: "moure", remixos: "moure", qualitat: "punt", duplicats: "punt", etiquetes: "punt", noms: "punt" };
+const DINS_DE = { punt: "moure", remixos: "moure", qualitat: "punt", duplicats: "punt", etiquetes: "punt", noms: "punt", generes: "punt" };
 const NOM_VISTA = { moure: "Biblioteca", punt: "Posada a punt" };
 function capEina(titol, desc, seccio, accions = "") {
-  const de = S.vista === "generes" ? (S.venia === "punt" ? "punt" : null) : DINS_DE[S.vista];
+  const de = DINS_DE[S.vista];
   return `${de ? `<button class="torna" onclick="mostra('${de}')">‹ ${NOM_VISTA[de]}</button>` : ""}<div class="cap"><div><h1>${titol}</h1><p>${desc}</p></div><div class="accions">${accions}
     ${seccio ? `<button class="ico cfg" title="Configuració de ${h(titol)}" data-cfg="${seccio}">${ico("config")}</button>` : ""}</div></div>`;
 }
@@ -581,7 +578,7 @@ async function mesuraPendents() {
   let k = null;
   try { k = await api().khz(path); } catch (e) { /* res */ }
   const minim = S.ini.config.qualitat.khz_minim;
-  const nou = (punt) => k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">sense mirar</span>` : punt ? khzPunt(k, minim) : khzBarra(k, minim);
+  const nou = (punt) => k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">${punt === "num" ? "–" : "sense mirar"}</span>` : punt === "num" ? khzNum(k, minim) : punt ? khzPunt(k, minim) : khzBarra(k, minim);
   $$(`[data-khz-mira]`).forEach((x) => { if (x.dataset.khzMira === el.dataset.khzMira) x.outerHTML = nou(x.dataset.punt); });
 }
 setInterval(mesuraPendents, 700);
@@ -590,6 +587,11 @@ function khzBarra(k, minim, path = "") {
   if (k == null) return path ? `<span class="apagat petit" data-khz-mira='${q(path)}'>mesurant...</span>` : `<span class="apagat petit">sense mirar</span>`;
   const pct = Math.max(4, Math.min(100, ((k - 11) / (21 - 11)) * 100));
   return `<div class="khz"><div class="pista"><i style="width:${pct}%"></i></div><b style="color:${k < minim ? "var(--err)" : "var(--ok)"}">${k.toFixed(1)}</b></div>`;
+}
+// nomes el numero, de color (a la taula de cancons, que l'espai es per als noms)
+function khzNum(k, minim, path = "") {
+  if (k == null) return `<span class="apagat" ${path ? `data-punt="num" data-khz-mira='${q(path)}'` : ""} title="${path ? "Mesurant fins on arriba el so..." : "Sense mirar"}">${path ? "···" : "–"}</span>`;
+  return `<b class="khz-n ${k < minim ? "err" : "ok"}" title="El so arriba a ${k.toFixed(1).replace(".", ",")} kHz (el teu mínim és ${String(minim).replace(".", ",")})">${k.toFixed(1)}</b>`;
 }
 /* La qualitat en una paraula (el numero, en passar-hi el ratoli): bona = arriba al teu minim */
 function khzPunt(k, minim, path = "") {
@@ -718,12 +720,11 @@ document.addEventListener("mouseover", (ev) => {
 /* ------------------------------------------------------------------ navegacio */
 const VISTES = {};
 function mostra(nom, ...args) {
-  if (nom !== S.vista) S.venia = S.vista;
-  S.vista = nom; S.taula = null; S.panellSobre = false; vista().classList.remove("nomes-resultat");
+  S.vista = nom; S.taula = null; if (nom !== "cerca" && $("#cd-text") !== document.activeElement) { $("#cd-text").value = ""; $("#cd-treu").hidden = true; } vista().classList.remove("nomes-resultat");
   const alMenu = DINS_DE[nom] ? "moure" : nom;
   $$("#nav a").forEach((a) => a.classList.toggle("actiu", a.dataset.v === alMenu));
-  if ($(`#nav-eines [data-v="${nom}"]`) && $("#nav-eines").hidden) $("#nav-mes").click();     // que es vegi on ets
   vista().scrollTop = 0;
   (VISTES[nom] || VISTES.inici)(...args);
 }
-$$("#nav a, .act-obre").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));
+$$("#nav a").forEach((a) => (a.onclick = () => mostra(a.dataset.v)));
+$(".act-obre").onclick = () => { if (S.feinaAct) S.actSel = S.feinaAct.id; mostra("activitat"); };

@@ -1,13 +1,50 @@
 # -*- coding: utf-8 -*-
 """
-Cerca a ma: a Spotify i directament a Soulseek.
+Cerca a ma: a la teva musica (al moment), a Spotify i directament a Soulseek.
 """
+
+import os
+from functools import lru_cache
 
 from . import biblioteca, config, dades
 from .soulseek import Sockseek
 from .spotify import Spotify
-from .text import clau_canco
+from .text import brut, clau_canco, iguala
 from .comu import track_publica
+
+
+@lru_cache(maxsize=20000)
+def _pla(s):
+    """Per comparar el que s'escriu amb el que hi ha: sense accents ni signes ("dont stop" = "Don't Stop")."""
+    return brut(iguala(s))
+
+
+def cerca_meva(text, maxim=60):
+    """El buscador de dalt: les teves cancons que tenen TOTES les paraules (a l'artista, el titol o el nom).
+       Mira la memoria de la biblioteca (no llegeix les carpetes): respon mentre s'escriu.
+       {"total", "cancons"}: primer les que comencen pel que has escrit i les de la col.leccio."""
+    from . import organitza
+    paraules = _pla(text or "").split()
+    if not paraules:
+        return {"total": 0, "cancons": []}
+    cfg = config.carrega()
+    k = config.carpetes(cfg)
+    junt, out = " ".join(paraules), []
+    for p, e in list(biblioteca._carrega_cau().items()):
+        nom = os.path.splitext(os.path.basename(p))[0]
+        t, a = _pla(e.get("t") or ""), _pla(e.get("a") or "")
+        tot = " %s %s %s" % (a, t, _pla(nom))
+        if not all(w in tot for w in paraules):
+            continue
+        lloc = organitza._lloc(p, k)
+        if not lloc or any(biblioteca.exclosa(x) for x in os.path.normpath(p).split(os.sep)):
+            continue
+        paraula = all(" " + w in tot for w in paraules)           # "one" abans a "One" que a "Stone"
+        out.append(((not (t.startswith(junt) or a.startswith(junt)), not paraula, lloc != "coleccio", a, t), p, e))
+    out.sort(key=lambda x: x[0])
+    hi_son = [(p, e) for _, p, e in out[:maxim * 2] if os.path.isfile(p)]
+    fora = min(len(out), maxim * 2) - len(hi_son)
+    return {"total": len(out) - fora, "cancons": [organitza._fila(p, e, cfg, k) for p, e in hi_son[:maxim]]}
 
 
 # ---------------------------------------------------------------------------

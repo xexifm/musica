@@ -63,9 +63,9 @@ async function posaAPunt(seguir = false) {
 function obrePas(id, ambResultat) {
   PASSOS_PUNT.find((x) => x.id === id).obre();
   if (!ambResultat || !$(".llanca", vista())) return;
-  vista().classList.add("nomes-resultat"); if ($("#g-llista")) $("#g-llista").hidden = $("#g-dj").hidden = teLlista();
+  vista().classList.add("nomes-resultat");
   $(".cap", vista()).insertAdjacentHTML("beforeend", `<button class="btn petit fantasma" id="pt-altres">Altres carpetes i opcions</button>`);
-  $("#pt-altres").onclick = () => { vista().classList.remove("nomes-resultat"); if ($("#g-llista")) $("#g-llista").hidden = $("#g-dj").hidden = false; $("#pt-altres").remove(); };
+  $("#pt-altres").onclick = () => { vista().classList.remove("nomes-resultat"); $("#pt-altres").remove(); };
 }
 const feinaPunt = () => S.ordreFeines.map((id) => S.feines[id]).find((R) => R && ["qualitat", "duplicats", "classifica", "etiquetar"].includes(R.tipus) && ["corrent", "en_cua"].includes(R.estat));
 function pintaPunt() {
@@ -84,11 +84,12 @@ function pintaPunt() {
     <div class="targeta punt-l">${PASSOS_PUNT.map((x) => {
       const e = (P.passos[x.id] || {}).estat || "", n = x.n(), hi_ha = n > 0;
       const text = hi_ha ? h(x.que(n)) : e === "corrent" ? "Mirant..." : e === "fet" ? (n == null ? "Tornant a comptar..." : x.be) : e === "error" ? "No ho he pogut mirar (el motiu és a Activitat)" : e === "mig" ? "A mitges" : "Esperant torn";
-      const extra = x.id === "generes" && !teLlista() ? ` <button class="btn petit" data-pt="generes">Fer primer la teva llista de gèneres</button>` : "";
+      const extra = x.id === "generes" && !teLlista() ? ` <button class="btn petit" data-pt-llista>Fer primer la teva llista de gèneres</button>` : "";
       return `<div class="pt-fila ${hi_ha ? "cal" : e === "fet" ? "be" : ""}"><span class="pt-ico">${e === "corrent" ? `<span class="vinil petit gira"><span></span></span>` : ico(e === "fet" && !hi_ha ? "check" : x.icona)}</span>
         <div class="pt-txt"><b>${x.nom}</b><small>${text}${extra}</small><small class="apagat" ${e === "corrent" ? `id="pt-viu"` : ""}></small></div>
         ${hi_ha ? `<button class="btn" data-pt="${x.id}" data-res="1">Veure-ho</button>` : `<button class="btn fantasma" data-pt="${x.id}" title="Per triar altres carpetes o altres opcions">Obrir</button>`}</div>`;
     }).join("")}</div>`;
+  $$("[data-pt-llista]", c).forEach((b) => (b.onclick = () => mostra("llistes", "dj")));
   $$("[data-pt]", c).forEach((b) => (b.onclick = () => obrePas(b.dataset.pt, b.dataset.res)));
   if ($("#pt-para")) $("#pt-para").onclick = () => { P.para = true; const R = feinaPunt(); if (R) api().elimina(R.id); $("#pt-para").disabled = true; };
   if ($("#pt-segueix")) $("#pt-segueix").onclick = () => posaAPunt(true);

@@ -58,7 +58,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma (substitueix l'Spek): JPEG 1600x1024 NOMES amb les dades (mitjana per columna, FFT 4096, 4:4:4); els eixos, les linies del tall i el cursor els dibuixa la finestra (`mostraEspectre` a `base.js`) perque surtin nitids. |
 | `app/nucli/empremta.py` | L'empremta d'una gravacio (Haitsma-Kalker, numpy): diu si dos fitxers son el mateix so. A disc a `empremtes.db`, l'id a la memoria ("fp"). |
 | `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
-| `app/web/js/taula.js`, `punt.js` | La taula de cancons amb el panell a la dreta (Revisar i Biblioteca) i la Posada a punt: regla 68. |
+| `app/web/js/taula.js`, `punt.js`, `cerca.js` | La taula de cancons (Revisar i Biblioteca), la Posada a punt (regla 68) i el buscador de dalt (regla 69). |
 | `app/web/` | La finestra: `index.html`, `estil.css` i `js/` (vanilla, sense dependencies, un fitxer per pantalla; `base.js` primer i `arrencada.js` l'ultim, comparteixen l'ambit global). |
 
 ## Regles
@@ -129,9 +129,9 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `exit`; l'app el llanca amb `cmd /c` en una consola nova. Aixi no queda cap
    finestra negra oberta.
 
-20. **Botons** (estandard, ronda 4; a Per triar, `botoMes` "···": regla 67; a Revisar i Biblioteca, al panell: regla 68): a cada fila nomes icones i sempre
+20. **Botons** (estandard; a Per triar, `botoMes` "···"): a la DRETA de cada fila (tambe el de reproduir), nomes icones i sempre
    `botonsFitxer` (base.js) en aquest ordre: Escoltar, Spotify, Espectre, Tornar
-   a buscar, Mp3tag, Carpeta. Accio principal: `.btn.prim.gran` a la
+   a buscar, Remixos, Mp3tag, Carpeta, No m'agrada (els dos nous, a Revisar i Biblioteca: `botonsFila`). Accio principal: `.btn.prim.gran` a la
    `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
    tancar/descartar.
 21. **Spotify**: el boto fa sonar el tros de 30 s al reproductor de la finestra
@@ -237,7 +237,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    qualitat (abans "Rebutjades i esborrades"), Per baixar / No trobades,
    SoundCloud. Les triades (`S.tgTriades`) passen a Baixades amb l'etiqueta
    "triada".
-38. **Configuracio**: menu de seccions a l'esquerra, UNA seccio a la vegada
+38. **Configuracio** (la primera pagina, curta: regla 69; aixo es el que hi ha darrere d'"Opcions avancades"): menu de seccions a l'esquerra, UNA seccio a la vegada
    (`cfg:sec` a localStorage; `ALIES` per a les adreces velles com "soulseek"),
    cada opcio amb `fila(nom, frase, control)` i el que no cal tocar a "Opcions
    avancades".
@@ -686,33 +686,44 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - **Noms sencers**: un sol lloc (`esTallat`, base.js) posa el text sencer al `title` de tot el que surti tallat, tambe a
      les caselles. No cal fer-ho a cada pantalla.
 
-67. **La finestra mes senzilla** (demanat per l'usuari, 27/12/2026; proposta acceptada, EN TRES FASES: no passis a la
-   seguent sense el seu si). Cinc pantalles (Inici, Revisar, Biblioteca, Llistes, Festa) + Configuracio; el cami es
+67. **La finestra mes senzilla** (demanat per l'usuari, 27/12/2026; proposta acceptada, en tres fases, totes fetes). Cinc pantalles (Inici, Revisar, Biblioteca, Llistes, Festa) + Configuracio; el cami es
    "Posa'm al dia" -> Revisar -> "Passar a la col.leccio". No es perd cap funcio.
-   - **Fase 1 (feta; proves a `test_ronda19.py`)**: menu nou (`index.html`; les pantalles que encara no s'han refet son a "Mes eines"
-     plegable, `#nav-mes`), **barra de baix** (`#act`, `pintaWidget`: nomes surt si hi ha feina), **Inici** (`queToca`: UNA cosa per fer; `.tres`
+   - **Fase 1 (feta; proves a `test_ronda19.py`)**: menu nou (`index.html`), **barra de baix** (`#act`, `pintaWidget`: nomes surt si hi ha feina), **Inici** (`queToca`: UNA cosa per fer; `.tres`
      xifres; "Per millorar la col.leccio"; els grafics plegats a `.com-es`) i **Revisar** (`noves.js`: Per triar a dalt i una fila per
      canco; `campNova`: posat si es clar, groc amb un tic si es dubtos, buit si falta). `obrePerTriar` ja no existeix: `mostra("noves")`.
-   - Qualitat amb paraules (`khzPunt`: Bona / Justa / Baixa; els kHz en passar-hi el ratoli). Una fila: escoltar, "···" (`botoMes`), paperera.
+   - Qualitat amb paraules (`khzPunt`: Bona / Justa / Baixa; els kHz en passar-hi el ratoli). (Els botons de la fila i els kHz a la taula: regla 69.)
    - "La vull igualment" (`igualment` a `noves.aplica`): nomes perdona la falta "qualitat". Abans no hi havia manera de passar-la.
    - Nomes s'escriuen les cancons que es passen i els camps que l'usuari ha tocat (regla 4).
    - "Per baixar" d'Inici = `llistes.ultima_comparacio()["n_falten"]` (una canco a dues llistes compta un cop) i `ja_no_falten` les resta en
      baixar-les: abans deia 41 quan en faltaven 26, i ho seguia dient despres.
-   - **Fase 2 (feta)**: regla 68. **Fase 3 (pendent)**: Llistes, Festa, el buscador sempre a dalt i Configuracio curta.
+   - **Fase 2**: regla 68. **Fase 3**: regla 69.
 
-68. **Fase 2: la taula, el panell i la Posada a punt** (27/12/2026; l'usuari: "No m'agrada Revisar. Vull que s'assembli mes a
+68. **Fase 2: la taula i la Posada a punt** (27/12/2026; l'usuari: "No m'agrada Revisar. Vull que s'assembli mes a
    Biblioteca"; proves a `test_ronda20.py`):
    - **Una sola taula** (`taula.js`) per a Revisar i Biblioteca. Cada pantalla li passa un adaptador `T` (`val`, `est`, `posa`, `marcada`,
-     `estat`, `panell`...); no en facis una altra. `est` d'una cel.la: `prop` (proposat i clar), `dubte` (taronja + tic), `cal` (falta),
-     `canviat`. Les files de "Per triar" son les primeres de Revisar i es trien al panell (`pintaPerTriar` amb una sola).
+     `estat`, `detall`...); no en facis una altra. `est` d'una cel.la: `prop` (proposat i clar), `dubte` (taronja + tic), `cal` (falta),
+     `canviat`. Les files de "Per triar" son les primeres de Revisar i s'obren a sota de la fila (`S.grupObert`, `pintaPerTriar` amb una sola).
    - `pintaTaula` / `escrivint` / `refrescaFila`: mai tornar a pintar la cel.la on l'usuari escriu (les feines van trobant coses).
-   - **Panell**: al costat a partir de `AMPLE_PANELL` (1240 px); mes estret, calaix a la dreta (Esc el tanca). Accions d'una canco: al panell,
-     no com a icones a la fila. L'any hi es sempre (a la taula s'amaga si es estreta).
+   - **El panell de la dreta es va treure** (l'usuari: "no m'aporta res"): NO el tornis a proposar. Tots els botons, a la fila (regla 69).
    - **Posada a punt** (`punt.js`): nomes engega les feines que ja hi havia (`miraQualitat`, `miraDuplicats`, `proposaGeneres`,
      `miraDades`, `llegeixMoure`), l'una darrere l'altra, sobre 2 Musica, i cada linia obre la seva pantalla amb el resultat. Qualitat,
      Duplicats, Dades d'Spotify i Noms (`VISTES.noms`) ja no son al menu: `DINS_DE` (base.js) diu on tornen amb "‹".
    - `etiquetar_proposa(paths=, parcial=True)`: nomes aquestes, traient resultats. `duplicats_aplica` torna `trets`: els grups que queden
      "Per mirar" no es perden en netejar els segurs.
+
+69. **Fase 3: botons a la fila, buscador, Llistes, Festa i Configuracio curta** (27/12/2026; proves a `test_ronda21.py`):
+   - **Files de Revisar i Biblioteca** (`taula.js`): `botonsFila` = vuit botons fixos, alineats a la dreta (`remixa: null` = forat, perque
+     no ballin). El que cal decidir d'una canco (ja la tens, qualitat baixa) surt en una linia a sota (`T.detall` -> `tr.det`), no en
+     un calaix. La caratula proposada, a l'esquerra del titol (`T.davant`). Les amplades van per `@container` (>=1180: una fila de botons;
+     per sota de 960, dues de quatre): si toques una columna, mira-ho a 1000, 1100, 1200, 1320, 1500 i 1800 px.
+     Per amagar una columna, amplada 0 i no `display: none` (els `colspan` de les linies de sota no quadrarien).
+   - **Buscador** (`#dalt`, `lligaBuscador` a `cerca.js`; Ctrl+F): primer la teva musica (`cerca.cerca_meva`, de la memoria: uns ms, sense
+     llegir carpetes) i, amb Intro, Spotify per baixar-la. `VISTES.cerca` = resultats + buscar-ne moltes + Soulseek directe.
+   - **Llistes** te dues pestanyes (`S.llTab`): les d'Spotify i "DJ + genere" (`mostra("llistes", "dj")`), que es on hi ha tambe l'editor
+     de la llista de generes. `VISTES.generes` = nomes les propostes, i penja de la Posada a punt.
+   - **Configuracio**: `#cf-curta` (7 linies) i la resta a "Opcions avancades" per seccions. Cada `data-k` surt UN sol cop a tota la pantalla.
+   - **El reproductor i la barra d'activitat son files de la graella de `#app`**: no tapen mai el boto gran ni l'ultima fila.
+   - En acabar, una feina ho diu a la barra de baix ("veure'n el resultat"); la notificacio nomes surt si la barra n'ensenya una altra.
 
 ## Coses externes que canvien
 

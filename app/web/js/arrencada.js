@@ -69,6 +69,7 @@ async function arrenca() {
   $("#versio").innerHTML = v.commit ? `Versió ${h(v.commit)} · ${h(v.data)}` : "";
   lligaReproductor();
   lligaWidget();
+  lligaBuscador();
   actualitzaXips();
   mostra("inici");
   if (S.ini.falta.includes("carpeta_musica") && !S.ini.importat) assistent();

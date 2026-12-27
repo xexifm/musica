@@ -405,6 +405,10 @@ class Api:
         """Inici: el llistat d'una barra dels grafics (un genere, una energia...)."""
         return biblioteca.cancons_grup(on, camp, valor)[:2000]
 
+    def cerca_meva(self, text, maxim=60):
+        """El buscador de dalt: les teves cancons, al moment."""
+        return accions.cerca_meva(text, maxim)
+
     def n_per_triar(self):
         """Quantes esperen que en triis una (el numero del menu i d'Inici)."""
         return len(accions.per_triar())

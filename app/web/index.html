@@ -63,11 +63,6 @@
       <a data-v="moure"><svg><use href="#i-biblioteca"/></svg>Biblioteca</a>
       <a data-v="llistes"><svg><use href="#i-llistes"/></svg>Llistes</a>
       <a data-v="festa"><svg><use href="#i-festa"/></svg>Festa<b class="xip" id="xip-festa" hidden>en marxa</b></a>
-      <button class="nav-mes" id="nav-mes" aria-expanded="false" aria-controls="nav-eines"><span class="act-fletxa">▸</span>Més eines</button>
-      <div id="nav-eines" hidden>
-        <a data-v="cerca"><svg><use href="#i-cerca"/></svg>Cerca</a>
-        <a data-v="generes"><svg><use href="#i-estrella"/></svg>Gènere i energia</a>
-      </div>
       <div class="nav-peu">
         <a data-v="activitat"><svg><use href="#i-activitat"/></svg>Activitat</a>
         <a data-v="config"><svg><use href="#i-config"/></svg>Configuració<b class="xip avis" id="xip-config" hidden>!</b></a>
@@ -75,6 +70,11 @@
     </nav>
     <div class="peu" id="versio"></div>
   </aside>
+
+  <header id="dalt">
+    <div class="cd-camp"><svg><use href="#i-cerca"/></svg><input type="text" id="cd-text" placeholder="Busca una cançó: a la teva música o per baixar-la" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="cd-res" aria-label="Buscar una cançó"><button class="ico petit" id="cd-treu" title="Esborrar" hidden><svg><use href="#i-x"/></svg></button></div>
+    <div id="cd-res" hidden></div>
+  </header>
 
   <main id="vista" tabindex="-1"></main>
 
@@ -86,31 +86,30 @@
     <button class="btn petit" id="act-atura" title="Pausar: s'atura, el que ja s'ha fet es queda i el que falta queda a la cua per reprendre-ho" hidden><svg><use href="#i-pausa"/></svg>Pausar</button>
     <button class="ico petit" id="act-tanca" title="Amagar" hidden><svg><use href="#i-x"/></svg></button>
   </div>
-</div>
 
-<div id="reproductor" hidden>
-  <div class="rp-esq"><div class="rp-cov" id="rp-cov"></div><div class="rp-tit"><span class="rp-sp" id="rp-sp" hidden><svg><use href="#i-spotify"/></svg>Tros de 30 s d'Spotify</span><b id="rp-titol"></b><small id="rp-artista"></small></div></div>
-  <div class="rp-mig">
-    <button class="ico" id="rp-ant" title="Anterior"><svg><use href="#i-anterior"/></svg></button>
-    <button class="rp-play" id="rp-play" title="Reproduir / pausa (espai)"><svg><use href="#i-play"/></svg></button>
-    <button class="ico" id="rp-seg" title="Següent"><svg><use href="#i-seguent"/></svg></button>
-    <span class="rp-t" id="rp-ara">0:00</span>
-    <input type="range" id="rp-pos" min="0" max="1000" value="0">
-    <span class="rp-t" id="rp-dur">0:00</span>
+  <div id="reproductor" hidden>
+    <div class="rp-esq"><div class="rp-cov" id="rp-cov"></div><div class="rp-tit"><span class="rp-sp" id="rp-sp" hidden><svg><use href="#i-spotify"/></svg>Tros de 30 s d'Spotify</span><b id="rp-titol"></b><small id="rp-artista"></small></div></div>
+    <div class="rp-mig">
+      <button class="ico" id="rp-ant" title="Anterior"><svg><use href="#i-anterior"/></svg></button>
+      <button class="rp-play" id="rp-play" title="Reproduir / pausa (espai)"><svg><use href="#i-play"/></svg></button>
+      <button class="ico" id="rp-seg" title="Següent"><svg><use href="#i-seguent"/></svg></button>
+      <span class="rp-t" id="rp-ara">0:00</span>
+      <input type="range" id="rp-pos" min="0" max="1000" value="0">
+      <span class="rp-t" id="rp-dur">0:00</span>
+    </div>
+    <div class="rp-dre">
+      <span class="rp-sp-acc" id="rp-sp-acc" hidden>
+        <button class="btn petit sp-verd" id="rp-sencera" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium)"><svg><use href="#i-spotify"/></svg>Sencera al meu Spotify</button>
+        <button class="ico" id="rp-obre-sp" title="Obrir-la a l'app d'Spotify"><svg><use href="#i-link"/></svg></button>
+      </span>
+      <span id="rp-khz"></span>
+      <button class="ico" id="rp-espectre" title="Veure l'espectre"><svg><use href="#i-espectre"/></svg></button>
+      <svg class="rp-vol-ico"><use href="#i-volum"/></svg><input type="range" id="rp-vol" min="0" max="100" value="85">
+      <button class="ico" id="rp-tanca" title="Tancar"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <audio id="audio" preload="metadata"></audio>
   </div>
-  <div class="rp-dre">
-    <span class="rp-sp-acc" id="rp-sp-acc" hidden>
-      <button class="btn petit sp-verd" id="rp-sencera" title="La fa sonar sencera al teu Spotify obert (PC o mòbil, cal Premium)"><svg><use href="#i-spotify"/></svg>Sencera al meu Spotify</button>
-      <button class="ico" id="rp-obre-sp" title="Obrir-la a l'app d'Spotify"><svg><use href="#i-link"/></svg></button>
-    </span>
-    <span id="rp-khz"></span>
-    <button class="ico" id="rp-espectre" title="Veure l'espectre"><svg><use href="#i-espectre"/></svg></button>
-    <svg class="rp-vol-ico"><use href="#i-volum"/></svg><input type="range" id="rp-vol" min="0" max="100" value="85">
-    <button class="ico" id="rp-tanca" title="Tancar"><svg><use href="#i-x"/></svg></button>
-  </div>
-  <audio id="audio" preload="metadata"></audio>
 </div>
-
 
 <div id="toasts"></div>
 <div id="modal" hidden><div class="modal-caixa" id="modal-caixa"></div></div>

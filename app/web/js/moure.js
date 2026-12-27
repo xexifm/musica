@@ -1,6 +1,6 @@
 /* Musica - moure.js
-   Biblioteca: totes les cancons (2 Musica, i 1 Noves si vols) a la taula de taula.js, amb el panell a
-   la dreta; editar les etiquetes, i passar a la col.leccio les de 1 Noves que ja estan llestes.
+   Biblioteca: totes les cancons (2 Musica, i 1 Noves si vols) a la taula de taula.js, amb tots els
+   botons a la dreta de cada fila; editar les etiquetes, i passar a la col.leccio les de 1 Noves que ja estan llestes.
    I arreglar els noms. (La vista es diu "moure" per dins: es la que abans era Moure.) */
 "use strict";
 
@@ -10,7 +10,7 @@ const pla = (s) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").to
 const LLEGINT = `<div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Llegint les carpetes...</div>`;
 VISTES.moure = async () => {
   const n = S.ini.noms;
-  vista().innerHTML = `<div class="cap"><div><h1>Biblioteca</h1><p>Clica una cançó i a la dreta tens tot el que hi pots fer.</p></div>
+  vista().innerHTML = `<div class="cap"><div><h1>Biblioteca</h1><p>Corregeix el que vulguis a la mateixa fila. A la dreta tens tot el que pots fer amb cada cançó.</p></div>
       <div class="accions"><button class="btn prim" id="mv-punt" title="Miro tota la col·lecció i et dic què cal arreglar: qualitat, duplicats, noms, gèneres i dades que falten">${ico("estrella")}Posada a punt</button><button class="ico" id="mv-menu" data-menu-b title="Més coses" aria-haspopup="menu"><b class="punts3">···</b></button></div></div>
     <div id="mv-cont">${LLEGINT}</div>`;
   $("#mv-punt").onclick = () => mostra("punt", true);

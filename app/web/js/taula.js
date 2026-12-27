@@ -1,9 +1,10 @@
 /* Musica - taula.js
-   La TAULA DE CANCONS: la mateixa a Revisar i a Biblioteca (regla 68). Cada pantalla dona un
+   La TAULA DE CANCONS: la mateixa a Revisar i a Biblioteca (regles 68 i 69). Cada pantalla dona un
    "adaptador" T i la taula hi posa la resta: les columnes, ordenar clicant la capcalera, editar a la
-   cel.la, marcar, "a les marcades, posa..." i, a la dreta, el PANELL amb tot el que es pot fer amb la
-   canco triada. T:
-     clau                     "noves" | "moure" (es recorda la canco triada de cada pantalla)
+   cel.la, marcar, "a les marcades, posa..." i, a la dreta de cada fila, TOTS els botons (botonsFila).
+   No hi ha cap panell: l'usuari el va rebutjar. El que cal decidir d'una canco surt en una linia sota
+   la seva fila (T.detall). T:
+     clau                     "noves" | "moure"
      cont                     on es pinta ("#nv-cont")
      files, totes, grups      les files que es veuen, totes les que passen el filtre, i les "per triar"
      minim                    els kHz minims
@@ -11,26 +12,16 @@
      tit(f, c)                que diu en passar-hi el ratoli
      marcada(f), marca(p, si), posa(p, c, v), accepta(p, c)
      estat(f)                 les etiquetes de la columna Estat
+     davant(f)                el que va davant del titol (la caratula proposada)
+     detall(f)                el que va sota la fila ("" si no hi ha res per decidir) ; lligaDetall(tr, f)
      ordre                    clau de S on es desa {col, dir}
      canvi()                  ha canviat alguna cosa: la barra de baix, al dia
      pinta()                  torna-ho a pintar tot
-     panell(f), triat(g, cap) el que s'afegeix al panell; que fer quan se n'ha triat una */
+     triat(g, cap)            que fer quan d'un grup "per triar" se n'ha triat una */
 "use strict";
 
 S.taula = null;
-S.tSel = {};                                   // clau -> la canco triada (el panell)
-const AMPLE_PANELL = 1240;                     // amb menys amplada, el panell surt per sobre de la taula
-const finestraAmpla = () => innerWidth >= AMPLE_PANELL;
-function panellObert() {
-  if (!finestraAmpla()) return !!S.panellSobre;
-  try { return localStorage.getItem("panell") !== "0"; } catch (e) { return true; }
-}
-function posaPanell(si) {
-  if (finestraAmpla()) { try { localStorage.setItem("panell", si ? "1" : "0"); } catch (e) { /* res */ } } else S.panellSobre = si;
-  if ($("#amb-panell")) $("#amb-panell").classList.toggle("obert", si);
-  if (si) pintaPanell();
-}
-window.addEventListener("resize", () => { if ($("#amb-panell")) $("#amb-panell").classList.toggle("obert", panellObert()); midaPanell(); });
+S.grupObert = null;                            // el grup "per triar" desplegat ("" = cap; null = el primer)
 
 const COLUMNES = [["titol", "Títol"], ["artista", "Artista"], ["energia", "Energia"], ["genere", "Gènere"], ["any", "Any"], ["khz", "Qualitat"], ["estat", "Estat"]];
 const teLlista = () => generesDesats().length > 0;
@@ -61,25 +52,38 @@ function omplDesplegable(s) {
 }
 const celes = (T, f) => [
   ["c-sel", `<input type="checkbox" data-sel='${q(f.path)}' aria-label="Marcar-la" ${T.marcada(f) ? "checked" : ""}>`],
-  ["c-play", jugaBoto(f.path)],
-  ...["titol", "artista", "energia", "genere"].map((c) => ["ed-c", casella(T, f, c)]),
+  ["ed-c", (T.davant ? T.davant(f) : "") + casella(T, f, "titol")],
+  ...["artista", "energia", "genere"].map((c) => ["ed-c", casella(T, f, c)]),
   ["ed-c c-any", casella(T, f, "any")],
-  ["c-khz", khzBarra(f.khz, T.minim, f.path)],
+  ["c-khz", khzNum(f.khz, T.minim, f.path)],
   ["c-estat", T.estat(f)],
-  ["acc", `<button class="ico" title="No m'agrada: eliminar-la i no tornar-la a baixar" data-nomagrada='${q(f.path)}'>${ico("paperera")}</button><button class="ico obre-panell" title="Tot el que hi pots fer">${ico("fletxa")}</button>`],
+  ["acc", botonsFila(T, f)],
 ];
+/* Tots els botons, a la dreta i sempre els mateixos i al mateix lloc (un que no toca surt apagat: si no,
+   els de sota no quedarien alineats) */
+const botonsFila = (T, f) => {
+  const artista = T.val(f, "artista"), titol = T.val(f, "titol");
+  return `<div class="bots">${botonsFitxer(f.path, { track: { artista, titol }, remixa: !esRemix(f) && f.titol && f.artista ? { path: f.path, artista: f.artista, titol: f.titol } : null, treu: true })}</div>`;
+};
+const filaDetall = (clau, x) => `<tr class="det" data-det='${q(clau)}'><td colspan="9">${x}</td></tr>`;
 function filaCanco(T, f) {
-  return `<tr data-fila='${q(f.path)}' class="${S.tSel[T.clau] === f.path ? "triada" : ""}">${celes(T, f).map(([cls, x]) => `<td class="${cls}">${x}</td>`).join("")}</tr>`;
+  const d = T.detall ? T.detall(f) : "";
+  return `<tr data-fila='${q(f.path)}' class="${d ? "amb-det" : ""}">${celes(T, f).map(([cls, x]) => `<td class="${cls}">${x}</td>`).join("")}</tr>${d ? filaDetall(f.path, d) : ""}`;
 }
-// una que encara s'ha de triar entre diverses versions: es fa al panell
+// una que encara s'ha de triar entre diverses versions: les opcions s'obren a sota de la fila
 const clauGrup = (g) => "g:" + g.grup;
 const nomGrup = (g) => { const o = g.objectiu || {}; return g.tipus === "baixar" ? [o.title, (o.artists || []).join(", ")] : [o.titol || o.nom, o.artista]; };
+function grupObert(T) {
+  const G = T.grups || [];
+  if (S.grupObert === "") return null;
+  return G.find((g) => clauGrup(g) === S.grupObert) || G[0] || null;
+}
 function filaGrup(T, g) {
-  const [t, a] = nomGrup(g), n = g.opcions.length;
+  const [t, a] = nomGrup(g), n = g.opcions.length, obert = grupObert(T) === g;
   const que = g.tipus === "remix" ? "tria el remix" : g.tipus === "millor" ? "còpia millor" : "tria la versió";
-  return `<tr data-fila='${q(clauGrup(g))}' class="per-triar ${S.tSel[T.clau] === clauGrup(g) ? "triada" : ""}"><td class="c-sel"></td><td class="c-play">${jugaBoto(g.opcions[0].path)}</td>
-    <td class="fix"><span class="talla">${h(t)}</span></td><td class="fix"><span class="talla">${h(a)}</span></td><td></td><td></td><td class="c-any"></td><td class="c-khz">${khzBarra(g.opcions[0].khz, T.minim)}</td>
-    <td class="c-estat"><span class="etiqueta lila">${que}${n > 1 ? ` (${n})` : ""}</span></td><td class="acc"><button class="ico obre-panell" title="Triar-la">${ico("fletxa")}</button></td></tr>`;
+  return `<tr data-fila='${q(clauGrup(g))}' class="per-triar ${obert ? "amb-det" : ""}"><td class="c-sel"></td>
+    <td class="fix" colspan="4"><span class="talla"><b>${h(t)}</b> <span class="suau">· ${h(a)}</span></span></td><td class="c-any"></td><td class="c-khz"></td>
+    <td class="c-estat"><span class="etiqueta lila">${que}</span></td><td class="acc">${g.tipus === "baixar" ? botoSpotify(g.objectiu) : ""}<button class="btn petit" data-obre-grup aria-expanded="${obert}">${obert ? "Plegar" : `Triar entre ${n}`}</button></td></tr>${obert ? filaDetall(clauGrup(g), `<div id="tb-tg"></div>`) : ""}`;
 }
 function ordenaFiles(T, files) {
   const O = S[T.ordre];
@@ -91,13 +95,12 @@ function ordenaFiles(T, files) {
 function htmlTaula(T) {
   S.taula = T;
   const O = S[T.ordre];
-  return `<div class="amb-panell ${panellObert() ? "obert" : ""}" id="amb-panell"><div class="targeta ap-taula"><table class="taula moure cancons">
-      <colgroup><col style="width:30px"><col style="width:34px"><col class="c-titol"><col class="c-artista"><col class="c-energia"><col class="c-genere"><col class="c-any" style="width:56px"><col class="c-khz"><col class="c-estat"><col class="c-acc"></colgroup>
-      <thead><tr><th><input type="checkbox" id="tb-totes" title="Marcar-les o desmarcar-les totes" aria-label="Marcar-les totes"></th><th></th>${COLUMNES.map(([c, t]) => `<th class="ordena ${c === "any" ? "c-any" : ""} ${O && O.col === c ? "on" : ""}" data-ordre="${c}" title="Ordenar">${c === "khz" ? `<span class="llarg">${t}</span><span class="curt">kHz</span>` : t}${O && O.col === c ? (O.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}<th></th></tr></thead>
+  return `<div class="targeta ap-taula"><table class="taula moure cancons">
+      <colgroup><col style="width:30px"><col class="c-titol"><col class="c-artista"><col class="c-energia"><col class="c-genere"><col class="c-any"><col class="c-khz"><col class="c-estat"><col class="c-acc ${S.ini.programes.mp3tag ? "vuit" : ""}"></colgroup>
+      <thead><tr><th><input type="checkbox" id="tb-totes" title="Marcar-les o desmarcar-les totes" aria-label="Marcar-les totes"></th>${COLUMNES.map(([c, t]) => `<th class="ordena ${c === "any" ? "c-any" : ""} ${O && O.col === c ? "on" : ""}" data-ordre="${c}" title="Ordenar">${c === "khz" ? `<span title="Fins on arriba el so, en kHz">kHz</span>` : t}${O && O.col === c ? (O.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}<th></th></tr></thead>
       <tbody id="tb-files">${(T.grups || []).map((g) => filaGrup(T, g)).join("")}${T.files.map((f) => filaCanco(T, f)).join("")}</tbody></table>
       ${T.files.length || (T.grups || []).length ? "" : `<p class="suau" style="padding:10px">${T.buit || "Res per aquí."}</p>`}
       ${T.totes.length > T.files.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(T.files.length)} de ${num(T.totes.length)}.</span><button class="btn petit" id="tb-mes">Mostra'n més</button><span class="apagat petit">o busca per trobar-les.</span></div>` : ""}</div>
-    <aside class="panell" id="panell" aria-label="La cançó triada"></aside></div>
     ${teLlista() ? "" : `<datalist id="generes">${(T.generes || []).map((g) => `<option value="${h(g)}">`).join("")}</datalist>`}`;
 }
 /* "A les marcades": sempre al mateix lloc, perque la taula no salti en marcar la primera */
@@ -122,7 +125,7 @@ function pintaMarcades() {
 }
 // torna a pintar una fila sense tocar la cel.la on estas escrivint
 function refrescaFila(T, p) {
-  const f = T.files.find((x) => x.path === p), tr = $$("#tb-files tr").find((x) => JSON.parse(x.dataset.fila) === p);
+  const f = T.files.find((x) => x.path === p), tr = $$("#tb-files tr[data-fila]").find((x) => JSON.parse(x.dataset.fila) === p);
   if (f && tr) celes(T, f).forEach(([, x], i) => {
     const td = tr.children[i], e = $(".ed", td);
     if (e && e === document.activeElement) {
@@ -136,9 +139,15 @@ function refrescaFila(T, p) {
     if ($(".ed", nou) && e && e.dataset.ple) { td.innerHTML = x; return; }
     if (nou.innerHTML !== td.innerHTML || ($("input[type=checkbox]", nou) && $("input[type=checkbox]", nou).checked !== $("input[type=checkbox]", td).checked)) td.innerHTML = x;
   });
+  if (f && tr && T.detall) {
+    const d = T.detall(f), sota = tr.nextElementSibling && tr.nextElementSibling.classList.contains("det") ? tr.nextElementSibling : null;
+    tr.classList.toggle("amb-det", !!d);
+    if (sota) sota.remove();
+    if (d) { tr.insertAdjacentHTML("afterend", filaDetall(p, d)); T.lligaDetall(tr.nextElementSibling, f); }
+  }
   pintaMarcades();
   T.canvi();
-  if (S.tSel[T.clau] === p) pintaPanell(); else marcaSonant();
+  marcaSonant();
 }
 /* Pinta la pantalla sense perdre el que s'estava escrivint: el buscador conserva el cursor i, si hi ha
    una cel.la a mig escriure, s'espera que acabis (les feines van trobant coses mentre hi treballes). */
@@ -151,7 +160,7 @@ function pintaTaula(T, html, abansDe) {
 }
 function escrivint(torna) {
   const a = document.activeElement;
-  if (!a || !a.matches || !a.matches("#tb-files .ed, #panell .ed") || a.tagName !== "INPUT") return false;
+  if (!a || !a.matches || !a.matches("#tb-files .ed") || a.tagName !== "INPUT") return false;
   if (!S._esperaCela) { S._esperaCela = true; a.addEventListener("blur", () => setTimeout(() => { S._esperaCela = false; torna(); }, 200), { once: true }); }
   return true;
 }
@@ -162,9 +171,8 @@ function lligaTaula(T) {
     if (b) { T.accepta(JSON.parse(b.dataset.p), b.dataset.si); return refrescaFila(T, JSON.parse(b.dataset.p)); }
     const th = ev.target.closest("[data-ordre]");
     if (th) { const x = th.dataset.ordre, O = S[T.ordre]; S[T.ordre] = O && O.col === x ? (O.dir > 0 ? { col: x, dir: -1 } : null) : { col: x, dir: 1 }; return T.pinta(); }
-    const tr = ev.target.closest("#tb-files tr");
-    if (!tr || ev.target.closest("input[type=checkbox]")) return;
-    triaCanco(T, JSON.parse(tr.dataset.fila), !ev.target.closest(".ed"));
+    const tr = ev.target.closest("tr.per-triar");       // desplegar o plegar les versions
+    if (tr) { const k = JSON.parse(tr.dataset.fila), o = grupObert(T); S.grupObert = o && clauGrup(o) === k ? "" : k; T.pinta(); }
   };
   c.onchange = (ev) => {
     const x = ev.target;
@@ -192,68 +200,13 @@ function lligaTaula(T) {
     $("#tb-remix").onclick = () => buscaRemixos(marcadesDe(T).filter((f) => !esRemix(f)).map((f) => ({ path: f.path, artista: f.artista, titol: f.titol })));
     $("#tb-fora").onclick = () => noMagrada(marcadesDe(T).map((f) => f.path));
   }
+  if ($("#tb-tg")) pintaPerTriar($("#tb-tg"), [grupObert(T)], { senseCap: true, enTriar: T.triat, senseNom: true });
+  if (T.lligaDetall) $$("#tb-files tr.det").forEach((tr) => { const p = JSON.parse(tr.dataset.det), f = T.files.find((x) => x.path === p); if (f) T.lligaDetall(tr, f); });
   pintaMarcades();
   T.canvi();
-  pintaPanell();
   marcaSonant();
 }
-function triaCanco(T, clau, obre = true) {
-  S.tSel[T.clau] = clau;
-  $$("#tb-files tr").forEach((tr) => tr.classList.toggle("triada", JSON.parse(tr.dataset.fila) === clau));
-  if (obre && !panellObert()) posaPanell(true); else if (panellObert()) pintaPanell();
-}
-
-/* ------------------------------------------------------------------ el panell de la dreta */
-function pintaPanell() {
-  const T = S.taula, el = $("#panell");
-  if (!T || !el || !panellObert()) return;
-  const a = document.activeElement;
-  if (a && el.contains(a) && a.matches(".ed") && JSON.parse(a.dataset.p) === S.tSel[T.clau]) return;      // hi estas escrivint
-  const G = T.grups || [];
-  let k = S.tSel[T.clau];
-  let g = G.find((x) => clauGrup(x) === k), f = g ? null : T.files.find((x) => x.path === k);
-  if (!g && !f) {                                // la que hi havia ja no es veu: la primera
-    g = G[0]; f = g ? null : T.files[0]; k = g ? clauGrup(g) : f ? f.path : null;
-    S.tSel[T.clau] = k;
-    $$("#tb-files tr").forEach((tr) => tr.classList.toggle("triada", JSON.parse(tr.dataset.fila) === k));
-  }
-  const x = `<button class="ico pn-x" id="pn-x" title="Tancar aquest panell">${ico("x")}</button>`;
-  if (!k) el.innerHTML = `${x}<p class="suau">Clica una cançó i aquí veuràs tot el que hi pots fer.</p>`;
-  else if (g) {
-    el.innerHTML = `${x}<div id="pn-tg"></div>`;
-    pintaPerTriar($("#pn-tg"), [g], { senseCap: true, enTriar: T.triat });
-  } else {
-    const titol = T.val(f, "titol") || f.nom, artista = T.val(f, "artista"), track = { artista, titol };
-    const b = (attr, val, icona, text, cls = "") => `<button class="${cls}" ${attr}='${q(val)}'>${ico(icona)}${text}</button>`;
-    el.innerHTML = `${x}<div class="pn-cap"><div class="pn-cov" id="pn-cov"></div><div><h3>${h(titol)}</h3><div class="suau">${h(artista || "sense artista")}</div></div></div>
-      <div class="pn-escolta"><button class="btn" data-play='${q(f.path)}' data-text=" Escoltar">${ico("play")} Escoltar</button><button class="btn" data-spotify='${q({ id: "", a: artista, t: titol, p: f.path })}' data-text=" Spotify" title="El tros de 30 s d'Spotify, per comparar">${ico("spotify")} Spotify</button></div>
-      ${T.panell ? T.panell(f) : ""}
-      <div class="pn-dades"><span>Any</span><div class="pn-any">${casella(T, f, "any")}</div><span>Qualitat</span><b>${khzBarra(f.khz, T.minim, f.path)}</b>${f.br ? `<span>Bitrate</span><b>${f.br} kbps</b>` : ""}<span>Carpeta</span><b class="talla">${h(nomLloc(f))}${f.carpeta && f.carpeta !== "." && f.carpeta !== nomLloc(f) ? " › " + h(f.carpeta) : ""}</b>${f.llarga ? `<span>Versió</span><b>llarga (Extended)</b>` : ""}</div>
-      <div class="pn-acc">${b("data-rebusca", f.path, "refresca", esRemix(f) ? "Buscar un altre remix" : "Buscar-ne una còpia millor")}
-        ${esRemix(f) || !f.titol || !f.artista ? "" : b("data-remixa", { path: f.path, artista: f.artista, titol: f.titol }, "remix", "Buscar-ne remixos")}
-        ${b("data-espectre", f.path, "espectre", "Veure l'espectre")}${S.ini.programes.mp3tag ? b("data-mp3tag", f.path, "tag", "Obrir amb Mp3tag") : ""}${b("data-mostra", f.path, "carpeta", "Mostrar a la carpeta")}
-        ${b("data-nomagrada", f.path, "paperera", "No m'agrada: eliminar-la", "perill")}</div>`;
-    if (T.lligaPanell) T.lligaPanell(el, f);
-    posaCaratula(f);
-  }
-  $("#pn-x").onclick = () => posaPanell(false);
-  midaPanell();
-  marcaSonant();
-}
-// el panell arriba fins a la barra de baix (i no mes avall: si no, l'ultim boto queda tapat)
-function midaPanell() {
-  const el = $("#panell");
-  if (el) el.style.maxHeight = finestraAmpla() ? Math.max(260, innerHeight - Math.max(0, el.getBoundingClientRect().top) - (document.body.classList.contains("amb-rp") ? ($("#act").hidden ? 170 : 160) : $(".barra-accio:not([hidden])") ? 84 : 24) - ($("#act").hidden ? 0 : $("#act").offsetHeight)) + "px" : "";
-}
-vista().addEventListener("scroll", midaPanell);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.taula && !finestraAmpla() && S.panellSobre && $("#modal").hidden && !$("#menu-mes")) posaPanell(false); });
 const nomLloc = (f) => (f.lloc === "altra" ? f.arrel.split(/[\\/]/).filter(Boolean).pop() : S.ini.noms[f.lloc] || f.lloc);
-async function posaCaratula(f) {
-  if (!f.caratula) return;
-  const c = await api().caratula(f.path), el = $("#pn-cov");
-  if (c && c.src && el && S.tSel[S.taula.clau] === f.path) el.style.backgroundImage = `url("${c.src}")`;
-}
-
 /* Fins a 3 remixos de cada canco, per triar a Revisar */
 async function buscaRemixos(cancons, opcions = { soundcloud: S.ini.config.fonts.soundcloud }) {
   cancons = cancons.filter((c) => c.titol && c.artista);

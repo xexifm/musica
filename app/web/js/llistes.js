@@ -5,13 +5,25 @@
 /* ================================================================== LLISTES */
 // amplades fixes perque totes les llistes quedin alineades (abans cada taula s'ajustava al seu contingut)
 const COLS_LLISTA = '<colgroup><col style="width:40px"><col><col style="width:70px"><col style="width:64px"><col style="width:200px"></colgroup>';
-VISTES.llistes = async () => {
-  vista().innerHTML = capEina("Llistes", "Marca les llistes d'Spotify que vols tenir a la col·lecció. Després et dic què et falta i tries què baixar.", "spotify",
-    `<button class="btn" id="b-afegeix">${ico("link")}Afegir per enllaç</button><button class="btn" id="b-recarrega">${ico("refresca")}Tornar a llegir</button>`) +
-    `<div id="portades"></div><div id="comparacio"></div>`;
-  $("#b-afegeix").onclick = afegeixLlista;
-  $("#b-recarrega").onclick = () => carregaLlistes(true);
-  carregaLlistes(false);
+/* Dues pestanyes: les d'Spotify que segueixes (d'on es baixa) i les teves «DJ + genere» (regla 69) */
+VISTES.llistes = async (quina) => {
+  S.llTab = quina === "dj" || quina === "spotify" ? quina : S.llTab || "spotify";
+  const dj = S.llTab === "dj";
+  vista().innerHTML = `<div class="cap"><div><h1>Llistes</h1><p>${dj ? "La teva col·lecció repartida per gèneres, a Spotify i al rekordbox." : "Marca les que vols tenir a la col·lecció: «Posa'm al dia» baixa sempre el que hi falta."}</p></div>
+      <div class="accions">${dj ? "" : `<button class="btn" id="b-afegeix">${ico("link")}Afegir per enllaç</button>`}<button class="ico" id="ll-menu" data-menu-b title="Més coses" aria-haspopup="menu"><b class="punts3">···</b></button></div></div>
+    <div class="segment gran mb" role="tablist">${[["spotify", "Les d'Spotify que segueixo"], ["dj", `Les meves «${h(prefixDJ().trim() || "DJ")} + gènere»`]].map(([v, t]) => `<button role="tab" aria-selected="${v === S.llTab}" class="${v === S.llTab ? "on" : ""}" data-lltab="${v}">${t}</button>`).join("")}</div>
+    ${dj ? `<div class="targeta mb" id="g-dj"></div><div class="targeta" id="g-llista"></div>` : `<div id="portades"></div><div id="comparacio"></div>`}`;
+  $$("[data-lltab]").forEach((b) => (b.onclick = () => mostra("llistes", b.dataset.lltab)));
+  $("#ll-menu").onclick = (ev) => obreMenu(ev.currentTarget, [
+    !dj && ["refresca", "Tornar a llegir les llistes", () => carregaLlistes(true)],
+    dj && ["estrella", "Proposar gènere i energia", () => mostra("generes")],
+    ["spotify", "Connexió amb Spotify", () => mostra("config", "spotify")],
+  ]);
+  if (!dj) { $("#b-afegeix").onclick = afegeixLlista; return carregaLlistes(false); }
+  if (!S.genFam) S.genFam = await api().families_generes();
+  // sense llista de generes, primer s'ha de fer
+  if (!teLlista() && $("#g-llista")) $("#g-dj").before($("#g-llista"));
+  pintaDJ(); pintaLlistaGeneres();
 };
 
 async function carregaLlistes(forca) {
@@ -35,18 +47,20 @@ async function carregaLlistes(forca) {
   else if (S.seleccio.size && !S.jaComparat && S.ini.carpetes.coleccio) { S.jaComparat = true; compara(); }
 }
 
-const llistesVisibles = () => S.llistes.filter((l) => !S.nomesPreferides || S.preferides.has(l.id));
+// que es veu: les que segueixes (si n'hi ha), totes o les preferides. Una que desmarques no desapareix de cop
+const veuLlistes = () => S.veuLlistes || (S.seleccio.size ? "seg" : "totes");
+const llistesVisibles = () => { const v = veuLlistes(); return S.llistes.filter((l) => v === "totes" || (v === "pref" ? S.preferides.has(l.id) : S.seleccio.has(l.id) || (S.tretes || new Set()).has(l.id))); };
 async function desaSeleccio() { await api().desa_seleccio([...S.seleccio]); }
 
 function pintaPortades() {
-  if (S.vista !== "llistes") return;
+  if (!$("#portades")) return;
   const comp = S.comparacio ? Object.fromEntries(S.comparacio.llistes.map((l) => [l.id, l])) : {};
   const vis = llistesVisibles();
   $("#portades").innerHTML = `
     ${S.senseSpotify ? `<div class="info-caixa mb fila"><div>Sense connectar Spotify: aquí surten les llistes que afegeixes amb <b>Afegir per enllaç</b> (han de ser públiques; se'n llegeixen fins a 100 cançons). ${S.llistes.length ? "" : "Encara no n'has afegit cap."}</div><span class="espai"></span><button class="btn" data-cfg="spotify">Connectar Spotify</button></div>` : ""}
-    <div class="fila mb"><div class="segment"><button class="${S.nomesPreferides ? "" : "on"}" data-pref="0">Totes (${S.llistes.length})</button><button class="${S.nomesPreferides ? "on" : ""}" data-pref="1">${ico("estrella")}Preferides (${S.preferides.size})</button></div>
-      <span class="espai"></span>${botonsMarca("llistes")}</div>
-    ${vis.length ? "" : `<div class="targeta suau">Encara no tens cap llista preferida. Clica l'estrella d'una llista per marcar-la.</div>`}
+    <div class="fila mb"><div class="segment">${[["seg", `Segueixo (${S.seleccio.size})`], ["totes", `Totes (${S.llistes.length})`], ...(S.preferides.size || veuLlistes() === "pref" ? [["pref", `${ico("estrella")}Preferides (${S.preferides.size})`]] : [])].map(([v, t]) => `<button class="${veuLlistes() === v ? "on" : ""}" data-veull="${v}">${t}</button>`).join("")}</div>
+      <span class="espai"></span>${veuLlistes() === "seg" ? "" : botonsMarca("llistes")}</div>
+    ${vis.length ? "" : `<div class="targeta suau">${veuLlistes() === "pref" ? "Encara no tens cap llista preferida. Clica l'estrella d'una llista per marcar-la." : "Encara no en segueixes cap: mira-les totes i marca les que vulguis."}</div>`}
     <div class="portades ${S.comparacio ? "compactes" : ""}">${vis.map((l) => {
       const c = comp[l.id];
       const pend = c ? c.falten.filter((t) => !t.ignorada && !t.repetida && !t.per_triar).length : 0;
@@ -61,11 +75,13 @@ function pintaPortades() {
     }).join("")}</div>
     <div class="barra-accio ${S.comparacio ? "estatica" : ""}"><span class="suau"><b style="color:var(--text)" id="n-sel">${S.seleccio.size}</b> llistes marcades</span><span class="espai"></span>
       <button class="btn prim gran" id="b-compara" ${S.seleccio.size ? "" : "disabled"}>${ico("cerca")}Mirar què em falta</button></div>`;
-  $$("[data-pref]").forEach((b) => (b.onclick = () => { S.nomesPreferides = b.dataset.pref === "1"; pintaPortades(); }));
+  $$("[data-veull]").forEach((b) => (b.onclick = () => { S.veuLlistes = b.dataset.veull; S.tretes = null; pintaPortades(); }));
   lligaMarca("llistes", () => llistesVisibles().map((l) => l.id), S.seleccio, async () => { await desaSeleccio(); pintaPortades(); pintaComparacio(); });
   $$(".portada").forEach((p) => (p.onclick = async () => {
     const id = p.dataset.id;
-    S.seleccio.has(id) ? S.seleccio.delete(id) : S.seleccio.add(id);
+    S.veuLlistes = veuLlistes();          // que la pantalla no salti en marcar la primera o treure l'ultima
+    if (S.seleccio.has(id)) { S.seleccio.delete(id); (S.tretes = S.tretes || new Set()).add(id); } else S.seleccio.add(id);
+    if ($('[data-veull="seg"]')) $('[data-veull="seg"]').textContent = `Segueixo (${S.seleccio.size})`;
     p.classList.toggle("on");
     $("#n-sel").textContent = S.seleccio.size;
     $("#b-compara").disabled = !S.seleccio.size;
@@ -96,6 +112,7 @@ async function afegeixLlista() {
 }
 
 async function compara() {
+  if (!$("#comparacio")) return;
   $("#comparacio").innerHTML = `<div class="targeta buit-gran mt"><div class="vinil gira"><span></span></div>Llegint les llistes i comparant amb la col·lecció...</div>`;
   S.triades = new Set();
   let vistes = 0;
@@ -113,11 +130,11 @@ async function compara() {
   if (!teResultat(e)) { if (!S.comparacio) $("#comparacio").innerHTML = ""; return; }
   posa(e.resultat);
   const c = $("#comparacio");
-  if (c && S.vista === "llistes") c.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function pintaComparacio() {
-  if (S.vista !== "llistes" || !S.comparacio || !$("#comparacio")) return;
+  if (!S.comparacio || !$("#comparacio")) return;
   // nomes les llistes que encara estan marcades; una canco que es a dues llistes
   // surt nomes a la primera de les marcades (es calcula aqui perque depen de quines ho estan)
   const ll = S.comparacio.llistes.filter((l) => S.seleccio.has(l.id));
@@ -136,11 +153,11 @@ function pintaComparacio() {
   const lesTens = (l) => (l.les_tens || []).filter(passa);
   const filaTens = (t) => `<tr><td></td><td>${canco(t, ` · <span style="color:var(--ok)">ja la tens</span>: ${h(t.nom)}`)}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td><td class="acc">${botonsFitxer(t.path, { track: t })}</td></tr>`;
   const filaFalta = (t) => `<tr class="${t.ignorada ? "ignorada" : ""}"><td><input type="checkbox" data-clau="${h(t.clau)}" ${S.triades.has(t.clau) && !t.per_triar ? "checked" : ""} ${t.ignorada || t.per_triar ? "disabled" : ""}></td>
-    <td>${canco(t, t.per_triar ? ` · <span style="color:var(--avis)" title="Ja la vaig trobar amb un nom més simple: tria-la a Activitat o a Inici › Per triar">té opcions per triar</span>` : t.altra_versio ? ` · <span style="color:var(--avis)" title="Marca-la si també vols aquesta versió">en tens una altra versió: ${h(t.altra_versio)}</span>` : "")}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
+    <td>${canco(t, t.per_triar ? ` · <span style="color:var(--avis)" title="Ja la vaig trobar amb un nom més simple: tria-la a Revisar">té opcions per triar</span>` : t.altra_versio ? ` · <span style="color:var(--avis)" title="Marca-la si també vols aquesta versió">en tens una altra versió: ${h(t.altra_versio)}</span>` : "")}</td><td class="num apagat">${mmss(t.dur)}</td><td class="num apagat">${h(t.year || "")}</td>
     <td class="acc">${botoSpotify(t)}<button class="ico" data-ign="${h(t.clau)}" title="${t.ignorada ? "Tornar-la a proposar" : "Ignorar-la: no me la tornis a proposar"}">${ico(t.ignorada ? "refresca" : "amaga")}</button></td></tr>`;
   $("#comparacio").innerHTML = ll.length ? `
     <div class="fila mt2 mb"><h2 style="margin:0">Et falten ${num(nFalten)} cançons</h2>${nAltra ? `<span class="suau petit" title="Tens l'original i la llista porta un remix, o al revés. Surten sense marcar.">i ${num(nAltra)} en una altra versió</span>` : ""}
-      <input type="text" id="c-filtre" placeholder="Filtra per títol o artista" value="${h(S.filtreFalten || "")}" style="width:210px"><span class="espai"></span>
+      <input type="text" id="c-filtre" placeholder="Filtra-les" value="${h(S.filtreFalten || "")}" style="width:150px"><span class="espai"></span>
       <label class="fila petit suau"><input type="checkbox" id="c-tens" ${S.mostraTens ? "checked" : ""}>Les que ja tinc</label>
       <label class="fila petit suau"><input type="checkbox" id="c-ign" ${S.mostraIgnorades ? "checked" : ""}>Ignorades</label>
       ${botonsMarca("falten")}</div>

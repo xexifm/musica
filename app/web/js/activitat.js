@@ -257,8 +257,8 @@ function pintaResultat(e) {
     }
     $$("[data-ama]", d).forEach((b) => (b.onclick = () => {
       const t = fallats[+b.dataset.ama];
-      S.etiquetarCom = t; S.soulseekQ = `${(t.artists[0] || "").split(/[,&]/)[0].trim()} ${t.title.replace(/[\(\[].*$/, "").trim()}`; S.soulseek = null;
-      mostra("cerca");
+      S.cerca = null; S.etiquetarCom = t; S.cercaMevaDe = S.soulseekQ = `${(t.artists[0] || "").split(/[,&]/)[0].trim()} ${t.title.replace(/[\(\[].*$/, "").trim()}`; S.soulseek = null;
+      mostra("cerca"); $("#s-caixa").scrollIntoView();
     }));
   } else if (e.tipus === "millors") {
     const G = (r.per_triar || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
@@ -284,7 +284,7 @@ function pintaResultat(e) {
    seu lloc i les altres s'esborren. Tambe pots dir "cap d'aquestes". */
 S.tgFets = new Set();
 S.tgTriades = new Map();      // grup -> la canco ja posada al seu lloc (surt a "Baixades")
-function pintaPerTriar(c, grups, { senseCap = false, enTriar = null, max = 0 } = {}) {     // max: quantes cancons alhora (i un boto per a la resta)
+function pintaPerTriar(c, grups, { senseCap = false, senseNom = false, enTriar = null, max = 0 } = {}) {     // max: quantes cancons alhora (i un boto per a la resta); senseNom: el nom ja es a la fila de dalt
   const G = (grups || []).filter((g) => !S.tgFets.has(g.grup) && g.opcions && g.opcions.length);
   if (!G.length) { c.innerHTML = `<p class="suau">Ja les has triades totes.</p>`; return; }
   const minim = S.ini.config.qualitat.khz_minim;
@@ -302,12 +302,11 @@ function pintaPerTriar(c, grups, { senseCap = false, enTriar = null, max = 0 } =
       const o = g.objectiu || {}, millor = g.tipus === "millor", meva = (millor || o.canvia) && o.path;
       const nom = `<b>${h(millor ? o.titol || o.nom : g.tipus === "remix" ? o.titol : o.title)}</b> <span class="suau">· ${h(g.tipus === "baixar" ? (o.artists || []).join(", ") : o.artista)}</span>`;
       const que = g.tipus === "remix" ? (o.canvia ? "Un altre remix de" : "Quin remix vols de") : millor ? "He trobat una còpia millor de" : "Quina versió vols de";
-      return `<div class="tg-grup"><div class="fila tg-cap"><div class="tg-que">${que} ${nom}</div>${g.tipus === "baixar" ? botoSpotify(o) : ""}</div>
-        ${meva ? `<div class="fila tg-op meva">${jugaBoto(o.path)}<div class="tg-nom"><b>${o.canvia ? h(o.nom) : "La que tens"}</b><small>${o.canvia ? "el que tens ara" : [o.dur && mmss(o.dur), o.br && o.br + " kbps"].filter(Boolean).join(" · ")}</small></div>
-          <div class="tg-ctl">${khzPunt(o.khz, minim, o.path)}${botoMes(o.path, { rebusca: false, track: { artista: o.artista, titol: o.titol } })}<button class="btn petit" data-tg-cap="${gi}" title="Les altres s'esborren">Em quedo la meva</button></div></div>` : ""}
-        ${g.opcions.map((x, oi) => `<div class="fila tg-op">${jugaBoto(x.path)}
-          <div class="tg-nom" title="${h([x.nom_original, mmss(x.durada), x.br && x.br + " kbps", x.usuari && "de " + x.usuari].filter(Boolean).join(" · "))}"><b>${h(x.tag_titol ? `${x.tag_titol} · ${x.tag_artista || "sense artista"}` : x.nom_original.replace(/\.\w{3,4}$/, ""))}</b><small>${nota(g, x) || mmss(x.durada)}</small></div>
-          <div class="tg-ctl">${khzPunt(x.khz, minim, x.path)}${botoMes(x.path, { spotify: false, rebusca: false })}
+      return `<div class="tg-grup">${senseNom ? "" : `<div class="fila tg-cap"><div class="tg-que">${que} ${nom}</div>${g.tipus === "baixar" ? botoSpotify(o) : ""}</div>`}
+        ${meva ? `<div class="fila tg-op meva"><div class="tg-nom"><b>${o.canvia ? h(o.nom) : "La que tens"}</b><small>${o.canvia ? "el que tens ara" : [o.dur && mmss(o.dur), o.br && o.br + " kbps"].filter(Boolean).join(" · ")}</small></div>
+          <div class="tg-ctl">${khzPunt(o.khz, minim, o.path)}${jugaBoto(o.path)}${botoMes(o.path, { rebusca: false, track: { artista: o.artista, titol: o.titol } })}<button class="btn petit" data-tg-cap="${gi}" title="Les altres s'esborren">Em quedo la meva</button></div></div>` : ""}
+        ${g.opcions.map((x, oi) => `<div class="fila tg-op"><div class="tg-nom" title="${h([x.nom_original, mmss(x.durada), x.br && x.br + " kbps", x.usuari && "de " + x.usuari].filter(Boolean).join(" · "))}"><b>${h(x.tag_titol ? `${x.tag_titol} · ${x.tag_artista || "sense artista"}` : x.nom_original.replace(/\.\w{3,4}$/, ""))}</b><small>${nota(g, x) || mmss(x.durada)}</small></div>
+          <div class="tg-ctl">${khzPunt(x.khz, minim, x.path)}${jugaBoto(x.path)}${botoMes(x.path, { spotify: false, rebusca: false })}
           ${o.canvia ? `<button class="btn petit" data-tg-si="${gi}:${oi}" data-dos="1" title="Aquest va a Remixos i el que ja tens es queda">Tots dos</button>` : ""}
           <button class="btn petit ${!oi && !x.altra && (millor || x.semblanca === "alta") ? "prim" : ""}" data-tg-si="${gi}:${oi}" title="${o.canvia ? "A Remixos, i el que tens a la paperera de Windows" : g.tipus === "remix" ? "A Remixos" : millor ? "Al lloc de la teva, amb les teves etiquetes (la teva a la paperera)" : "Etiquetar-la i a 1 Noves"}. Les altres s'esborren.">Aquesta</button></div></div>`).join("")}
         ${meva ? "" : `<div class="tg-peu"><button class="btn petit fantasma" data-tg-cap="${gi}" title="S'esborren totes i no te les torno a oferir">Cap d'aquestes</button></div>`}</div>`;

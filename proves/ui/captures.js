@@ -9,7 +9,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
+const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -35,10 +35,16 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.waitForTimeout(1200);
   const espera = (ms) => pg.waitForTimeout(ms);
   for (const v of VISTES) {
-    await pg.evaluate((v) => mostra(v), v);
+    await pg.evaluate((v) => (v === "llistes-dj" ? mostra("llistes", "dj") : mostra(v)), v);
     await espera(900);
     if (v === "llistes") { await pg.click("#b-compara"); await espera(1200); }
-    if (v === "cerca") { await pg.fill("#c-text", "Fisher - Losing It"); await pg.click("#c-busca"); await espera(900); await pg.fill("#s-q", "fisher losing it"); await pg.click("#s-busca"); await espera(900); }
+    if (v === "cerca") {                 // el buscador de dalt: mentre s'escriu i, amb Intro, tambe per baixar
+      await pg.fill("#cd-text", "losing"); await espera(500);
+      await pg.screenshot({ path: path.join(SORTIDA, "buscador.png") });
+      await pg.press("#cd-text", "Enter"); await espera(1200);
+      await pg.fill("#s-q", "fisher losing it").catch(async () => { await pg.click("#s-caixa summary"); await pg.fill("#s-q", "fisher losing it"); });
+      await pg.click("#s-busca"); await espera(900);
+    }
     if (["qualitat", "etiquetes", "duplicats"].includes(v)) {
       await pg.click({ qualitat: "#q-comprova", etiquetes: "#e-proposa", duplicats: "#d-busca" }[v]); await espera(1200);
       await pg.evaluate((v) => mostra(v), v); await espera(500);
@@ -165,9 +171,12 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => mostra("noves"));
   await espera(1500);
   await pg.screenshot({ path: path.join(SORTIDA, "per-triar.png") });
-  await pg.click("#tb-files tr:not(.per-triar) .c-estat >> nth=0");
-  await espera(500);
-  await pg.screenshot({ path: path.join(SORTIDA, "revisar-panell.png") });
+  await pg.evaluate(() => $("#tb-files tr.det .dl") && $("#tb-files tr.det .dl").scrollIntoView({ block: "center" }));
+  await espera(300);
+  await pg.screenshot({ path: path.join(SORTIDA, "revisar-decidir.png") });
+  await pg.evaluate(() => mostra("config", "programa"));
+  await espera(700);
+  await pg.screenshot({ path: path.join(SORTIDA, "config-programa.png") });
   // Posada a punt: ho mira tot, l'una darrere l'altra
   await pg.evaluate(() => { mostra("moure"); mostra("punt"); posaAPunt(); });
   await espera(5000);

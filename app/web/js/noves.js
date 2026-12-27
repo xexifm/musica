@@ -1,8 +1,9 @@
-/* ------------------------------------------------------------------ REVISAR (regles 67 i 68)
+/* ------------------------------------------------------------------ REVISAR (regles 67, 68 i 69)
    Tot el que espera que decideixis, a la mateixa taula que Biblioteca (taula.js): primer les que
-   tenen mes d'una versio per triar (es fa al panell) i, a sota, les de 1 Noves. A les cel.les ja hi ha
+   tenen mes d'una versio per triar (s'obren a sota de la fila) i, despres, les de 1 Noves. A les cel.les ja hi ha
    posat el que et proposo: normal si n'estic segur, en taronja amb un tic si no, i en taronja i buit
-   si falta. Les marcades passen a 2 Musica amb el que hi veus escrit (regla 4: res s'escriu de les
+   si falta. Si d'una canco s'ha de decidir alguna cosa mes (ja la tens, te poca qualitat), surt en una
+   linia sota la seva fila. Les marcades passen a 2 Musica amb el que hi veus escrit (regla 4: res s'escriu de les
    que no passes, si no hi has tocat res). Les propostes es preparen en acabar cada baixada. */
 S.nov = null;        // {files, dec, minim, buscant, ...}
 S.novVeu = null;     // null = totes; {quin, paths} = nomes les llestes o les que els falta alguna cosa
@@ -38,7 +39,7 @@ function triadaNova(g, cap) {
   const i = S.novTriar.findIndex((x) => g && x.grup === g.grup);
   S.novTriar = S.novTriar.filter((x) => !S.tgFets.has(x.grup)); S.nTriar = S.novTriar.length;
   const seg = S.novTriar[i] || S.novTriar[0];
-  S.tSel.noves = seg ? clauGrup(seg) : null;
+  S.grupObert = seg ? clauGrup(seg) : null;
   actualitzaXips(); pintaNoves();
   if (!cap && g && g.tipus !== "millor" && S.nov) rellegeixNoves();
 }
@@ -145,45 +146,45 @@ function marcaNova(p, si) {
 function estatNova(f) {
   const falta = faltaNova(f), d = S.nov.dec[f.path];
   const e = falta.length ? [etiquetaFalta(falta)] : [];
-  if ((f.dup || []).length) e.unshift(`<span class="etiqueta avis" title="Tria amb quina et quedes al panell de la dreta">${segurDup(f) ? "ja la tens" : "potser ja la tens"}</span>`);
+  if ((f.dup || []).length) e.unshift(`<span class="etiqueta avis" title="A sota tries amb quina et quedes">${segurDup(f) ? "ja la tens" : "potser ja la tens"}</span>`);
   else if (!falta.length) e.push(`<span class="etiqueta ok">llesta</span>`);
   if (d.igualment) e.push(`<span class="etiqueta" title="La passes encara que tingui poca qualitat">qualitat justa</span>`);
   if (f.lloc === "remixos") e.push(`<span class="etiqueta lila">remix</span>`);
   if (f.llarga) e.push(`<span class="etiqueta" title="Versió llarga, amb entrada i sortida per barrejar">extended</span>`);
   return e.join(" ");
 }
-/* Al panell: el que cal decidir d'aquesta canco */
-function panellNova(f) {
-  const N = S.nov, m = minimNov(), d = N.dec[f.path], out = [dupNova(f), qualitatNova(f)];
-  for (const k of ["genere", "energia"]) {
-    const p = propNova(f, k), est = estNova(f, k);
-    if (!p || !["prop", "dubte"].includes(est)) continue;
-    out.push(`<div class="pn-bloc ${est}"><div class="fila"><span>${k === "genere" ? "Gènere proposat" : "Energia proposada"}</span><span class="espai"></span>${etiquetaPunts(p.punts, m)}</div>
-      <b>${h(decNova(f.path, k).v)}</b><small>${h(pistesNova(p, k))}</small>${est === "dubte" ? `<div class="fila"><button class="btn petit prim" data-pn-si="${k}">${ico("check")}Sí</button><small>o canvia'l a la taula</small></div>` : ""}</div>`);
-  }
-  const c = d.c.caratula, pc = (f.p_dades || {}).caratula;
-  if (c && pc && !(c.tocat && !c.on)) out.push(`<div class="pn-bloc ${c.on ? "prop" : "dubte"}"><span>No té caràtula. ${c.on ? "Hi posaré aquesta:" : "És aquesta?"}</span><div class="fila"><img src="${h((pc.proposat || {}).src || "")}" width="64" height="64" alt="Caràtula proposada">
-      ${c.on ? "" : `<button class="btn petit prim" data-pn-si="caratula">${ico("check")}Sí</button>`}<button class="btn petit" data-pn-no="caratula">No la posis</button></div></div>`);
-  return out.join("");
-}
+/* Sota la fila, nomes si cal: el que has de decidir d'aquesta canco, cada cosa en una linia */
+const detallNova = (f) => dupNova(f) + qualitatNova(f);
 function qualitatNova(f) {
   if (!f.falta.includes("qualitat")) return "";
-  return S.nov.dec[f.path].igualment ? `<div class="pn-bloc"><span>La passes encara que tingui poca qualitat.</span><button class="btn petit" data-nig="">Desfer-ho</button></div>`
-    : `<div class="pn-bloc dubte"><span>No arriba a la qualitat que demanes.</span><div class="fila"><button class="btn petit" data-rebusca='${q(f.path)}'>Buscar-ne una altra</button><button class="btn petit" data-nig="1">La vull igualment</button></div></div>`;
+  return S.nov.dec[f.path].igualment ? `<div class="dl"><span class="dl-t">La passes encara que tingui poca qualitat.</span><button class="btn petit" data-nig="">Desfer-ho</button></div>`
+    : `<div class="dl"><span class="dl-t"><b>Poca qualitat.</b> No arriba al que demanes (${String(S.nov.khz_minim).replace(".", ",")} kHz).</span><button class="btn petit" data-rebusca='${q(f.path)}'>${ico("refresca")}Buscar-ne una altra</button><button class="btn petit" data-nig="1">La vull igualment</button></div>`;
 }
 // "ja la tens": l'altra copia, amb les dues sortides
 function dupNova(f) {
   return (f.dup || []).map((x, i) => {
     const b = (nova) => `<button class="btn petit ${x.segur && nova === x.nova_millor ? "prim" : ""}" data-ndup="${i}" data-nova="${nova ? 1 : ""}">${nova ? "Em quedo la nova" : x.a_coleccio ? "Em quedo la que tinc" : "Em quedo l'altra"}</button>`;
-    return `<div class="pn-bloc dubte"><b>${x.segur ? "Ja la tens" : "Potser ja la tens"}${x.segur ? (x.nova_millor ? ", però la nova és millor" : " igual o millor") : ""}</b>
-      <div class="fila pn-dup">${jugaBoto(x.path)}<div class="txt"><span>${h(x.nom)}</span><small>${h([x.carpeta, x.dur && mmss(x.dur), x.br && x.br + " kbps"].filter(Boolean).join(" · "))}</small></div></div>${khzBarra(x.khz, S.nov.khz_minim, x.path)}
-      ${x.segur ? "" : `<small>${h(x.motiu)}</small>`}<div class="fila">${x.nova_millor ? b(true) + b(false) : b(false) + b(true)}<button class="btn petit fantasma" data-ndno="${i}" title="Són dues cançons diferents: no m'ho tornis a dir">No és la mateixa</button></div></div>`;
+    const frase = x.segur ? `Ja la tens${x.nova_millor ? ", però la nova és millor" : ", igual o millor"}` : "Potser ja la tens";
+    return `<div class="dl"><div class="dl-t"><b>${frase}:</b> ${h(x.nom)}<small>${[x.khz != null && khzNum(x.khz, S.nov.khz_minim) + " kHz", ...[x.br && x.br + " kbps", x.dur && mmss(x.dur), x.carpeta, !x.segur && x.motiu].filter(Boolean).map(h)].filter(Boolean).join(" · ")}</small></div>
+      ${jugaBoto(x.path)}${x.nova_millor ? b(true) + b(false) : b(false) + b(true)}<button class="btn petit fantasma" data-ndno="${i}" title="Són dues cançons diferents: no m'ho tornis a dir">No és la mateixa</button></div>`;
   }).join("");
 }
-function lligaPanellNova(el, f) {
-  const N = S.nov, d = N.dec[f.path], T = S.taula, camp = (k) => decNova(f.path, k);
-  $$("[data-pn-si]", el).forEach((x) => (x.onclick = () => { Object.assign(camp(x.dataset.pnSi), { on: true, tocat: true }); refrescaFila(T, f.path); }));
-  $$("[data-pn-no]", el).forEach((x) => (x.onclick = () => { Object.assign(camp(x.dataset.pnNo), { on: false, tocat: true }); refrescaFila(T, f.path); }));
+/* La caratula que li falta: la proposada, en petit davant del titol (en taronja si no n'estic segur) */
+function caratulaNova(f) {
+  const c = S.nov.dec[f.path].c.caratula, p = (f.p_dades || {}).caratula;
+  if (!c || !p || !(p.proposat || {}).src) return "";
+  return `<button class="cov-n ${c.on ? "on" : c.tocat ? "no" : "dubte"}" data-ncov='${q(f.path)}' style="background-image:url(&quot;${h(p.proposat.src)}&quot;)" title="${c.on ? "No en té: hi posaré aquesta caràtula" : c.tocat ? "No hi posaré caràtula" : "No té caràtula. És aquesta?"} (clica per veure-la)"></button>`;
+}
+function triaCaratula(f) {
+  const c = decNova(f.path, "caratula"), p = f.p_dades.caratula, T = S.taula;
+  const m = modal(`<h2>La caràtula</h2><p class="suau">«${h(valNova(f, "titol") || f.nom)}» no en té. He trobat aquesta a ${h(p.font)}:</p><img src="${h(p.proposat.src)}" alt="Caràtula proposada" class="cov-gran">
+    <div class="fila dreta mt2"><button class="btn" id="cv-no">No la posis</button><button class="btn prim" id="cv-si">${ico("check")}Posar-la</button></div>`, { tanca: true });
+  const posa = (on) => { Object.assign(c, { on, tocat: true }); tancaModal(); if (S.taula === T) refrescaFila(T, f.path); };
+  $("#cv-si", m).onclick = () => posa(true);
+  $("#cv-no", m).onclick = () => posa(false);
+}
+function lligaDetallNova(el, f) {
+  const N = S.nov, d = N.dec[f.path], T = S.taula;
   $$("[data-nig]", el).forEach((x) => (x.onclick = () => { d.igualment = !!x.dataset.nig; refrescaFila(T, f.path); }));
   $$("[data-ndup]", el).forEach((x) => (x.onclick = () => { $$("[data-ndup]", el).forEach((y) => (y.disabled = true)); quedaNova(f, f.dup[+x.dataset.ndup], !!x.dataset.nova).finally(() => S.vista === "noves" && pintaNoves()); }));
   $$("[data-ndno]", el).forEach((x) => (x.onclick = async () => {
@@ -230,7 +231,7 @@ function pintaNoves() {
     val: valNova, est: estNova, tit: titNova, marcada: marcadaNova, marca: marcaNova, posa: posaNova,
     accepta: (p, k) => Object.assign(decNova(p, k), { on: true, tocat: true }),
     estat: estatNova, pes: (f) => faltaNova(f).length + ((f.dup || []).length ? 0.5 : 0),
-    panell: panellNova, lligaPanell: lligaPanellNova, triat: triadaNova, pinta: pintaNoves, canvi: peuNoves, mes: () => { S.novLim += 500; pintaNoves(); },
+    davant: caratulaNova, detall: detallNova, lligaDetall: lligaDetallNova, triat: triadaNova, pinta: pintaNoves, canvi: peuNoves, mes: () => { S.novLim += 500; pintaNoves(); },
     avisPosat: "S'escriurà en passar-les.",
     grups: quin && quin !== "triar" ? [] : G.filter((g) => cont(...nomGrup(g))),
   };
@@ -239,7 +240,7 @@ function pintaNoves() {
   const veu = (v, text) => `<button class="${quin === v ? "on" : ""}" data-nveu="${v}">${text}</button>`;
   const clares = G.filter((g) => g.tipus === "baixar" && g.opcions[0].semblanca === "alta" && !g.opcions[0].fluixa);
   pintaTaula(T, `${(N.avisos || []).map((a) => `<p class="avis-caixa petit">${h(a)}</p>`).join("")}
-    ${!N.te_llista && !N.buscant ? `<p class="avis-caixa petit">Encara no tens la llista de gèneres: només et proposo l'energia. <button class="btn petit" data-v-anar="generes">Fer la llista</button></p>` : ""}
+    ${!N.te_llista && !N.buscant ? `<p class="avis-caixa petit">Encara no tens la llista de gèneres: només et proposo l'energia. <button class="btn petit" data-v-anar="dj">Fer la llista</button></p>` : ""}
     <div class="fila mb"><div class="segment">${veu("", `Totes (${num(N.files.length + G.length)})`)}${G.length ? veu("triar", `Per triar (${num(G.length)})`) : ""}${veu("falta", `Per completar (${num(nFa)})`)}${veu("llestes", `Llestes (${num(nLl)})`)}</div>
       <input type="text" id="nv-text" placeholder="Busca per artista, títol o gènere" value="${h(S.novText)}" style="flex:1;min-width:130px">
       ${clares.length > 1 ? `<button class="btn" id="nv-clares" title="De les cançons on la primera opció sembla la mateixa, tria aquesta">${ico("check")}Triar les ${num(clares.length)} clares</button>` : ""}</div>
@@ -250,11 +251,12 @@ function pintaNoves() {
     desa: async (v) => { await api().desa_config({ classificacio: { minim: v } }); S.ini.config.classificacio = { ...(S.ini.config.classificacio || {}), minim: v }; N.minim = v; const vell = N.dec; N.dec = {}; marcaNoves(); conservaTocat(vell); },
     repinta: pintaNoves });
   $("#nv-segur").ontoggle = (ev) => { S.novSegur = ev.target.open; };
-  $$("[data-v-anar]", c).forEach((a) => (a.onclick = () => mostra(a.dataset.vAnar)));
+  $$("[data-v-anar]", c).forEach((a) => (a.onclick = () => mostra("llistes", a.dataset.vAnar)));
   $("#nv-text").oninput = (ev) => { S.novText = ev.target.value; clearTimeout(S._nt); S._nt = setTimeout(pintaNoves, 250); };
   if ($("#nv-clares")) $("#nv-clares").onclick = () => triaLesClares(G, (g) => triadaNova(g));
   // (les que es veuen no canvien mentre hi treballes: una que completes no desapareix de sota el ratoli)
   $$("[data-nveu]", c).forEach((x) => (x.onclick = () => { const v = x.dataset.nveu; S.novVeu = v ? { quin: v, paths: new Set(N.files.filter((f) => llesta(f) === (v === "llestes")).map((f) => f.path)) } : null; pintaNoves(); }));
+  $("#tb-files").addEventListener("click", (ev) => { const b = ev.target.closest("[data-ncov]"); if (b) triaCaratula(N.files.find((f) => f.path === JSON.parse(b.dataset.ncov))); });
   $("#nv-aplica").onclick = aplicaNoves;
 }
 function peuNoves() {

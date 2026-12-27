@@ -98,7 +98,7 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
   no, se'l fa en el moment: n'hi ha prou d'inventar-se un usuari i una
   contrasenya) i si té **Spotify** Premium (crea l'app amb els passos),
   gratuït (algú amb Premium l'afegeix a la seva app, o fa servir llistes per
-  enllaç) o no en té (llistes públiques per enllaç i Cerca). Funciona a Windows
+  enllaç) o no en té (llistes públiques per enllaç i el buscador). Funciona a Windows
   10 i 11.
 
 ---
@@ -109,10 +109,13 @@ El dia a dia són tres clics: **Posa'm al dia** (a Inici) › **Revisar** › **
 col·lecció**.
 
 Al menú de l'esquerra hi ha les cinc pantalles de cada dia: **Inici**, **Revisar**,
-**Biblioteca**, **Llistes** i **Festa**. Cerca i Gènere i energia són a **Més eines**, que
-s'obre i es plega. Qualitat, Duplicats, Dades d'Spotify i els noms són a **Biblioteca ›
-Posada a punt**, i Remixos, al panell de cada cançó de Biblioteca (o, per a moltes de
-cop, al botó **···** de dalt).
+**Biblioteca**, **Llistes** i **Festa**. A sota, Activitat i Configuració. Qualitat,
+Duplicats, Dades d'Spotify, els noms i el gènere i l'energia són a **Biblioteca › Posada a
+punt**; Remixos és un botó de cada cançó (o, per a moltes de cop, el **···** de dalt de
+Biblioteca).
+
+**El buscador de dalt** hi és sempre (o Ctrl+F): escrius i surten les cançons que **ja
+tens**; amb Intro, a més, la busca a Spotify per **baixar-la**. Vegeu *Buscar cançons*.
 
 Mentre el programa treballa surt una **barra a baix**, amb el progrés i el botó
 **Pausar**; si la cliques, t'obre **Activitat**. Només hi pot anar una feina de Soulseek alhora: si en comences
@@ -136,16 +139,15 @@ Cada eina té a dalt a la dreta un botó ⚙ que porta a la seva part de la
 configuració. A totes les llistes hi ha **Marca-les totes / Desmarca-les totes**.
 
 **Revisar** i **Biblioteca** són la mateixa taula: corregeixes el títol, l'artista, l'energia
-i el gènere allà mateix i, si cliques una cançó, a la **dreta** surt tot el que hi pots fer
-(escoltar-la, Spotify, l'any, buscar-ne una de millor o un remix, l'espectre, la carpeta,
-eliminar-la). El panell es tanca amb la ✕ i torna amb la fletxa de cada fila. Si marques
-unes quantes cançons, a dalt els pots posar el gènere, l'energia o l'any de cop.
+i el gènere allà mateix. Si marques unes quantes cançons, a dalt els pots posar el gènere,
+l'energia o l'any de cop.
 
-A les altres pantalles, sempre els mateixos botons i en el mateix ordre:
+Els botons són sempre a la **dreta de cada fila** i en el mateix ordre:
 ▶ escoltar el teu fitxer (el reproductor té anterior/següent i passa sol a la
 següent de la llista) · **Spotify** (el logo verd) · 〰 veure l'**espectre** ·
-↻ **tornar-la a buscar** (si és dolenta) · 🏷 obrir-la amb Mp3tag, **només
-aquella** (si el tens) · 📁 mostrar-la a la carpeta.
+↻ **tornar-la a buscar** (si és dolenta) · ⤨ buscar-ne **remixos** · 🏷 obrir-la amb Mp3tag,
+**només aquella** (si el tens) · 📁 mostrar-la a la carpeta · 🗑 **No m'agrada**. A les
+altres pantalles surten només els que hi fan servei.
 
 **Spotify dins del programa**: el botó d'Spotify fa sonar el **tros de 30 s**
 d'Spotify al reproductor de baix, per comprovar que és la mateixa cançó que el
@@ -172,15 +174,17 @@ Clica una barra per veure'n les cançons (escoltar-les, Spotify, espectre...).
 
 ### 1 · Descarregar
 - **Llistes**: totes les teves llistes d'Spotify i «Cançons que m'agraden».
-  Marques les que vols; l'**estrella** les fa preferides i pots veure-les totes
-  o només les preferides. *Mirar què em falta* et diu, per llista, què tens i
+  Marques les que vols; l'**estrella** les fa preferides i pots veure només les que
+  segueixes, les preferides o totes. A l'altra pestanya hi ha **les teves «DJ + gènere»**. *Mirar què em falta* et diu, per llista, què tens i
   què no. Pots desmarcar cançons, **ignorar-les** (no te les tornarà a
   proposar) i veure també **les que ja tens** per escoltar-les i comprovar que
   és la mateixa. Si només en tens **una altra versió** (l'original quan la llista
   porta un remix, o al revés), t'ho diu i surt sense marcar. Si desmarques una llista, les seves cançons surten del llistat.
-- **Cerca**: a Spotify (per línies o enllaços de cançó, àlbum o llista) o
-  directament a Soulseek, triant tu el fitxer. Et diu si **ja la tens** (i la
-  pots escoltar) i, amb el carretó, **on la pots aconseguir**: Beatport,
+- **Buscar cançons** (la caixa de dalt): primer et diu si **ja la tens**, amb els botons
+  per escoltar-la; a sota, el que hi ha a Spotify, amb un botó per **baixar-la**. També hi
+  pots enganxar un enllaç d'Spotify (cançó, àlbum o llista). A sota de tot hi ha com
+  buscar **moltes cançons de cop** (una per línia) i com buscar **directament a
+  Soulseek**, triant tu el fitxer. Amb el carretó veus **on la pots aconseguir**: Beatport,
   Traxsource, Bandcamp, Juno, Apple Music, SoundCloud i les de subscripció
   (DJcity, ZIPDJ, VOLUMO). Quines surten es tria a Configuració › Botigues.
 - **Remixos**: tries cançons de la col·lecció i de cadascuna et baixa fins a
@@ -227,8 +231,8 @@ una, *Em quedo la meva*.
 
 ### 3 · Ordenar
 - **Revisar**: tot el que has de decidir de les cançons noves, en una sola taula. Les
-  primeres files són les que tens **per triar**: cliques la fila i tries la versió a la
-  dreta. A sota, cada cançó de `1 Noves` amb la qualitat, el **subgènere** i l'**energia**.
+  primeres files són les que tens **per triar**: amb *Triar entre 3* s'obren les versions
+  allà mateix i en tries una. A sota, cada cançó de `1 Noves` amb la qualitat, el **subgènere** i l'**energia**.
   El que et proposo i és clar surt posat; el que és dubtós surt en taronja amb un ✓ per
   acceptar-lo, i el que falta, amb un requadre per omplir.
   **Passar a la col·lecció** ho escriu a les etiquetes i passa les marcades a
@@ -237,8 +241,8 @@ una, *Em quedo la meva*.
   has tocat tu.
   Si una cançó no arriba a la qualitat que demanes, en pots buscar una altra o dir
   **La vull igualment**: també passa.
-  Si una cançó **ja la tens** (encara que es digui diferent), t'ho diu a «Estat»: clica-la,
-  a la dreta les escoltes totes dues i et quedes la millor. Si et quedes la nova, va al lloc de la
+  Si una cançó **ja la tens** (encara que es digui diferent), t'ho diu just a sota de la
+  fila: les escoltes totes dues i et quedes la millor. Si et quedes la nova, va al lloc de la
   que tenies amb les teves etiquetes, i la vella va a la paperera de Windows. I si
   li falta el títol, l'artista, l'any o la caràtula, els acceptes o els escrius
   allà mateix.
@@ -268,7 +272,8 @@ una, *Em quedo la meva*.
   a baixar, encara que segueixi a les teves llistes d'Spotify. També surt de les llistes
   DJ. Si l'esborres amb l'explorador, en canvi, es tornarà a baixar. Per recuperar-la:
   Configuració › Ignorades.
-- **Gènere i energia**: primer et proposa **la teva llista de gèneres** (uns 10,
+- **Gènere i energia** (la llista de gèneres és a *Llistes › Les meves «DJ + gènere»*; les
+  propostes, a la *Posada a punt*): primer et proposa **la teva llista de gèneres** (uns 10,
   tan diferents entre ells com es pugui, escoltant la teva música i mirant què
   diu internet dels teus artistes). Cada gènere té **1 a 3 subgèneres**: per
   exemple *House* = *Tech House*, *Deep House* i *House*. El **gènere** és la
@@ -284,13 +289,13 @@ una, *Em quedo la meva*.
   posa a prova amb les teves cançons i et diu **quantes n'encerta**.
   Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que desmarques
   o descartes no te'l torna a proposar, i el que apliques li serveix per encertar
-  més la propera vegada. A la barra de dalt veus **quantes en tens de classificades**
+  més la propera vegada. A *Llistes* veus **quantes en tens de classificades**
   i el botó **Classificar les que falten**. Si canvies el nom d'un gènere, et pregunta
   si el vol canviar també a les cançons que ja el portaven.
   **D'on treu el gènere**: 1) **com sona**: escolta cada cançó amb el model
   Discogs-EffNet d'Essentia (es baixa un cop, 18 MB, i va sense internet) i el
   tradueix als estils de DJ; 2) **l'artista**: el gènere dels seus discos a Deezer i,
-  si en tens clau, a Discogs (un **token gratis**, a Configuració › Soulseek i Spotify) o
+  si en tens clau, a Discogs (un **token gratis**, a Configuració › D'on surt el gènere) o
   Last.fm; 3) d'on vas baixar el fitxer (moltes carpetes de Soulseek porten el gènere). Es
   multipliquen: només surt una nota alta si estan d'acord. A més hi compten **les teves
   cançons que sonen igual** (una quarta part) i **el gènere que has posat a l'artista**.
@@ -356,11 +361,11 @@ s'obri sol (només amb la icona) quan engegues Windows.
 Cada feina deixa un report: són a **Activitat**, amb un cercador (també busca
 dins dels reports). Amb **Seleccionar** pots marcar-ne uns quants i **Desar
 .zip**: queden en un sol fitxer a Baixades (amb el registre d'errors), a punt
-per enviar-los a Claude. A Configuració, un menú a l'esquerra i una secció a la
-vegada: carpetes, Soulseek i Spotify (amb els passos per crear l'app), baixades
-i qualitat, biblioteca i etiquetes, rekordbox, baixada programada, festa,
-botigues, ignorades i programa (actualitzacions i **Diagnòstic**). Cada opció
-diu què fa; el que no cal tocar és a *Opcions avançades*.
+per enviar-los a Claude. A **Configuració** hi ha a la vista el que fa falta per
+començar: la carpeta, Soulseek, Spotify (amb els passos per crear l'app), la qualitat
+mínima, la baixada de cada dia, el rekordbox i les actualitzacions. La resta (com es baixa,
+biblioteca, gènere, festa, botigues, ignorades, **Diagnòstic**...) és a sota, a *Opcions
+avançades*, per temes. Tot es desa sol en canviar-ho.
 
 ---
 

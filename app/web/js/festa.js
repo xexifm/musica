@@ -11,7 +11,7 @@ const ESTAT_PETICIO = {
 const avuiLocal = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 VISTES.festa = async () => {
-  vista().innerHTML = capEina("Festa", "Una llista d'Spotify compartida on la gent hi afegeix cançons durant la sessió. El programa les baixa soles (sense mirar els kHz ni demanar res) i les deixa al rekordbox.xml amb el gènere «" + h(S.ini.config.festa.genere || "Automatic") + "».", "festa") +
+  vista().innerHTML = capEina("Festa", "La gent afegeix cançons a una llista d'Spotify i el programa les baixa soles i te les deixa al rekordbox.") +
     `<div id="fs-cont"><div class="targeta buit-gran"><div class="vinil gira"><span></span></div>Un moment...</div></div>`;
   S.festaVistes = S.festaVistes || new Set();
   await pintaFesta(true);
@@ -35,25 +35,18 @@ async function pintaFesta(primer) {
   const llistes = (S.llistes || []).filter((l) => !l.liked);
   const triada = cfg.llista || (e && e.llista) || "";
   const potContinuar = e && e.continuable;
+  const detalls = [["Les noves van a", `<span class="mono petit">${h(S.ini.noms.coleccio)}\\${h(cfg.subcarpeta || "Festa")}\\${avui}</span>`], ["Qualitat", `prefereix 320 kbps i n'accepta des de ${h(cfg.kbps_minim)}, sense mirar els kHz`], ["Gènere que posa", `«${h(cfg.genere || "Automatic")}»`], ["Mira la llista cada", `${h(cfg.interval)} segons`]];
   $("#fs-cont").innerHTML = `
-    <div class="reixa c2">
-      <div class="targeta"><h2>Començar</h2>
-        <div class="formulari">
-          <span class="etiq">Llista de la festa</span>
-          <select id="fs-llista"><option value="">Tria la llista...</option>${llistes.map((l) => `<option value="${h(l.id)}" ${l.id === triada ? "selected" : ""}>${h(l.nom)}${l.meva ? "" : " (de " + h(l.propietari || "algú altre") + ")"}</option>`).join("")}</select>
-          <span class="ajuda">Ha de ser una llista <b>teva</b>, col·laborativa (a Spotify: «Convida col·laboradors»). Si és d'una altra persona, Spotify només en deixa llegir les 100 primeres.</span>
-          <span class="etiq">Les noves van a</span><span class="mono petit">${h(S.ini.noms.coleccio)}\\${h(cfg.subcarpeta || "Festa")}\\${avui}</span>
-          <span class="etiq">Qualitat</span><span class="suau">prefereix 320 kbps, accepta des de ${h(cfg.kbps_minim)} kbps (sense mirar kHz)</span>
-          <span class="etiq">Mira la llista cada</span><span class="suau">${h(cfg.interval)} segons</span>
-        </div>
-        <div class="fila mt2">${potContinuar ? `<button class="btn prim gran" id="fs-continua">${ico("play")}Continuar «${h(e.nom || e.data)}» (${e.peticions.length} peticions)</button><button class="btn" id="fs-nova">Començar-ne una de nova</button>` : `<button class="btn prim gran" id="fs-nova">${ico("festa")}Començar la festa</button>`}</div>
-        <p class="apagat petit mt">Mentre la festa està en marxa, la resta de baixades esperen (Soulseek només deixa una connexió per usuari). Deixa el programa obert.</p></div>
-      <div class="targeta"><h2>Com funciona</h2><ol class="passos">
-        <li><div><b>Abans:</b> a Spotify, fes una llista i activa «Convida col·laboradors». Passa l'enllaç (o el codi QR) a la gent. Necessiten compte d'Spotify.</div></li>
-        <li><div><b>A rekordbox (un sol cop):</b> crea una <b>llista intel·ligent</b> amb la regla <i>Gènere és «${h(cfg.genere || "Automatic")}»</i> i activa l'anàlisi automàtica en importar.</div></li>
+    <div class="targeta fs-comenca"><label class="camp"><span>La llista d'Spotify on la gent hi afegirà cançons</span>
+        <select id="fs-llista"><option value="">Tria la llista...</option>${llistes.map((l) => `<option value="${h(l.id)}" ${l.id === triada ? "selected" : ""}>${h(l.nom)}${l.meva ? "" : " (de " + h(l.propietari || "algú altre") + ")"}</option>`).join("")}</select></label>
+      <div class="fila mt2">${potContinuar ? `<button class="btn prim gran" id="fs-continua">${ico("play")}Continuar «${h(e.nom || e.data)}» (${e.peticions.length === 1 ? "1 petició" : `${e.peticions.length} peticions`})</button><button class="btn" id="fs-nova">Començar-ne una de nova</button>` : `<button class="btn prim gran" id="fs-nova">${ico("festa")}Començar la festa</button>`}
+        <span class="suau petit">Mentre dura, les altres baixades esperen. Deixa el programa obert.</span></div></div>
+    <details class="desplegable mt" id="fs-com" ${e ? "" : "open"}><summary>Com funciona</summary><ol class="passos mt">
+        <li><div><b>Abans:</b> a Spotify, fes una llista <b>teva</b> i activa «Convida col·laboradors». Passa l'enllaç (o el codi QR) a la gent. Necessiten compte d'Spotify. (Si la llista és d'una altra persona, Spotify només en deixa llegir les 100 primeres.)</div></li>
+        <li><div><b>Al rekordbox (un sol cop):</b> crea una <b>llista intel·ligent</b> amb la regla <i>Gènere és «${h(cfg.genere || "Automatic")}»</i> i activa l'anàlisi automàtica en importar.</div></li>
         <li><div><b>Durant la festa:</b> les peticions es baixen soles, unes quantes alhora (d'1 a 5 minuts; alguna no sortirà). Quan n'hi ha de noves, al rekordbox: <b>rekordbox xml › Musica › Festes › Festa ${avui}</b> › clic dret › <b>Importar</b>. S'analitzen soles i surten a la llista intel·ligent.</div></li>
-        <li><div><b>Després:</b> les de la festa són a la seva carpeta. Marca aquí sota (<i>Quines et quedes?</i>) les que et vulguis quedar i clica <b>Passar a la col·lecció</b>; la resta, les pots esborrar amb la carpeta.</div></li></ol></div>
-    </div>
+        <li><div><b>Després:</b> marca aquí sota (<i>Quines et quedes?</i>) les que et vulguis quedar i clica <b>Passar a la col·lecció</b>; la resta, les pots esborrar amb la carpeta.</div></li></ol></details>
+    <details class="desplegable mt"><summary>Detalls: carpeta, qualitat, gènere...</summary><div class="fs-det mt">${detalls.map(([a, b]) => `<span class="suau">${a}</span><span>${b}</span>`).join("")}</div><button class="btn petit mt" data-cfg="festa">Canviar-ho</button></details>
     <div id="fs-passar"></div><div id="fs-ultima"></div>`;
   pintaUltimaFesta(e);
   carregaPassar(e);

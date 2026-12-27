@@ -73,5 +73,5 @@ function treuDeDuplicats(trets) {
     if (g.fitxers.length < 2) { d.fora = true; d.on = false; } else if (fora.has(d.conserva)) d.conserva = g.fitxers[0].path;
   });
   if (S.vista !== "duplicats") return;
-  if (S.venia === "punt" && !S.dup.grups.some((g, i) => !S.dupDec[i].fora)) mostra("punt"); else pintaDuplicats();
+  if (S.punt && !S.dup.grups.some((g, i) => !S.dupDec[i].fora)) mostra("punt"); else pintaDuplicats();
 }

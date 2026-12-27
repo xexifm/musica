@@ -10,22 +10,21 @@ S.genLim = 300;
 
 VISTES.generes = async () => {
   const cl = S.ini.config.classificacio || {};
-  vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, de gèneres ben diferents) i l'<b>energia</b> (+2 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "biblioteca") + `
-    <div class="targeta mb" id="g-llista"></div>
-    <div class="targeta mb" id="g-dj"></div>
+  vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, de gèneres ben diferents) i l'<b>energia</b> (+2 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "generes", teLlista() ? `<button class="btn" id="g-la-llista">${ico("llistes")}La meva llista de gèneres</button>` : "") + `
+    ${teLlista() ? "" : `<div class="targeta mb" id="g-llista"></div>`}
     <div class="targeta mb llanca"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("generes", ["noves", "coleccio"])}</div>
       <div class="fila g-opcions"><span class="suau">Què proposo:</span><div class="pastilles" id="g-camps">${[["genere", "Gènere"], ["energia", "Energia"]].map(([v, t]) => `<span class="pastilla ${(S.genCamps || ["genere", "energia"]).includes(v) ? "on" : ""}" data-v="${v}">${t}</span>`).join("")}</div>
         <label class="fila petit suau" title="Per defecte no: les que ja has classificat tu no es toquen, i d'elles n'aprenc"><input type="checkbox" id="g-totes-gen" ${S.genTotesGen ? "checked" : ""}>També les que ja he classificat jo</label>
         <label class="fila petit suau" title="Per defecte només a les que no en tenen (les que ja tenen energia les has posat tu)"><input type="checkbox" id="g-totes" ${S.genTotes ? "checked" : ""}>També les que ja tenen energia</label>
         <span class="espai"></span><button class="btn prim" id="g-proposa">${ico("estrella")}Proposar</button></div></div>
     <div id="g-res"></div>`;
+  if ($("#g-la-llista")) $("#g-la-llista").onclick = () => mostra("llistes", "dj");
   lligaTriaCarpetes("generes");
   $$("#g-camps .pastilla").forEach((p) => (p.onclick = () => p.classList.toggle("on")));
   if (S.gen && S.gen.buscant) $("#g-proposa").disabled = true;
   $("#g-proposa").onclick = () => proposaGeneres();
   if (!S.genFam) S.genFam = await api().families_generes();
   pintaLlistaGeneres();
-  pintaDJ();
   if (S.gen) pintaPropostesGen();
 };
 
@@ -86,7 +85,12 @@ function htmlEstatGeneres() {
     ${falten || enEn ? `<div class="suau petit mt">Sense gènere de la llista: <b>${num(falten)}</b> · sense energia: <b>${num(enEn)}</b>. Te'ls proposo i tu decideixes.</div>` : ""}`;
 }
 function lligaEstatGeneres() {
-  if ($("#g-falten")) $("#g-falten").onclick = () => proposaGeneres({ carpetes: ["noves", "coleccio"], camps: ["genere", "energia"] });
+  if ($("#g-falten")) $("#g-falten").onclick = classificaTot;
+}
+// les propostes surten a la seva pantalla (Biblioteca > Posada a punt > Gènere i energia)
+function classificaTot() {
+  mostra("generes");
+  return proposaGeneres({ carpetes: ["noves", "coleccio"], camps: ["genere", "energia"] });
 }
 // les fonts d'internet que es fan servir (Last.fm i Discogs nomes si hi ha clau/token)
 function fontsGeneres() {
@@ -103,7 +107,7 @@ async function proposaLlista() {
     S.genSense = e.resultat.sense;
     S.genNoMirats = e.resultat.no_mirats || 0;
   } else if (teResultat(e)) toast("No he trobat etiquetes d'estil a internet per a cap artista. Comprova la connexió (o posa un token de Discogs a Configuració, és gratis).", "avis");
-  if (S.vista === "generes") pintaLlistaGeneres();
+  pintaLlistaGeneres();
 }
 function pintaEditorGeneres(c) {
   const E = S.genEdit;
@@ -202,7 +206,7 @@ async function reanomenaGeneres(canvis) {
   if (n && !(await confirma("Canviar el nom també a les cançons", `<b>${num(n)}</b> cançons porten a l'etiqueta un nom que has canviat: ${noms.map((v) => `${h(v)} → <b>${h(canvis[v])}</b>`).join(", ")}. Els el canvio? Si no, deixaran de ser a cap llista.`, "Canviar-lo"))) return;
   S.moure = null; S.tauler = null;
   const e = await feina("generes_reanomena", { canvis, _titol: `Canviant el nom del gènere a ${n} cançons` });
-  if (teResultat(e)) { S.genEstat = null; if (n) toast(`Fet: ${e.resultat.fetes.length} cançons amb el nom nou.`, "ok"); if (S.vista === "generes") pintaLlistaGeneres(); }
+  if (teResultat(e)) { S.genEstat = null; if (n) toast(`Fet: ${e.resultat.fetes.length} cançons amb el nom nou.`, "ok"); pintaLlistaGeneres(); }
 }
 // un cop tens la llista, el pas següent és un de sol: classificar tota la música
 async function ofereixClassificar() {
@@ -210,7 +214,7 @@ async function ofereixClassificar() {
   const E = S.genEstat, falten = E ? E.total - E.genere : 0;
   if (!falten || (S.gen && S.gen.buscant)) return;
   if (await confirma("Classificar la teva música", `Tens <b>${num(falten)}</b> cançons sense un gènere d'aquesta llista. Et proposo el gènere (i l'energia a les que no en tenen)? Les propostes van sortint de seguida i no es toca res fins que no ho apliques.`, "Proposar"))
-    proposaGeneres({ carpetes: ["noves", "coleccio"], camps: ["genere", "energia"] });
+    classificaTot();
 }
 
 /* ------------------------------------------------------------------ propostes per canco */
@@ -328,7 +332,7 @@ async function aplicaGeneres() {
   if (!teResultat(e)) return;
   fets.forEach((p) => G.fetes.add(p));
   S.moure = null; S.tauler = null; S.genEstat = null;
-  if (S.vista === "generes") llegeixEstatGeneres();
+  llegeixEstatGeneres();
   toast(`Fet: ${e.resultat.fetes.length} cançons.${e.resultat.llistes_dj ? ` ${e.resultat.llistes_dj} llistes DJ al dia.` : ""}${e.resultat.errors.length ? ` ${e.resultat.errors.length} no s'han pogut escriure (mira Activitat).` : ""} El programa n'aprèn per a la propera vegada.`, e.resultat.errors.length ? "avis" : "ok");
   if (S.vista === "generes") pintaPropostesGen();
 }
@@ -352,10 +356,10 @@ function pintaDJ() {
   }
   const D = S.dj;
   c.innerHTML = `<div class="fila"><div><h2 style="margin:0">Llistes «${h(prefixDJ())}+ gènere» a Spotify i al rekordbox</h2>
-      <p class="suau petit" style="margin:4px 0 0">Les cançons de <b>${h(S.ini.noms.coleccio)}</b> en ${G.length} llistes (${G.map((g) => h(prefixDJ() + g.nom)).join(", ")}), pel gènere de l'<b>etiqueta</b>: a Spotify i al rekordbox.xml (carpeta «Llistes DJ», amb el nom del gènere sol) hi ha <b>les mateixes cançons</b>. Les noves hi entren quan les mous a ${h(S.ini.noms.coleccio)}, i llavors les llistes d'Spotify es posen al dia soles. A Spotify en faig de <b>noves</b> (les velles no les toco).</p></div></div>
-    <div class="fila mt g-opcions">
+      <p class="suau petit" style="margin:4px 0 0">Les cançons de <b>${h(S.ini.noms.coleccio)}</b> en ${G.length} llistes (${G.map((g) => h(prefixDJ() + g.nom)).join(", ")}), pel gènere de l'etiqueta. Un cop fetes, <b>es posen al dia soles</b> quan passes cançons a la col·lecció. Les llistes que ja tenies no les toco.</p></div></div>
+    <div class="fila mt g-opcions"><details class="desplegable"><summary>Opcions</summary><div class="fila mt">
       <label class="fila petit suau" title="Per trobar la cançó exacta d'Spotify de cada fitxer"><input type="checkbox" id="dj-sp" ${S.djSp === false ? "" : "checked"}>Llegir també les meves llistes d'Spotify (per trobar la cançó exacta)</label>
-      <label class="fila petit suau" title="Com comencen els noms de les llistes">Nom: <input type="text" id="dj-pref" value="${h(prefixDJ())}" style="width:70px">+ gènere</label>
+      <label class="fila petit suau" title="Com comencen els noms de les llistes">Nom: <input type="text" id="dj-pref" value="${h(prefixDJ())}" style="width:70px">+ gènere</label></div></details>
       <span class="espai"></span><button class="btn prim" id="dj-proposa" ${D && D.buscant ? "disabled" : ""}>${ico("estrella")}Preparar les llistes</button></div>
     <div id="dj-res"></div>`;
   $("#dj-pref").onchange = async (ev) => {
@@ -374,12 +378,12 @@ async function proposaDJ() {
   S.djLim = 300;
   pintaDJ();
   const e = await feina("llistes_dj", { de_spotify: sp, _titol: "Preparant les llistes DJ" }, {
-    enParcial: (acum) => { if (S.dj && S.dj.buscant) { S.dj.cancons = acum.cancons || []; if (S.vista === "generes") pintaResultatDJ(); } },
+    enParcial: (acum) => { if (S.dj && S.dj.buscant) { S.dj.cancons = acum.cancons || []; pintaResultatDJ(); } },
   });
   if (!S.dj) return;
   S.dj.buscant = false;
   if (teResultat(e)) Object.assign(S.dj, { cancons: e.resultat.cancons, generes: e.resultat.generes, fetes: e.resultat.fetes || {}, plegat: e.resultat.plegat || "", no_tocar: e.resultat.no_tocar || [], esborrades: e.resultat.esborrades || [] });
-  if (S.vista === "generes") pintaDJ();
+  pintaDJ();
 }
 function pintaResultatDJ() {
   const c = $("#dj-res"), D = S.dj;
@@ -397,8 +401,10 @@ function pintaResultatDJ() {
       <span class="suau petit">${D.buscant ? "Llegint la col·lecció i mirant el gènere de cada cançó..." : "Per canviar una cançó de llista, tria'n una altra: se li posa aquest gènere a l'etiqueta (així el rekordbox la té igual)."}</span></div>
     ${!D.buscant && pendSp.length ? `<div class="info-caixa avis mb"><b>${pendSp.length === 1 ? "1 cançó no s'ha pogut buscar" : `${num(pendSp.length)} cançons no s'han pogut buscar`} a Spotify${D.plegat ? `: ${h(D.plegat.charAt(0).toLowerCase() + D.plegat.slice(1))}` : ""}.</b> No vol dir que no hi siguin. Torna a clicar «Preparar les llistes» d'aquí a una estona: només buscarà les que falten.</div>` : ""}
     ${!D.buscant && dubteSp.length && D.filtre !== "?" ? `<div class="info-caixa mb"><b>${num(dubteSp.length)} per confirmar:</b> a Spotify hi ha una cançó que s'hi assembla. <a href="#" id="dj-dubtes">Mira-les</a> i digues si és la teva.</div>` : ""}
+    ${!D.buscant && perEtiq.length ? `<div class="info-caixa mb"><label class="fila dj-et"><input type="checkbox" id="dj-etiq" ${D.etiq ? "checked" : ""}><span><b>${perEtiq.length === 1 ? "A 1 cançó" : `A ${num(perEtiq.length)} cançons`} hi posaré el gènere a l'etiqueta</b> (proposat o canviat per tu). Si ho desmarques, no entren a les llistes.</span></label></div>` : ""}
+    ${!D.buscant && dubtoses ? `<p class="petit suau mb">${dubtoses === 1 ? "1 dubtosa (menys" : `${num(dubtoses)} dubtoses (menys`} de ${String(minimGen()).replace(".", ",")} punts) no hi ${dubtoses === 1 ? "entra" : "entren"}: tria'n tu la llista a la fila.</p>` : ""}
     <div class="pastilles mb">${filtres.map(([v, t, n]) => `<span class="pastilla ${D.filtre === v ? "on" : ""}" data-djf="${h(v)}">${h(t)} <b>${num(n)}</b></span>`).join("")}</div>
-    ${llista.length ? `<table class="taula g-taula"><thead><tr><th>Cançó</th><th>Llistes</th><th>D'on</th><th></th></tr></thead><tbody>
+    ${llista.length ? `<table class="taula g-taula g-dj-t"><thead><tr><th>Cançó</th><th>Llistes</th><th>D'on</th><th></th></tr></thead><tbody>
       ${visibles.map((x) => { const i = D.cancons.indexOf(x); return `<tr><td><div class="canco"><div class="txt"><div class="t">${h(x.titol)}</div><div class="a">${h(x.artista)}${x.llistes && x.llistes.length ? ` <span class="apagat">· a ${h(x.llistes.slice(0, 2).join(", "))}${x.llistes.length > 2 ? "…" : ""}</span>` : ""}</div>${!x.id && x.sp === "dubte" && x.dubte ? dubteDJ(x, i) : ""}</div></div></td>
         <td><div class="ge-fam">${x.subgenere && x.subgenere !== x.generes[0] && x.generes.length ? `<span class="apagat petit" title="Subgènere (el que va a l'etiqueta)">${h(x.subgenere)} ›</span>` : ""}${x.generes.map((g) => `<span class="etiqueta ${hiVaDJ(x) ? "" : "apagat"}" title="${hiVaDJ(x) ? "" : "Proposada: hi entra si li poses el gènere a l'etiqueta"}">${h(pref + g)}</span>`).join("")}
           ${x.path ? `<select class="dj-afeg" data-di="${i}" title="Canviar-la de llista (se li posa el gènere a l'etiqueta)"><option value="">${x.generes.length ? "canviar..." : "posar a..."}</option>${noms.filter((n) => !x.generes.includes(n) || !hiVaDJ(x)).map((n) => `<option value="${h(n)}">${h(pref + n)}</option>`).join("")}</select>` : ""}</div></td>
@@ -408,9 +414,7 @@ function pintaResultatDJ() {
     </tbody></table>${llista.length > visibles.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(visibles.length)} de ${num(llista.length)}.</span><button class="btn petit" id="dj-mes">Mostra'n més</button></div>` : ""}`
     : `<p class="suau">${D.buscant ? "Les cançons van sortint aquí." : "Cap cançó."}</p>`}
     ${D.fet ? `<div class="info-caixa mt"><b>Fet.</b> ${D.fet.map((l) => `<a href="#" data-url="${h(l.url)}">${h(l.nom)}</a> (${num(l.n)}${l.nova ? ", nova" : ""})`).join(" · ")}. ${D.xml ? "El rekordbox.xml també està al dia: al rekordbox, importa la carpeta «Llistes DJ»." : "Al rekordbox: escriu el rekordbox.xml (Configuració > rekordbox) i importa la carpeta «Llistes DJ»."}</div>` : ""}
-    ${D.buscant ? "" : `<div class="barra-accio"><span class="suau"><b style="color:var(--text)">${nSp}</b> llistes a Spotify</span>
-      ${perEtiq.length ? `<label class="fila petit suau" title="Si no, no hi entren: les llistes d'Spotify i del rekordbox han de ser iguals, i el rekordbox fa servir l'etiqueta"><input type="checkbox" id="dj-etiq" ${D.etiq ? "checked" : ""}>Posa el gènere a l'etiqueta de les ${num(perEtiq.length)} proposades o canviades (si no, no hi entren)</label>` : ""}
-      ${dubtoses ? `<span class="petit suau" title="Tria tu la llista a la fila, o revisa-les a dalt amb «Classificar les que falten»">${num(dubtoses)} dubtoses (menys de ${minimGen()} punts) no hi entren</span>` : ""}
+    ${D.buscant ? "" : `<div class="barra-accio"><span class="suau"><b style="color:var(--text)">${nSp}</b> ${nSp === 1 ? "llista" : "llistes"} a Spotify</span>
       <span class="espai"></span><button class="btn prim gran" id="dj-crea" ${nSp ? "" : "disabled"}>${ico("spotify")}Fer les llistes a Spotify</button></div>`}`;
   $$("[data-djf]", c).forEach((p) => (p.onclick = () => { D.filtre = p.dataset.djf; S.djLim = 300; pintaResultatDJ(); }));
   if ($("#dj-dubtes")) $("#dj-dubtes").onclick = (ev) => { ev.preventDefault(); D.filtre = "?"; S.djLim = 300; pintaResultatDJ(); };
@@ -449,5 +453,5 @@ async function creaDJ() {
   if (e.resultat.etiquetes) { etiquetes.forEach((x) => { const c = D.cancons.find((y) => y.path === x.path); if (c) c.de = "etiqueta"; }); S.moure = null; S.tauler = null; S.genEstat = null; }
   D.esborrades = [];       // les que s'han tornat a fer ja hi són
   toast(`Fet: ${D.fet.length} llistes a Spotify.${(D.no_tocar || []).length ? `<br>No he tocat ${D.no_tocar.map((g) => h(prefixDJ() + g)).join(", ")}: no les he pogut llegir senceres. Torna-ho a provar més tard.` : ""}`, (D.no_tocar || []).length ? "avis" : "ok");
-  if (S.vista === "generes") pintaResultatDJ();
+  pintaResultatDJ();
 }

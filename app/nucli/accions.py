@@ -59,7 +59,7 @@ from .duplicats import (
     duplicats_proposa)
 from .cerca import (
     cerca_soulseek,
-    cerca_spotify)
+    cerca_meva, cerca_spotify)
 from .festa import festa, passa as festa_passa, per_passar as festa_fitxers
 from .diagnostic import (
     diagnostic)
@@ -103,6 +103,7 @@ __all__ = [
     "etiquetar_proposa",
     "duplicats_aplica",
     "duplicats_proposa",
+    "cerca_meva",
     "cerca_soulseek",
     "cerca_spotify",
     "diagnostic",

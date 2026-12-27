@@ -2,7 +2,9 @@
    Configuracio, reorganitzar carpetes i assistent del primer cop. */
 "use strict";
 
-/* ================================================================== CONFIGURACIO */
+/* ================================================================== CONFIGURACIO
+   Una sola pagina amb les set coses que importen i, a sota, "Opcions avancades": cada rajola obre la
+   seva seccio (regla 69). Un camp [data-k] nomes pot ser en UN lloc: desaConfig els recull tots. */
 VISTES.config = async (anar) => {
   S.ini = await api().estat_inicial();
   const c = S.ini.config, k = S.ini.carpetes, n = S.ini.noms, prog = c.programada, rb = c.rekordbox, mv = c.moure;
@@ -16,63 +18,74 @@ VISTES.config = async (anar) => {
   const estat = (ok, si, no) => `<span class="etiqueta ${ok ? "ok" : "avis"}">${ok ? si : no}</span>`;
   const ssOk = !!(c.soulseek.usuari && c.soulseek.contrasenya_posat && S.ini.sockseek_hi_es);
   const spOk = !!c.spotify.refresh_token_posat;
+  // [id, icona, nom, que hi ha]
   const SECCIONS = [
-    ["carpetes", "carpeta", "Carpetes", k.base ? "" : "falta"],
-    ["connexions", "link", "Soulseek i Spotify", ssOk && spOk ? "" : "falta"],
-    ["baixades", "baixa", "Baixades i qualitat", ""],
-    ["biblioteca", "biblioteca", "Biblioteca i etiquetes", ""],
-    ["rekordbox", "llistes", "rekordbox", ""],
-    ["programada", "refresca", "Baixada programada", ""],
-    ["festa", "festa", "Festa", ""],
-    ["cerca", "cistella", "Botigues", ""],
-    ["ignorades", "amaga", "Ignorades", ""],
-    ["programa", "config", "Programa", ""],
+    ["baixades", "baixa", "Com es baixa", "Bitrate, altres fonts, SoundCloud"],
+    ["biblioteca", "biblioteca", "Biblioteca i propostes", "Què ha de tenir una cançó, puntuacions"],
+    ["genere", "estrella", "D'on surt el gènere", "Com sona, Discogs, Last.fm"],
+    ["rekordbox", "llistes", "rekordbox", "Llistes que hi fa i com connectar-lo"],
+    ["programada", "refresca", "Baixada programada", "Hora i dies"],
+    ["festa", "festa", "Festa", "Carpeta, gènere, qualitat"],
+    ["carpetes", "carpeta", "Carpetes", "Les de dins de la teva"],
+    ["cerca", "cistella", "Botigues", "On comprar una cançó"],
+    ["ignorades", "amaga", "Cançons ignorades", "Recuperar-ne alguna"],
+    ["programa", "config", "Programa", "Segon pla, diagnòstic, eines"],
   ];
-  const ALIES = { soulseek: "connexions", spotify: "connexions", qualitat: "baixades", etiquetes: "biblioteca", moure: "biblioteca" };
+  // les adreces d'altres pantalles: a la pagina curta (i quina fila) o a una seccio
+  const PRINCIPAL = { soulseek: "soulseek", spotify: "spotify", connexions: "soulseek", base: "base" };
+  const ALIES = { qualitat: "baixades", etiquetes: "biblioteca", moure: "biblioteca", generes: "genere" };
   let actual = ALIES[anar] || anar;
-  if (!SECCIONS.some((x) => x[0] === actual)) { try { actual = localStorage.getItem("cfg:sec"); } catch (e) { actual = null; } }
-  if (!SECCIONS.some((x) => x[0] === actual)) actual = k.base ? "carpetes" : "carpetes";
+  if (!SECCIONS.some((x) => x[0] === actual)) actual = "";
   const sec = (id, titol, desc, cos) => `<section class="cf-sec" id="sec-${id}" ${id === actual ? "" : "hidden"}><div class="cf-sec-cap"><h2>${titol}</h2>${desc ? `<p>${desc}</p>` : ""}</div>${cos}</section>`;
   const grup = (titol, cos) => `<div class="cf-grup">${titol ? `<h3>${titol}</h3>` : ""}<div class="targeta cf-files">${cos}</div></div>`;
+  const linia = (id, nom, estatx, ajuda, control, mes = "") => `<div class="cf-p" id="cfp-${id}"><div class="cf-fila"><div class="cf-txt"><b>${nom} ${estatx}</b>${ajuda ? `<small>${ajuda}</small>` : ""}</div><div class="cf-ctl">${control}</div></div>${mes}</div>`;
   const avancat = (cos) => `<details class="cf-avancat"><summary>Opcions avançades <span class="apagat">(normalment no cal tocar-les)</span></summary><div class="targeta cf-files">${cos}</div></details>`;
 
   vista().innerHTML = `
-    <div class="cap"><div><h1>Configuració</h1><p>El que depèn d'aquest ordinador. Es desa sol a <span class="mono">${h(S.ini.dades)}</span>, fora del programa (les actualitzacions no ho toquen).</p></div>
+    <div class="cap"><div><h1>Configuració</h1></div>
       <div class="accions"><span class="desat" id="cf-estat">${ico("check")}Els canvis es desen sols</span></div></div>
-    <div class="cf-marc">
-      <nav class="cf-menu">${SECCIONS.map(([id, ic, t, falta]) => `<a data-sec="${id}" class="${id === actual ? "on" : ""}">${ico(ic)}<span>${t}</span>${falta ? `<i class="cf-falta" title="Falta configurar-ho"></i>` : ""}</a>`).join("")}</nav>
+    <div class="cf-curta" id="cf-curta" ${actual ? "hidden" : ""}><div class="targeta cf-files">
+      ${linia("base", "Carpeta de música", k.base ? "" : estat(false, "", "falta triar-la"), "On hi ha (o vols tenir) tota la teva música.", ruta("carpetes", "base", "Tria la teva carpeta de música"))}
+      ${linia("soulseek", "Soulseek", estat(ssOk, "a punt", "falta configurar"), "D'on es baixen les cançons. La contrasenya es desa xifrada.",
+        `<div class="cf-dos"><input type="text" data-k="soulseek.usuari" value="${v("soulseek", "usuari")}" placeholder="Usuari" aria-label="Usuari de Soulseek"><input type="password" data-k="soulseek.contrasenya" placeholder="${c.soulseek.contrasenya_posat ? "•••••••• (desada)" : "Contrasenya"}" aria-label="Contrasenya de Soulseek"></div>`,
+        S.ini.sockseek_hi_es ? "" : `<div class="avis-caixa petit mb">Falta el <b>sockseek</b>, el programa que baixa de Soulseek. <a href="#" id="cf-baixa-ss">Baixa'l amb un clic</a>.</div>`)}
+      ${linia("spotify", "Spotify", estat(spOk, "connectat", "no connectat"), "D'on es llegeixen les teves llistes.",
+        `<div class="fila"><button class="btn ${spOk ? "" : "prim"}" id="sp-connecta">${ico("spotify")}Connectar${spOk ? " de nou" : ""}</button>${spOk ? `<button class="btn fantasma" id="sp-desconnecta">Desconnectar</button>` : ""}</div>`,
+        `<details class="desplegable mb" ${spOk || c.spotify.sense ? "" : "open"}><summary>Les dades de l'app d'Spotify (un sol cop)</summary><div class="mt">` +
+        (spOk ? "" : fila("Sense app d'Spotify", "Si no tens Premium (o no vols crear l'app): a Llistes només surten les que afegeixes per enllaç (públiques, fins a 100 cançons).", interr("spotify.sense", !!c.spotify.sense))) +
+        fila("Client ID", "", `<input type="text" data-k="spotify.client_id" value="${v("spotify", "client_id")}">`) +
+        fila("Client secret", c.spotify.client_secret_posat ? "Desat i xifrat." : "", `<input type="password" data-k="spotify.client_secret" placeholder="${c.spotify.client_secret_posat ? "••••••••" : ""}">`) +
+        fila("Redirect URI", "Clica per copiar-la: s'ha de posar igual a l'app d'Spotify.", `<span class="mono copia" data-copia="${h(S.ini.redirect)}">${h(S.ini.redirect)}</span>`) +
+        `<ol class="passos mt">
+          <li><div>Ves a <a href="#" data-url="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a> i entra amb el teu compte.</div></li>
+          <li><div><b>Create app</b>. Nom: el que vulguis. Redirect URI: la de dalt, <b>Add</b>. Marca <b>Web API</b> i desa.</div></li>
+          <li><div>A <b>Settings</b> hi ha el Client ID; el secret, a <b>View client secret</b>. Enganxa'ls aquí i clica <b>Connectar</b>.</div></li>
+          <li><div>Spotify demana que el propietari de l'app tingui Premium, i les llistes que no són teves només es poden llegir per la pàgina pública (fins a 100 cançons).</div></li></ol></div></details>`)}
+      ${linia("qualitat", "Qualitat mínima", "", "Fins on ha d'arribar el so. Per sota, és un mp3 dolent inflat a 320 i es descarta. 19 kHz és un bon punt.", num_("qualitat.khz_minim", c.qualitat.khz_minim, 0.5, "kHz"))}
+      ${linia("programada", "Baixar sol cada dia", estat(prog.activa, "activat", "desactivat").replace("avis", prog.activa ? "ok" : ""), prog.activa ? `A les ${h(prog.hora)} · ${prog.dies.length === 7 ? "cada dia" : h(prog.dies.join(", "))}` : "«Posa'm al dia» a l'hora que diguis, sense obrir el programa.", `<button class="btn" data-sec="programada">${prog.activa ? "Canviar-ho" : "Programar-ho"}</button>`)}
+      ${linia("rekordbox", "rekordbox", "", S.ini.rekordbox.ultim ? `Últim rekordbox.xml: ${new Date(S.ini.rekordbox.ultim.quan * 1000).toLocaleString("ca-ES", { dateStyle: "short", timeStyle: "short" })} · ${num(S.ini.rekordbox.ultim.n)} cançons. S'escriu sol.` : "El rekordbox.xml encara no s'ha escrit mai.", `<div class="fila"><button class="btn fantasma" data-sec="rekordbox">Com connectar-lo</button><button class="btn" id="rb-ara">${ico("refresca")}Escriure'l ara</button></div>`)}
+      ${linia("versio", "Versió del programa", "", `${h(S.ini.versio.data || "")}${S.ini.versio.missatge ? ` · ${h(S.ini.versio.missatge)}` : ""}`, `<button class="btn" id="pr-comprova">${ico("refresca")}Buscar actualitzacions</button>`, `<div id="pr-res" class="cf-nota"></div>`)}
+    </div>
+    <h2 class="mt2">Opcions avançades</h2><p class="suau petit">Normalment no cal tocar-les.</p>
+    <div class="cf-mes">${SECCIONS.map(([id, ic, t, que]) => `<button data-sec="${id}">${ico(ic)}<span><b>${t}</b><small>${que}</small></span></button>`).join("")}</div></div>
+
+    <div class="cf-marc" id="cf-marc" ${actual ? "" : "hidden"}>
+      <nav class="cf-menu"><a data-sec="">${ico("anterior")}<span>Configuració</span></a>${SECCIONS.map(([id, ic, t]) => `<a data-sec="${id}" class="${id === actual ? "on" : ""}">${ico(ic)}<span>${t}</span></a>`).join("")}</nav>
       <div class="cf-cos">
 
-    ${sec("carpetes", "Carpetes", "Només cal triar la carpeta de música. A dins, el programa hi fa aquestes carpetes:",
-      grup("", fila("Carpeta de música", "On tens (o vols tenir) tota la música.", ruta("carpetes", "base", "Tria la teva carpeta de música"))) +
+    ${sec("carpetes", "Carpetes", k.base ? "A dins de la teva carpeta de música, el programa hi fa aquestes:" : "Primer tria la carpeta de música, a Configuració.",
       (k.base ? `<div class="cf-arbre targeta">
         <div class="cf-node arrel">${ico("carpeta")}<b>${h(k.base.split(/[\\/]/).filter(Boolean).pop() || k.base)}</b></div>
         <div class="cf-node">${ico("carpeta")}<b>${h(n.noves)}</b><span>El que es baixa. Aquí ho escoltes, ho completes i ho revises.</span></div>
         <div class="cf-node fill">${ico("carpeta")}<b>${h(n.remixos)}</b><span>Els remixos que tries.</span></div>
-        <div class="cf-node">${ico("carpeta")}<b>${h(n.coleccio)}</b><span>La col·lecció bona, la que punxes. S'hi arriba des de Biblioteca › Moure.</span></div>
+        <div class="cf-node">${ico("carpeta")}<b>${h(n.coleccio)}</b><span>La col·lecció bona, la que punxes. S'hi arriba des de Revisar.</span></div>
         <div class="cf-node">${ico("llistes")}<b>rekordbox.xml</b><span>La col·lecció i les llistes, per importar al rekordbox.</span></div>
         <div class="fila mt">${S.ini.estructura_antiga ? `<div class="avis-caixa" style="flex:1"><b>Fas servir les carpetes d'abans.</b> <button class="btn prim petit" id="cf-reorg">Veure com passar a les noves</button></div>` : `<span class="etiqueta ok">${ico("check")}Totes al seu lloc</span><span class="espai"></span><button class="btn petit" id="cf-crea">Crear les que falten</button><button class="btn petit" data-carpeta="base">${ico("carpeta")}Obrir</button>`}</div></div>` : "") +
       avancat(fila(h(n.noves), "Buit = la de l'estructura.", ruta("carpetes", "noves", k.noves)) +
         fila(h(n.remixos), "Buit = la de l'estructura.", ruta("carpetes", "remixos", k.remixos)) +
         fila(h(n.coleccio), "Buit = la de l'estructura.", ruta("carpetes", "coleccio", k.coleccio))))}
 
-    ${sec("connexions", "Soulseek i Spotify", "D'on surten les cançons (Soulseek) i les llistes (Spotify). Les contrasenyes es desen xifrades.",
-      grup(`Soulseek ${estat(ssOk, "a punt", "falta configurar")}`,
-        fila("Usuari", "El teu usuari de Soulseek.", `<input type="text" data-k="soulseek.usuari" value="${v("soulseek", "usuari")}">`) +
-        fila("Contrasenya", c.soulseek.contrasenya_posat ? "Desada i xifrada. Escriu-ne una de nova només si l'has canviat." : "", `<input type="password" data-k="soulseek.contrasenya" placeholder="${c.soulseek.contrasenya_posat ? "••••••••" : ""}">`) +
-        fila("Programa sockseek", S.ini.sockseek_hi_es ? `<span style="color:var(--ok)">Trobat.</span> És el que busca i baixa de Soulseek.` : `<span style="color:var(--avis)">No el trobo.</span> <a href="#" id="cf-baixa-ss">Baixa'l de GitHub amb un clic</a>.`, ruta("soulseek", "sockseek", S.ini.sockseek, true)) +
-        `<p class="cf-nota">Soulseek només deixa una connexió per usuari: si tens obert un altre programa de Soulseek amb el mateix usuari, un dels dos queda fora.</p>`) +
-      grup(`Spotify ${estat(spOk, "connectat", "no connectat")}`,
-        fila("Connexió", spOk ? "El programa pot llegir les teves llistes." : "Connecta-hi per llegir les teves llistes.", `<div class="fila"><button class="btn ${spOk ? "" : "prim"}" id="sp-connecta">${ico("spotify")}Connectar${spOk ? " de nou" : ""}</button>${spOk ? `<button class="btn" id="sp-desconnecta">Desconnectar</button>` : ""}</div>`) +
-        (spOk ? "" : fila("Sense app d'Spotify", "Si no tens Premium (o no vols crear l'app): a Llistes només surten les que afegeixes per enllaç (públiques, fins a 100 cançons).", interr("spotify.sense", !!c.spotify.sense))) +
-        fila("Client ID", "De la teva app de developer.spotify.com (mira els passos a sota).", `<input type="text" data-k="spotify.client_id" value="${v("spotify", "client_id")}">`) +
-        fila("Client secret", c.spotify.client_secret_posat ? "Desat i xifrat." : "", `<input type="password" data-k="spotify.client_secret" placeholder="${c.spotify.client_secret_posat ? "••••••••" : ""}">`) +
-        fila("Redirect URI", "Clica per copiar-la: s'ha de posar igual a l'app d'Spotify.", `<span class="mono copia" data-copia="${h(S.ini.redirect)}">${h(S.ini.redirect)}</span>`) +
-        `<details class="desplegable cf-nota"><summary>Com aconseguir el Client ID i el secret (un sol cop)</summary><ol class="passos mt">
-          <li><div>Ves a <a href="#" data-url="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a> i entra amb el teu compte.</div></li>
-          <li><div><b>Create app</b>. Nom: el que vulguis. Redirect URI: <span class="mono copia" data-copia="${h(S.ini.redirect)}">${h(S.ini.redirect)}</span>, <b>Add</b>. Marca <b>Web API</b> i desa.</div></li>
-          <li><div>A <b>Settings</b> hi ha el Client ID; el secret, a <b>View client secret</b>. Enganxa'ls aquí i clica <b>Connectar</b>.</div></li>
-          <li><div>Spotify demana que el propietari de l'app tingui Premium, i les llistes que no són teves només es poden llegir per la pàgina pública (fins a 100 cançons).</div></li></ol></details>`) +
+    ${sec("genere", "D'on surt el gènere", "Com es proposa el gènere de cada cançó. Les claus es desen xifrades.",
       grup(`Com sona ${estat((c.classificacio || {}).model_so !== false, "activat", "desactivat")}`,
         fila("Reconèixer l'estil pel so", "El programa escolta cada cançó amb un model que reconeix l'estil (Tech House, Afro House, Melodic, Reggaeton...). És la font que més pesa. Es baixa un sol cop (18 MB) i després funciona sense internet (menys d'un segon per cançó).", interr("classificacio.model_so", (c.classificacio || {}).model_so !== false)) +
         `<div class="suau petit cf-nota">Model Discogs-EffNet d'Essentia (Music Technology Group, Universitat Pompeu Fabra), llicència CC BY-NC-SA 4.0: <b>només per a ús no comercial</b>.</div>`) +
@@ -89,15 +102,15 @@ VISTES.config = async (anar) => {
 
     ${sec("baixades", "Baixades i qualitat", "Com es busquen les cançons i què es considera prou bo. Es comprova cada cançó en baixar-la.",
       grup("Qualitat mínima",
-        fila("Bitrate mínim", "Només es baixen mp3 d'aquest bitrate o més.", num_("qualitat.kbps_minim", c.qualitat.kbps_minim, 1, "kbps")) +
-        fila("Fins on ha d'arribar el so", "Si el so es talla per sota, és un «fake» (un mp3 pitjor inflat a 320) i es rebutja. 19 kHz és un bon punt.", num_("qualitat.khz_minim", c.qualitat.khz_minim, 0.5, "kHz"))) +
+        fila("Bitrate mínim", "Només es baixen mp3 d'aquest bitrate o més.", num_("qualitat.kbps_minim", c.qualitat.kbps_minim, 1, "kbps"))) +
       grup("Si no la troba o surt dolenta",
         fila("Provar altres fonts", "Quantes fonts més prova quan una cançó surt tallada.", num_("qualitat.reintents_maxims", c.qualitat.reintents_maxims, 1, "fonts")) +
-        fila("Buscar-la amb noms més simples", "Si no surt amb el nom d'Spotify, la busca de més maneres i et baixa fins a 3 opcions perquè triïs la bona (Activitat › Per triar).", interr("fonts.cerca_simple", (c.fonts || {}).cerca_simple !== false)) +
+        fila("Buscar-la amb noms més simples", "Si no surt amb el nom d'Spotify, la busca de més maneres i et baixa fins a 3 opcions perquè triïs la bona (a Revisar).", interr("fonts.cerca_simple", (c.fonts || {}).cerca_simple !== false)) +
         fila("També a SoundCloud", "Les descàrregues que l'artista ha deixat obertes (mai l'streaming).", interr("fonts.soundcloud", c.fonts.soundcloud))) +
       avancat(
         fila("Cerca ràpida", "El sockseek no espera totes les respostes de Soulseek: va més de pressa.", interr("soulseek.cerca_rapida", c.soulseek.cerca_rapida)) +
-        fila("Marge per a millors versions", "A Qualitat › Tornar-la a buscar, una versió nova ha de superar la teva com a mínim en això.", num_("qualitat.khz_marge_millora", c.qualitat.khz_marge_millora, 0.5, "kHz"))))}
+        fila("Programa sockseek", `${S.ini.sockseek_hi_es ? `<span style="color:var(--ok)">Trobat.</span>` : `<span style="color:var(--avis)">No el trobo.</span>`} És el que busca i baixa de Soulseek. Soulseek només deixa una connexió per usuari: si tens obert un altre programa amb el mateix, un dels dos queda fora.`, ruta("soulseek", "sockseek", S.ini.sockseek, true)) +
+        fila("Marge per a millors versions", "En tornar-ne a buscar una, la versió nova ha de superar la teva com a mínim en això.", num_("qualitat.khz_marge_millora", c.qualitat.khz_marge_millora, 0.5, "kHz"))))}
 
     ${sec("biblioteca", "Biblioteca i etiquetes", "Quan una cançó és llesta per passar a la col·lecció, i com es proposen les dades d'Spotify.",
       grup(`Llesta per moure a ${h(n.coleccio)}`,
@@ -117,8 +130,7 @@ VISTES.config = async (anar) => {
       grup("",
         fila("Actualitzar el rekordbox.xml", "Cada cop que mous cançons a la col·lecció.", interr("rekordbox.activa", rb.activa)) +
         fila("Llistes que hi fa", "", `<div class="cf-xecs">${[["per_genere", "Per gènere"], ["per_energia", "Per energia"], ["per_llista", "Per llista d'Spotify"]].map(([x, t]) => `<label>${interr("rekordbox." + x, rb[x])}${t}</label>`).join("")}</div>`) +
-        fila("Escriure'l ara", S.ini.rekordbox.ultim ? `Últim: ${new Date(S.ini.rekordbox.ultim.quan * 1000).toLocaleString("ca-ES")} · ${num(S.ini.rekordbox.ultim.n)} cançons` : "Encara no s'ha escrit mai.", `<button class="btn" id="rb-ara">${ico("refresca")}Escriure'l ara</button>`) +
-        `<details class="desplegable cf-nota"><summary>Com connectar-lo al rekordbox (un sol cop)</summary><ol class="passos mt">
+        `<details class="desplegable cf-nota" open><summary>Com connectar-lo al rekordbox (un sol cop)</summary><ol class="passos mt">
           <li><div>rekordbox › <b>Preferències › Visualització › Disposició</b>: marca <b>rekordbox xml</b>.</div></li>
           <li><div><b>Preferències › Avançat › Base de dades › rekordbox xml › Biblioteca importada</b>: tria <span class="mono">${h(S.ini.rekordbox.xml)}</span>.</div></li>
           <li><div><b>Preferències › Anàlisi</b>: activa l'<b>anàlisi automàtica</b> en importar.</div></li>
@@ -142,7 +154,7 @@ VISTES.config = async (anar) => {
         fila("Mira la llista cada", "", num_("festa.interval", c.festa.interval, 1, "segons")) +
         fila("Intents per cançó", "Si una no surt, la torna a buscar de seguida amb un nom més simple i, si tampoc, cada 5 minuts, fins a aquest nombre de cops.", num_("festa.reintents", c.festa.reintents, 1, "cops"))))}
 
-    ${sec("cerca", "Botigues", "Les que surten al botó de comprar de cada cançó de la Cerca.",
+    ${sec("cerca", "Botigues", "Les que surten al botó de comprar de cada cançó que busques a dalt.",
       grup("", fila("On es pot aconseguir", "Les de subscripció (DJcity, ZIPDJ, VOLUMO) obren la web: allà cal entrar amb el teu compte.", `<div class="pastilles" id="cf-botigues">${Object.entries(BOTIGUES).map(([kk, b]) => `<span class="pastilla ${(c.botigues || []).includes(kk) ? "on" : ""}" data-v="${kk}">${h(b.nom)}</span>`).join("")}</div>`)))}
 
     ${sec("ignorades", `Cançons ignorades <span class="sec-n">${ign.length}</span>`, "A Llistes, el botó Ignorar i, a Biblioteca o a Revisar, «No m'agrada» (que també esborra el fitxer) fan que una cançó no es torni a baixar. Aquí les pots recuperar.",
@@ -150,16 +162,15 @@ VISTES.config = async (anar) => {
 
     ${sec("programa", "Programa", "",
       grup("",
-        fila("Versió", h(S.ini.versio.missatge || ""), `<span><b>${h(S.ini.versio.commit || "?")}</b> <span class="suau">· ${h(S.ini.versio.data || "")}</span></span>`) +
-        fila("Mirar si n'hi ha de noves en obrir", "Cada cop que obres el programa mira GitHub i et pregunta si l'actualitzes.", interr("actualitzacions.en_obrir", (c.actualitzacions || {}).en_obrir !== false)) +
-        fila("Actualitzacions", "", `<button class="btn" id="pr-comprova">${ico("refresca")}Buscar-ne ara</button>`) +
-        `<div id="pr-res" class="cf-nota"></div>`) +
+        fila("Versió", "", `<span class="mono">${h(S.ini.versio.commit || "?")}</span>`) +
+        fila("Mirar si n'hi ha de noves en obrir", "Cada cop que obres el programa mira GitHub i et pregunta si l'actualitzes.", interr("actualitzacions.en_obrir", (c.actualitzacions || {}).en_obrir !== false))) +
       grup("En segon pla",
         fila("Tancar la finestra = continuar en segon pla", `El programa queda a la safata (al costat del rellotge): les feines, la baixada programada i el mode festa continuen. Per tornar-lo a obrir, clica la icona; per tancar-lo del tot, clic dret › Sortir del tot.${S.ini.safata === false ? " <b>Ara no hi ha icona a la safata: fes Actualitzar perquè s'instal·li el que falta.</b>" : ""}`, interr("segon_pla.activa", (c.segon_pla || {}).activa !== false)) +
         fila("Obrir-lo en engegar Windows", "Comença en segon pla, només amb la icona de la safata (sense finestra).", interr("segon_pla.amb_windows", !!(c.segon_pla || {}).amb_windows))) +
       grup("Eines",
         fila("Accés directe", "A l'escriptori i al menú Inici, per ancorar-lo a la barra de tasques.", `<button class="btn" id="pr-acces">Crear-lo</button>`) +
         fila("Diagnòstic", "Prova que tot funcioni (sockseek, ffmpeg, Spotify, carpetes...).", `<button class="btn" id="pr-diag">Provar-ho tot</button>`) +
+        `<div id="pr-diag-res" class="cf-nota"></div>` +
         fila("Sistema antic", "Importa la configuració del ! MUSICA.bat.", `<button class="btn" id="cf-importa">Importar</button>`) +
         fila("Carpeta de dades", "Configuració, reports i memòria del programa.", `<button class="btn" data-mostra='${q(S.ini.dades)}'>${ico("carpeta")}Obrir</button>`)))}
       </div></div>`;
@@ -176,16 +187,17 @@ VISTES.config = async (anar) => {
       const e = $("#cf-estat");
       if (e) { e.classList.add("fet"); e.innerHTML = `${ico("check")}Desat`; setTimeout(() => { e.classList.remove("fet"); e.innerHTML = `${ico("check")}Els canvis es desen sols`; }, 1800); }
       if (x && x.type === "password" && x.value) { x.value = ""; x.placeholder = "•••••••• (desada i xifrada)"; }
-      if (x && x.dataset.k === "carpetes.base") mostra("config", "carpetes");
+      if (x && x.dataset.k === "carpetes.base") mostra("config", "base");
     }, x && x.type === "text" ? 500 : 150);
   };
   $$("[data-k]").forEach((x) => x.addEventListener("change", () => desaAra(x)));
   $$("#mv-obl .pastilla, #cf-botigues .pastilla").forEach((x) => x.addEventListener("click", () => desaAra(null)));
-  // una seccio a la vegada (es recorda l'ultima)
-  $$(".cf-menu [data-sec]").forEach((x) => (x.onclick = () => {
-    $$(".cf-menu [data-sec]").forEach((y) => y.classList.toggle("on", y === x));
-    $$(".cf-sec").forEach((t) => (t.hidden = t.id !== "sec-" + x.dataset.sec));
-    try { localStorage.setItem("cfg:sec", x.dataset.sec); } catch (e) { /* res */ }
+  // la pagina curta o una seccio (tot es a la pagina: res del que has escrit es perd en canviar)
+  $$("[data-sec]", vista()).forEach((x) => (x.onclick = () => {
+    const id = x.dataset.sec;
+    $("#cf-curta").hidden = !!id; $("#cf-marc").hidden = !id;
+    $$(".cf-menu [data-sec]").forEach((y) => y.classList.toggle("on", !!id && y.dataset.sec === id));
+    $$(".cf-sec").forEach((t) => (t.hidden = t.id !== "sec-" + id));
     vista().scrollTop = 0;
   }));
   $("#cf-importa").onclick = assistent;
@@ -223,14 +235,12 @@ VISTES.config = async (anar) => {
     else toast("No s'ha pogut crear: " + h(r.error), "err");
   };
   $("#pr-diag").onclick = async () => {
-    $("#pr-res").innerHTML = `<span class="suau">Provant-ho tot...</span>`;
+    $("#pr-diag-res").innerHTML = `<span class="suau">Provant-ho tot...</span>`;
     const e = await feina("diagnostic", { _titol: "Diagnòstic" });
-    if (teResultat(e)) $("#pr-res").innerHTML = taulaDiagnostic(e.resultat);
+    if (teResultat(e) && $("#pr-diag-res")) $("#pr-diag-res").innerHTML = taulaDiagnostic(e.resultat);
   };
-  if (anar) {
-    const s = $("#sec-" + (ALIES[anar] || anar));
-    if (s) { s.classList.add("ressalta"); setTimeout(() => s.classList.remove("ressalta"), 1700); }
-  }
+  const s = anar && $(PRINCIPAL[anar] ? "#cfp-" + PRINCIPAL[anar] : "#sec-" + actual);
+  if (s) { if (PRINCIPAL[anar]) s.scrollIntoView({ block: "nearest" }); s.classList.add("ressalta"); setTimeout(() => s.classList.remove("ressalta"), 1700); }
 };
 function taulaDiagnostic(r) {
   return `<table class="taula"><tbody>${r.proves.map((p) => `<tr><td>${p.ok ? `<span class="etiqueta ok">OK</span>` : `<span class="etiqueta err">Falla</span>`}</td><td><b>${h(p.nom)}</b></td><td class="suau petit">${h(p.detall)}</td></tr>`).join("")}</tbody></table>`;
@@ -342,7 +352,7 @@ function pintaAssistent() {
       : A.sp === "gratis" ? `<div class="targeta mt"><p class="petit">Spotify només deixa crear l'app a comptes Premium. Tens dues opcions:</p><ol class="passos">
           <li><div><b>Algú amb Premium</b> (per exemple qui t'ha passat el programa) crea l'app com al pas de «Premium», a <b>User Management</b> hi afegeix el <b>correu del teu Spotify</b> i et passa el Client ID i el secret. Llavors tria «Sí, Premium» i enganxa'ls.</div></li>
           <li><div><b>Sense app</b>: afegeix les teves llistes amb <b>Afegir per enllaç</b> a Llistes (a Spotify: ··· › Compartir › Copiar l'enllaç). Han de ser públiques i se'n llegeixen fins a 100 cançons. També pots escriure les cançons a <b>Cerca</b>.</div></li></ol></div>`
-      : A.sp === "no" ? `<div class="targeta mt"><p class="petit">Cap problema. Pots escriure les cançons que vols a <b>Cerca</b>, o enganxar l'enllaç d'una llista pública d'Spotify a <b>Llistes › Afegir per enllaç</b> (no cal compte).</p></div>` : ""}`;
+      : A.sp === "no" ? `<div class="targeta mt"><p class="petit">Cap problema. Pots buscar les cançons que vols a la <b>caixa de dalt</b>, o enganxar l'enllaç d'una llista pública d'Spotify a <b>Llistes › Afegir per enllaç</b> (no cal compte).</p></div>` : ""}`;
     peu = `<button class="btn fantasma" data-as-salta>Ara no</button>${A.sp === "premium" ? `<button class="btn prim" id="as-spc">${ico("spotify")}Connectar</button>` : A.sp ? `<button class="btn prim" id="as-sense">Seguir sense app</button>` : ""}`;
   } else {
     const f = new Set(S.ini.falta), ok = (x) => `<span style="color:${x ? "var(--ok)" : "var(--avis)"}">${x ? "✓" : "—"}</span>`;
@@ -350,9 +360,9 @@ function pintaAssistent() {
         <li>${ok(!f.has("carpeta_musica"))} Carpeta de música: <b>${h(S.ini.carpetes.base || "—")}</b></li>
         <li>${ok(!f.has("sockseek"))} sockseek (el que baixa de Soulseek)${f.has("sockseek") ? ` <span class="apagat">— l'estic baixant; si falla, Configuració › Soulseek</span>` : ""}</li>
         <li>${ok(!f.has("soulseek"))} Usuari de Soulseek${f.has("soulseek") ? " <span class=\"apagat\">— el pots posar a Configuració › Soulseek</span>" : ""}</li>
-        <li>${ok(cfg.spotify.client_id && cfg.spotify.client_secret_posat)} Spotify${cfg.spotify.sense ? " <span class=\"apagat\">— sense app: llistes per enllaç i Cerca</span>" : ""}</li></ul>
-      <p class="suau petit">Per començar: <b>Llistes</b> (marca les que vols tenir i et dic què et falta) o <b>Cerca</b> (escriu cançons). El que baixis va a <b>1 Noves</b>; quan ho hagis revisat, ho passes a <b>2 Música</b> des de Biblioteca.</p>`;
-    peu = `<button class="btn" data-as-anar="cerca">Anar a Cerca</button><button class="btn prim" data-as-anar="llistes">Anar a Llistes</button>`;
+        <li>${ok(cfg.spotify.client_id && cfg.spotify.client_secret_posat)} Spotify${cfg.spotify.sense ? " <span class=\"apagat\">— sense app: llistes per enllaç i el buscador de dalt</span>" : ""}</li></ul>
+      <p class="suau petit">Per començar: <b>Llistes</b> (marca les que vols tenir i et dic què et falta) o la <b>caixa de dalt</b> (escriu una cançó). El que baixis surt a <b>Revisar</b>; quan ho hagis mirat, ho passes a la col·lecció.</p>`;
+    peu = `<button class="btn" data-as-anar="cerca">Buscar cançons</button><button class="btn prim" data-as-anar="llistes">Anar a Llistes</button>`;
   }
   c.innerHTML = cap + `<div class="mt2">${cos}</div><div class="fila dreta mt2">${A.pas > 0 && A.pas < 4 ? `<button class="btn fantasma" data-as-enrere>Enrere</button><span class="espai"></span>` : A.pas === 0 ? `<button class="btn fantasma" onclick="tancaModal()">Més tard</button><span class="espai"></span>` : ""}${peu}</div>`;
   lligaAssistent(c);

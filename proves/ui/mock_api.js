@@ -171,6 +171,11 @@
     feina_actual: () => null, obre_spotify: () => true,
     dj_confirma: () => true, duplicats_descarta: () => true, spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), khz: () => 20.3,
     spotify_tros: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq", url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artistes: ["Fisher"], caratula: "" }), spotify_sona: () => ({ ok: true, motiu: "" }),
+    cerca_meva: (text, maxim = 60) => {
+      const net = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), w = net(text).split(/[^a-z0-9]+/).filter(Boolean);
+      const r = w.length ? moure.files.filter((f) => w.every((x) => net(`${f.artista} ${f.titol}`).includes(x))) : [];
+      return { total: r.length, cancons: r.slice(0, maxim) };
+    },
     cancons_grup: (on, camp, valor) => ["Dom Dolla|Saving Up", "Chris Lake|Turn Off The Lights", "Fisher|Losing It", "John Summit|Where You Are", "Mau P|Drugs From Amsterdam"].map((x, i) => { const [a, t] = x.split("|"); return { path: P + "2 Música\\" + x + ".mp3", nom: x, artista: a, titol: t, energia: "+" + (i % 5), genere: camp === "genere" ? valor : "Tech House", any: String(2018 + i), khz: 19.6 + i * 0.2, br: 320 }; }),
     descarta_alternatives: () => 1, descarta_etiquetes: () => 1, festa_ordre: () => true,
     pla_carpetes: () => ({ base: P.slice(0, -1), programa_dins: false, programa: "", estructura: ["1 Noves", "1 Noves\\Remixos", "2 Música"], rekordbox: true,
