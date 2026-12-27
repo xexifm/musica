@@ -370,6 +370,8 @@ def desa_etiquetes(canvis):
             etiquetes.escriu_camps(p, camps)
             biblioteca.oblida(p)             # que es torni a llegir (pot tenir la mateixa mida i hora)
             e = biblioteca.info(p) or {}
+            if camps.get("genere"):
+                biblioteca.desa_genere_teu(p, camps["genere"])
             out.append(_fila(p, e, cfg, k, gok))
         except Exception as e:
             errors.append("%s: %s" % (os.path.basename(p), e))

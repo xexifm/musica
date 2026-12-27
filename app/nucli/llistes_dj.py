@@ -10,8 +10,8 @@ les que ja va fer el programa es tornen a omplir (`llistes_dj.json`).
 
 QUINES CANCONS (decidit amb l'usuari, ronda 13): nomes les de 2 Musica i pel
 genere de l'ETIQUETA, igual que el rekordbox.xml: les dues llistes son identiques.
-Una de 2 Musica sense genere de la llista surt amb el d'internet proposat, pero
-nomes hi entra si li poses a l'etiqueta. El que l'usuari posa a ma en una llista
+Una de 2 Musica sense genere de la llista surt amb el proposat, pero
+nomes hi entra si li poses a l'etiqueta (marcat si arriba al minim de punts). El que l'usuari posa a ma en una llista
 DJ i encara no es a 2 Musica s'hi queda fins que hi arriba. `actualitza` les
 torna a omplir soles despres de moure (si ja existeixen).
 """
@@ -61,22 +61,11 @@ def clau_versio(artista, titol):
 # ---------------------------------------------------------------------------
 #  1. PROPOSAR
 # ---------------------------------------------------------------------------
-def _generes_internet(et, generes, art, tit, path=None):
-    """([(genere, pes)] ordenats segons les etiquetes d'internet (pes 0-1), repartiment per families)."""
-    if not art:
-        return [], {}
-    rep = classifica.rep_canco(et, art, tit, path)
-    pg = classifica._per_genere(rep, generes)
-    pg = {g: v for g, v in pg.items() if v > 0}
-    s = sum(pg.values())
-    return (sorted(((g, v / s) for g, v in pg.items()), key=lambda x: -x[1]) if s else []), rep
-
-
 def proposa(f, quina=None, de_spotify=True, amb_internet=True):
     """Les cancons de 2 Musica repartides per l'etiqueta Genere (decidit amb l'usuari:
        la llista DJ d'Spotify te EXACTAMENT les mateixes cancons que la del rekordbox.xml).
-       Les que encara no tenen un genere de la llista surten amb el proposat d'internet,
-       pero nomes hi entren si li poses a l'etiqueta. Les llistes d'Spotify es llegeixen
+       Les que encara no tenen un genere de la llista surten amb el proposat (el MATEIX que a
+       Genere i energia: classifica.proposa), pero nomes hi entren si els el poses a l'etiqueta. Les llistes d'Spotify es llegeixen
        per saber l'id exacte (de_spotify) i, les DJ del programa, pel que hi has posat a ma.
        'quina' ja no es fa servir (abans: carpetes); es mante per compatibilitat."""
     cfg = config.carrega()
@@ -191,7 +180,14 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
     f.say("")
     f.say("== Repartint %d cancons entre els teus %d generes ==" % (len(locals_), len(generes)))
     ids = config.llegeix_json(_ruta_ids(), {}) or {}
-    et = classifica.Etiquetes(f, cfg, sp if sp.te_credencials() else None) if amb_internet else None
+    propostes = {}
+    if amb_internet:
+        falten = [c["path"] for c in locals_ if c.get("path")
+                  and (c["genere_etiqueta"] or "").strip().lower() not in mapa]
+        if falten:
+            f.say("   %d encara no tenen un genere de la teva llista: te'l proposo." % len(falten))
+            r = classifica.proposa(f, paths=falten, camps=("genere",), parcial=False, report=False)
+            propostes = {x["path"]: x["genere"] for x in r["propostes"] if x.get("genere")}
     sense_id_buscar = not sp.te_credencials()
     cerques = 0
     for i, c in enumerate(locals_, 1):
@@ -207,14 +203,10 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
         g_et = mapa.get((c["genere_etiqueta"] or "").strip().lower())
         if g_et:
             c.update(generes=[g_et[0]], subgenere=g_et[1], de="etiqueta", punts=10.0, alternatives=[])
-        elif et is not None:
-            gs, rep = _generes_internet(et, generes, artista_principal(c["artista"]), c["titol"], c.get("path"))
-            if gs:
-                sub, _p = classifica.tria_sub(per_nom[gs[0][0]], rep, {})
-                c.update(generes=[gs[0][0]], subgenere=sub, de="internet", punts=round(10 * gs[0][1], 1),
-                         alternatives=[g for g, _v in gs[1:4]])
-            else:
-                c.update(generes=[], subgenere="", de="", punts=0.0, alternatives=[])
+        elif c["path"] in propostes:
+            x = propostes[c["path"]]
+            c.update(generes=[x["genere"]], subgenere=x["proposat"], de="proposta", punts=x["punts"],
+                     alternatives=x["altres"])
         else:
             c.update(generes=[], subgenere="", de="", punts=0.0, alternatives=[])
         c["mou_de"] = [g for g in dj if g not in c["generes"]] if c["de"] == "etiqueta" else []
@@ -237,8 +229,6 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
             if c["id"]:
                 biblioteca.desa_sid(c["path"], c["id"])
         cancons.append(_publica(c))
-    if et is not None:
-        et.desa(forca=True)
     _desa_ids(ids)
     biblioteca.desa_cau()
     f.progres(len(locals_), len(locals_), "")
@@ -359,7 +349,8 @@ def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True, no_tocar
     f.progres(len(llistes), len(llistes), "")
     if etiquetes:
         f.say("")
-        res["etiquetes"] = classifica.aplica(f, [{"path": x["path"], "genere": x["genere"]} for x in etiquetes])
+        res["etiquetes"] = classifica.aplica(f, [{"path": x["path"], "genere": x["genere"]} for x in etiquetes],
+                                             al_dia=False)       # les llistes i el rekordbox ja es fan aqui
     if rekordbox and cfg["rekordbox"].get("activa", True):
         from . import organitza
         f.say("")

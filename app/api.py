@@ -49,6 +49,8 @@ FEINES = {
     "generes_proposa": ("Proposant la teva llista de generes", classifica.proposa_generes, False),
     "classifica": ("Proposant genere i energia", classifica.proposa, False),   # es pot aplicar mentre busca
     "classifica_aplica": ("Escrivint genere i energia", classifica.aplica, False),
+    "generes_reanomena": ("Canviant el nom d'un genere", classifica.reanomena, False),
+    "generes_al_dia": ("Posant al dia el rekordbox i les llistes DJ", classifica.posa_al_dia, False),
     "llistes_dj": ("Preparant les llistes DJ", llistes_dj.proposa, False),
     "llistes_dj_crea": ("Fent les llistes DJ a Spotify", llistes_dj.crea, False),
     "migra_energia": ("Passant l'energia a +1..+5", energia.migra_escala, True),
@@ -95,6 +97,13 @@ class Api:
 
     def desa_generes(self, generes):
         return classifica.desa_generes(generes)
+
+    def estat_generes(self):
+        """Quantes cancons ja tenen genere de la llista i energia (i quantes en falten)."""
+        return classifica.estat()
+
+    def quantes_amb_genere(self, noms):
+        return len(classifica.amb_genere(noms))
 
     def families_generes(self):
         """Les families d'estil (per ajuntar-les o separar-les a l'editor de generes)."""

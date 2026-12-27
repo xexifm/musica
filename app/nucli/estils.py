@@ -269,6 +269,13 @@ def vector(p):
     return np.frombuffer(base64.b64decode(e["em"]), dtype=np.float16).astype(np.float32)
 
 
+# El mateix nom vol dir coses diferents segons el genere de Discogs que porta al davant
+HOMONIMS = {"Rock---Hardcore": "Hardcore Punk", "Electronic---Industrial": "Electro Industrial",
+            "Hip Hop---Electro": "Hip Hop", "Rock---Lo-Fi": "Indie Rock", "Hip Hop---Trip Hop": "Trip Hop",
+            "Hip Hop---Bass Music": "Trap", "Funk / Soul---Afrobeat": "Funk", "Jazz---Afrobeat": "Funk",
+            "Hip Hop---G-Funk": "Rap"}
+
+
 def etiquetes(st):
     """{estil Discogs: prob} -> {nom de l'estil: pes} per a classifica.familia:
        "Electronic---Tech House" -> "Tech House"; si l'estil no diu res, el genere
@@ -277,6 +284,7 @@ def etiquetes(st):
     out = {}
     for k, v in (st or {}).items():
         gen, _, est = k.partition("---")
+        est = HOMONIMS.get(k, est)
         if est and familia(est):
             out[est] = out.get(est, 0) + v
         elif gen and gen != "Electronic" and familia(gen):

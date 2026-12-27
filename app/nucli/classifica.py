@@ -40,7 +40,7 @@ from . import biblioteca, config, espectre
 from .comu import _arrels, _carpetes, _spotify_si_pot, fitxers_de
 from . import estils
 from .feines import Aturada, escriu_report
-from .text import artista_principal, sa
+from .text import artista_principal, sa, versio_de
 
 ENERGIES = ["+1", "+2", "+3", "+4", "+5"]
 MINIM_DEFECTE = 7.5
@@ -64,12 +64,16 @@ FAMILIES = [
                                                     "melodic house & techno", "melodic house and techno"]),
     ("bass", "Bass / Garage / DnB", "bass", ["drum and bass", "drum & bass", "dnb", "jungle", "uk garage",
                                              "speed garage", "2-step", "2 step", "dubstep", "bass house",
-                                             "bassline", "breakbeat", "breaks", "uk funky", "garage", "bass music"]),
+                                             "bassline", "breakbeat", "breaks", "uk funky", "garage", "bass music",
+                                             "drum n bass", "drum'n'bass", "breakcore", "big beat", "broken beat",
+                                             "halftime", "juke", "footwork"]),
     ("trance", "Trance / Hard", "trance", ["trance", "psytrance", "psy-trance", "hard dance", "hardstyle",
                                            "hardcore", "hard trance", "goa", "makina", "happy hardcore",
-                                           "hard house", "jumpstyle", "gabber", "bumping", "mákina"]),
+                                           "hard house", "jumpstyle", "gabber", "bumping", "mákina", "speedcore", "donk",
+                                           "hardcore techno"]),
     ("techno", "Techno", "techno", ["techno", "hard techno", "peak time techno", "industrial techno",
-                                    "minimal", "acid", "detroit techno"]),
+                                    "minimal", "acid", "detroit techno", "schranz", "ebm", "new beat",
+                                    "electro industrial"]),
     ("edm", "EDM / Dance", "dance", ["edm", "big room", "electro house", "future house", "tropical house",
                                      "slap house", "eurodance", "hands up", "dance", "electronic dance",
                                      "progressive electro house", "complextro", "brazilian bass", "moombah",
@@ -77,34 +81,41 @@ FAMILIES = [
                                      "eurobeat", "bubblegum dance", "euro dance"]),
     ("house", "House", "house", ["house", "jackin house", "disco house", "funky house", "french house",
                                  "chicago house", "piano house", "vocal house", "electronic", "electronica",
-                                 "club", "electro"]),
+                                 "club", "electro", "tribal", "electroclash"]),
     ("disco", "Disco / Funk / Soul", "classics", ["nu disco", "nu-disco", "disco", "funk", "soul", "boogie",
                                                   "motown", "italo disco", "italo", "philly soul", "p-funk",
-                                                  "hi nrg", "hi-nrg", "euro-disco", "euro disco"]),
+                                                  "hi nrg", "hi-nrg", "euro-disco", "euro disco",
+                                                  # "Rhythm & Blues" (amb totes les lletres) es el soul dels 50 i 60
+                                                  "rhythm & blues", "rhythm and blues", "gospel", "freestyle"]),
     ("reggaeton", "Reggaeton", "latin", ["reggaeton", "reggaetón", "latin trap", "dembow", "perreo", "urbano latino",
                                          "urbano", "trap latino", "moombahton", "neoperreo"]),
     ("latin", "Llatí", "latin", ["salsa", "bachata", "merengue", "cumbia", "latin pop", "latin", "tropical",
                                  "rumba", "flamenco", "flamenco pop", "latin house", "son cubano", "bossa nova",
-                                 "bolero", "ranchera", "copla", "nuevo flamenco", "latin music", "pop latino"]),
+                                 "bolero", "ranchera", "copla", "nuevo flamenco", "latin music", "pop latino",
+                                 "mambo", "samba", "tango", "vallenato", "guaracha", "boogaloo", "bossanova", "mpb",
+                                 "cha-cha", "mariachi", "corrido", "corridos", "regional mexicano", "timba", "sertanejo"]),
     ("hiphop", "Hip hop / Rap", "urban", ["hip hop", "hip-hop", "hiphop", "rap", "trap", "drill", "grime",
                                           "boom bap", "spanish hip hop", "gangsta", "conscious",
                                           "hardcore hip-hop", "hardcore hip hop"]),
-    ("rnb", "R&B", "urban", ["r&b", "rnb", "r and b", "contemporary r&b", "neo soul", "neo-soul", "r&b/soul"]),
+    ("rnb", "R&B", "urban", ["r&b", "rnb", "r and b", "contemporary r&b", "neo soul", "neo-soul", "r&b/soul",
+                              "new jack swing", "swingbeat"]),
     ("afro", "Afrobeats / Dancehall", "urban", ["afrobeats", "afrobeat", "afropop", "afro pop", "dancehall",
-                                                "afroswing", "soca", "ragga"]),
+                                                "afroswing", "soca", "ragga", "kizomba", "zouk", "kuduro", "highlife"]),
     ("reggae", "Reggae / Ska", "reggae", ["reggae", "ska", "dub", "roots reggae", "rocksteady", "lovers rock",
                                           "reggae-pop", "reggae pop"]),
     ("chill", "Chill / Downtempo", "chill", ["chill", "chillout", "chill out", "downtempo", "lounge", "ambient",
-                                             "lo-fi", "lofi", "trip hop", "trip-hop", "balearic", "chillwave"]),
+                                             "lo-fi", "lofi", "trip hop", "trip-hop", "balearic", "chillwave", "new age",
+                                             "idm", "vaporwave", "illbient", "drone"]),
     ("rock", "Rock / Indie", "rock", ["rock", "indie", "alternative", "punk", "metal", "grunge", "new wave",
                                       "post-punk", "britpop", "garage rock", "indie rock", "rock and roll",
                                       "hard rock", "alternative rock", "post-hardcore", "metalcore",
-                                      "melodic hardcore", "hardcore punk"]),
+                                      "melodic hardcore", "hardcore punk", "rockabilly", "surf", "emo", "shoegaze",
+                                      "krautrock", "psychobilly", "coldwave", "darkwave"]),
     # "Pop Rock" i "Indie Pop" son pop (Discogs posa "Pop Rock" a Coldplay, Manel, Robbie Williams...)
     ("pop", "Pop", "pop", ["pop", "dance pop", "dance-pop", "synthpop", "synth-pop", "electropop", "k-pop",
                            "teen pop", "europop", "spanish pop", "pop urbano", "power pop", "adult contemporary",
                            "pop rock", "pop-rock", "indie pop", "soft rock", "ballad", "vocal", "chanson",
-                           "schlager", "canzone", "euro pop"]),
+                           "schlager", "canzone", "euro pop", "synthwave", "italian pop", "bubblegum"]),
     ("other", "Altres", "other", ["jazz", "classical", "folk", "country", "blues", "soundtrack",
                                   "singer-songwriter", "cantautor", "world", "films/games", "score",
                                   "stage & screen", "children's", "kids", "religious", "spoken word",
@@ -115,7 +126,7 @@ MACRO = {k: m for k, _n, m, _e in FAMILIES}
 # Noms CURTS (una o dues paraules): son els que van a l'etiqueta Genere i el
 # rekordbox busca amb "Genere conte ..." (els subgeneres porten el nom del genere).
 NOM_MACRO = {"house": "House", "techno": "Techno", "bass": "Bass", "dance": "EDM", "classics": "Disco",
-             "trance": "Trance", "reggae": "Reggae",
+             "trance": "Trance", "reggae": "Reggae Ska",      # "Reggae" sol tambe sortiria a "Genere conte Reggae" + "Reggaeton"
              "latin": "Llatí", "urban": "Urbà", "chill": "Chill", "rock": "Rock", "pop": "Pop",
              "local": "Català", "other": "Altres"}
 NOM_CURT = {"catala": "Català", "tech_house": "Tech House", "deep_house": "Deep House", "afro_house": "Afro House",
@@ -626,11 +637,26 @@ class Etiquetes:
             _nom, k, _antic, pet = self._pet_artista(art)
             if k:
                 posa("fa", k, pet)
-        for art, tit in cancons:
+        for art, tit in cancons:          # l'artista i la canco seguits: aixi la primera ja te tot el seu
+            if art:
+                _nom, k, _antic, pet = self._pet_artista(art)
+                if k:
+                    posa("fa", k, pet)
             if art and tit:
                 k, _antic, pet = self._pet_canco(art, tit)
                 posa("fc", k, pet)
         return Precarrega(self, cues)
+
+    def pendents(self, art, tit):
+        """Les fonts que encara no han dit res d'aquesta canco (ni han fallat): [(on, font, clau)]."""
+        out = []
+        if art:
+            _nom, k, _antic, pet = self._pet_artista(art)
+            out += [("fa", n, k) for n, _a in pet if k]
+            if tit:
+                k, _antic, pet = self._pet_canco(art, tit)
+                out += [("fc", n, k) for n, _a in pet]
+        return [x for x in out if x[1] not in self.plegades and x not in self._fallat_ara and not self._ja(*x)]
 
     def artista(self, art):
         nom, k, antic, pet = self._pet_artista(art)
@@ -681,7 +707,8 @@ class Precarrega:
         self.fets = Counter()
         self.parat = False
         self.total = sum(len(v) for v in cues.values())
-        self.fils = [threading.Thread(target=self._corre, args=(g, v), daemon=True) for g, v in cues.items()]
+        self.de_grup = {g: threading.Thread(target=self._corre, args=(g, v), daemon=True) for g, v in cues.items()}
+        self.fils = list(self.de_grup.values())
         for t in self.fils:
             t.start()
 
@@ -704,6 +731,14 @@ class Precarrega:
 
     def viu(self):
         return any(t.is_alive() for t in self.fils)
+
+    def espera_canco(self, f, art, tit):
+        """Espera nomes el que cal per a AQUESTA canco: les propostes van sortint des del primer minut
+           (abans no en sortia cap fins que internet havia acabat amb totes: 45 min amb 850 cancons)."""
+        while any(self.de_grup[MATEIX_RITME.get(n, n)].is_alive() for _on, n, _k in self.et.pendents(art, tit)
+                  if MATEIX_RITME.get(n, n) in self.de_grup):
+            f.comprova()
+            time.sleep(0.1)
 
     def atura(self):
         self.parat = True
@@ -791,6 +826,26 @@ def caracteristiques(p):
     if ft is not None and e is not None:
         e["ft"] = ft
     return ft
+
+
+def _mesura_moltes(f, paths):
+    """Les mesures del so de les que encara no en tenen, amb uns quants fils (com els kHz): amb una
+       col.leccio sencera, una darrere l'altra eren uns quants minuts de mes."""
+    from concurrent.futures import ThreadPoolExecutor
+    falten = [p for p in paths if (biblioteca.info(p) or {}).get("ft") is None and biblioteca.info(p) is not None]
+    if not falten:
+        return
+    f.say("   Mesurant com sonen %d cancons que encara no coneixia (nomes la primera vegada)..." % len(falten))
+    fils = max(1, min(4, (os.cpu_count() or 2) - 1))
+    with ThreadPoolExecutor(fils) as ex:
+        for i in range(0, len(falten), fils * 4):
+            f.comprova()
+            tros = falten[i:i + fils * 4]
+            f.progres(i, len(falten), "Mesurant com sona: " + os.path.basename(tros[0]))
+            list(ex.map(caracteristiques, tros))
+            if i % (fils * 48) == 0:
+                biblioteca.desa_cau()
+    biblioteca.desa_cau()
 
 
 def _bpm_etiqueta(p):
@@ -954,6 +1009,7 @@ def agrupa(comptes, minim=8, maxim=10):
        nomes desempata). Torna [{nom, families, n}] del mes gran al mes petit."""
     total = sum(comptes.values()) or 1
     grups = [{"families": [k], "n": float(v)} for k, v in comptes.items() if v > 0]
+    comptes_vius = {k for k, v in comptes.items() if v > 0}
 
     def ajunta(a, b):
         a["families"] += b["families"]
@@ -994,7 +1050,9 @@ def agrupa(comptes, minim=8, maxim=10):
         elif m:
             g["nom"] = NOM_MACRO[m]
         else:
-            g["nom"] = NOM_CURT[top]
+            # "Melodic" o "Deep House" son maneres de fer techno o house, no el nom d'un genere
+            # (abans sortia el genere "Melodic" amb els subgeneres "Techno Melodic" i "Trance Melodic")
+            g["nom"] = NOM_MACRO[MACRO[top]] if MACRO[top] in ("house", "techno") else NOM_CURT[top]
         g["n"] = int(round(g["n"]))
         g["pct"] = round(100.0 * g["n"] / total, 1)
     noms = Counter(g["nom"] for g in grups)          # sense noms repetits
@@ -1003,7 +1061,22 @@ def agrupa(comptes, minim=8, maxim=10):
             g["nom"] = NOM_CURT[max(g["families"], key=lambda k: comptes.get(k, 0))]
     for g in grups:
         g["subgeneres"] = subdivideix(g, comptes)
+    # les families que ara no tens (el primer dancehall pot arribar dema): amb la que mes s'hi
+    # assembla. Abans no eren a cap genere i la canco es quedava sense proposta o, pitjor, se
+    # n'anava a un altre amb un 10. Si no s'assemblen a res del que tens, es queden fora.
+    per_afegir = [(k, _mes_proper(k, grups)) for k in NOM_FAMILIA if k not in comptes_vius]
+    for k, on in per_afegir:
+        if on is not None:
+            on[0]["families"].append(k)
+            on[1]["families"].append(k)
     return grups
+
+
+def _mes_proper(k, generes):
+    """(genere, subgenere) amb la familia que mes s'assembla a k; None si no n'hi ha cap de veina."""
+    d, _i, g, x = min(((distancia(k, h), i, g, x) for i, g in enumerate(generes) for x in g["subgeneres"]
+                       for h in x["families"]), key=lambda t: t[:2], default=(9, 0, None, None))
+    return (g, x) if d < 3 else None
 
 
 def nom_sub(familia_, genere):
@@ -1342,11 +1415,17 @@ def descarta(claus):
 
 
 def _per_genere(rep, generes):
-    """Repartiment per families -> {nom del genere: pes} (generes = estructura())."""
-    out = Counter()
-    for g in estructura(generes):
-        for k in g["families"]:
-            out[g["nom"]] += rep.get(k, 0.0)
+    """Repartiment per families -> {nom del genere: pes} (generes = estructura()). Una familia que
+       no es a cap genere va al que mes s'hi assembla, pero nomes amb mig pes."""
+    out, est = Counter(), estructura(generes)
+    on = {k: g["nom"] for g in est for k in g["families"]}
+    for k, v in rep.items():
+        if k in on:
+            out[on[k]] += v
+        else:
+            prop = _mes_proper(k, est)
+            if prop is not None:
+                out[prop[0]["nom"]] += 0.5 * v
     return out
 
 
@@ -1375,9 +1454,10 @@ def tria_sub(G, rep_net, vots_so):
 
 
 def _norm_genere(rep, generes):
-    p = {g: v for g, v in _per_genere(rep, generes).items() if v > 0}
-    s = sum(p.values())
-    return {g: v / s for g, v in p.items()} if s else {}
+    """{genere: part del total}. El que no encaixa amb cap genere de la llista NO es reparteix
+       entre els altres: resta punts (abans una canco de jazz amb una mica de pop era Pop amb un 10)."""
+    s = sum(rep.values())
+    return {g: v / s for g, v in _per_genere(rep, generes).items() if v > 0} if s else {}
 
 
 def _model_a_punt(f, cl):
@@ -1405,6 +1485,57 @@ def _escolta(f, p):
         raise
     except Exception as e:      # noqa: BLE001
         f.say("   (no he pogut escoltar %s: %s)" % (os.path.basename(p), e))
+
+
+class PerArtista:
+    """El genere que TU has posat a les altres cancons del mateix artista. Es la pista mes segura
+       del que internet i el so no saben: que Els Catarres van a "Catala" i no a Pop."""
+
+    def __init__(self):
+        self.gen, self.sub, self.de = {}, {}, {}
+
+    @staticmethod
+    def clau(art):
+        return sa(artista_principal(art or ""))
+
+    def afegeix(self, p, art, gs):
+        k = self.clau(art)
+        if k:
+            self.gen.setdefault(k, Counter())[gs[0]] += 1
+            self.sub.setdefault(k, Counter())[gs[1]] += 1
+            self.de[os.path.normcase(p)] = (k, gs)
+
+    def vota(self, p, art):
+        """({genere: part}, {subgenere: part}, quantes) sense comptar la mateixa canco."""
+        k = self.clau(art)
+        g, s = Counter(self.gen.get(k) or {}), Counter(self.sub.get(k) or {})
+        jo = self.de.get(os.path.normcase(p))
+        if jo and jo[0] == k:
+            g[jo[1][0]] -= 1
+            s[jo[1][1]] -= 1
+        g, s = +g, +s
+        return _normalitza(g), _normalitza(s), sum(g.values())
+
+
+PES_VEINS = 0.35        # les cancons teves que sonen semblant (la resta: el model i internet)
+PES_ARTISTA = 0.5       # com a molt, el que has posat a altres cancons del mateix artista
+
+
+def vota_genere(p_net, p_so, p_art, n_art, remix=False):
+    """Els vots de cada genere (0-1). Els altres temes de l'artista pesen mes com mes n'hi ha
+       (1 = 25%, 3 = 37%...) i menys si es un remix (sona com qui l'ha remesclat)."""
+    if p_net and p_so:
+        pg = Counter({g: (1 - PES_VEINS) * v for g, v in p_net.items()})
+        pg.update({g: PES_VEINS * v for g, v in p_so.items()})
+    elif p_net:
+        pg = Counter(p_net)
+    else:
+        pg = Counter({g: 0.8 * v for g, v in p_so.items()})
+    if p_art and n_art:
+        w = PES_ARTISTA * n_art / (n_art + 1.0) * (0.4 if remix else 1.0)
+        pg = Counter({g: (1 - w) * v for g, v in pg.items()})
+        pg.update({g: w * v for g, v in p_art.items()})
+    return pg
 
 
 def decideix_energia(vots):
@@ -1465,10 +1596,29 @@ class VeinsEnergia:
                                "segures": len(segures), "segures_exacte": pct(segures, 0), "segures_un": pct(segures, 1)}
 
 
+def _apres_abans(cfg):
+    """Qui ja havia classificat amb el programa abans que es desés quins generes havia posat ell
+       ("gu"): si ja va fer les llistes DJ o va descartar propostes, els que te son seus."""
+    from . import llistes_dj
+    return bool(llistes_dj.llistes_fetes() or config.llegeix_json(_ruta_descarts(), {}))
+
+
+def _generes_teus(paths, mapa, cfg):
+    """Els fitxers amb un genere de la llista posat (o acceptat) per l'usuari."""
+    amb = [p for p in paths if (biblioteca.info(p) or {}).get("g", "").strip().lower() in mapa]
+    teus = {p for p in amb if biblioteca.genere_teu(biblioteca.info(p))}
+    if not teus and amb and _apres_abans(cfg):
+        for p in amb:
+            biblioteca.desa_genere_teu(p, biblioteca.info(p)["g"])
+        teus = set(amb)
+    return teus
+
+
 def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, minim=None,
-            paths=None, parcial=True, report=True):
+            paths=None, parcial=True, report=True, totes_genere=False):
     """paths: nomes aquests fitxers (Revisar les noves); parcial/report a False quan
-       la crida una altra feina que ja fa el seu resultat i el seu report."""
+       la crida una altra feina que ja fa el seu resultat i el seu report.
+       totes_genere: tambe a les que ja tenen un genere de la llista que hi has posat tu."""
     cfg = config.carrega()
     cl = cfg.get("classificacio") or {}
     generes = estructura(cl.get("generes"))
@@ -1502,17 +1652,18 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     pre = None
     if et is not None:
         at = [biblioteca.art_tit(p) for p in fitxers]
-        pre = et.precarrega([a for a, _t in at if a], [(a, t) for a, t in at if a and t])
+        pre = et.precarrega(cancons=at)
     try:
         return _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrels, fitxers, base,
-                          desc, propostes, res, so, model, t0, et, pre, totes_energia, parcial, report, camps)
+                          desc, propostes, res, so, model, t0, et, pre, totes_energia, parcial, report, camps,
+                          totes_genere)
     finally:
         if pre is not None:
             pre.atura()
 
 
 def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrels, fitxers, base,
-               desc, propostes, res, so, model, t0, et, pre, totes_energia, parcial, report, camps):
+               desc, propostes, res, so, model, t0, et, pre, totes_energia, parcial, report, camps, totes_genere):
     # --- el que ja tens classificat ensenya el programa (veins) ---
     f.say("== Aprenent de les teves cancons ==")
     if not so:
@@ -1520,15 +1671,17 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
     X_en, y_en, X_gen, y_gen, y_sub, idx = [], [], [], [], [], {}
     em_en = []
     X_em, y_em, y_em_sub = [], [], []
+    totes = fitxers_de(base)
+    teus = _generes_teus(totes, mapa, cfg)
+    mostra_ = [p for p in totes if p in teus or biblioteca.energia((biblioteca.info(p) or {}).get("al")) in ENERGIES]
+    per_artista = PerArtista()
+    for p in teus:
+        per_artista.afegeix(p, biblioteca.art_tit(p)[0], mapa[biblioteca.info(p)["g"].strip().lower()])
     if so:
-        totes = fitxers_de(base)
-        mostra_ = [p for p in totes if _te_classificacio(p, mapa)]
         if model:
             ja = set(mostra_)
             _escolta_totes(f, mostra_ + [p for p in fitxers if p not in ja], t0)
-        noves = [p for p in mostra_ if not (biblioteca.info(p) or {}).get("ft")]
-        if noves:
-            f.say("   Escoltant %d cancons que encara no coneixia (nomes la primera vegada)..." % len(noves))
+        _mesura_moltes(f, list(dict.fromkeys(mostra_ + fitxers)))
         for i, p in enumerate(mostra_, 1):
             f.comprova()
             if i % 20 == 1:
@@ -1547,7 +1700,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                 X_en.append(ft)
                 y_en.append(en)
                 em_en.append(estils.vector(p) if model else None)
-            gs = mapa.get((e.get("g") or "").strip().lower())
+            gs = mapa.get((e.get("g") or "").strip().lower()) if p in teus else None
             if gs:
                 idx.setdefault(os.path.normcase(p), {})["gen"] = len(y_gen)
                 X_gen.append(ft)
@@ -1581,16 +1734,22 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
         f.say("   Per proposar l'energia em calen almenys 20 cancons teves que ja en tinguin.")
 
     # --- les propostes ---
-    if pre is not None:
-        pre.espera(f, t0)
     f.say("")
     f.say("== Proposant per a %d cancons de %s ==" % (len(fitxers), ", ".join(arrels)))
     f.say("   Nomes et proposo canvis: no toco res fins que no ho apliquis.")
+    ultim = time.time()
     for i, p in enumerate(fitxers, 1):
         f.comprova()
-        f.progres(i - 1, len(fitxers), os.path.basename(p))
+        viu = pre is not None and pre.viu()
+        f.progres(i - 1, len(fitxers), os.path.basename(p) + ("  (internet: %s)" % pre.com_va() if viu else ""))
         e = biblioteca.info(p) or {}
         art, tit = biblioteca.art_tit(p)
+        if viu:
+            pre.espera_canco(f, art, tit)
+            if time.time() - ultim >= 60:
+                ultim = time.time()
+                f.say("   %d de %d cancons mirades. Internet: %s (%s)" % (i - 1, len(fitxers), pre.com_va(),
+                                                                          _durada(time.time() - t0)))
         ft = caracteristiques(p) if so else None
         if model:
             _escolta(f, p)
@@ -1600,23 +1759,21 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                 "genere_actual": e.get("g", ""), "energia_actual": biblioteca.energia(e.get("al")),
                 "khz": e.get("khz"), "dur": e.get("d")}
         hi_ha = False
-        if vol_gen:
+        if vol_gen and (totes_genere or p not in teus):
             reps = reps_canco(et, art, tit, p)
             rep_net = barreja(reps)
             p_net = _norm_genere(rep_net, generes)
             p_model = _norm_genere(reps.get("model") or {}, generes)
             p_int = _norm_genere(barreja({k: v for k, v in reps.items() if k != "model"}), generes)
             p_so = v_gen.vota(vg, jg) if v_gen is not None and vg is not None else {}
-            if p_net and p_so:
-                pg = Counter({g: 0.65 * v for g, v in p_net.items()}) + Counter({g: 0.35 * v for g, v in p_so.items()})
-            elif p_net:
-                pg = Counter(p_net)
-            else:
-                pg = Counter({g: 0.8 * v for g, v in p_so.items()})
+            p_art, s_art, n_art = per_artista.vota(p, art)
+            pg = vota_genere(p_net, p_so, p_art, n_art, bool(versio_de(tit)))
             if pg:
                 g, pes = pg.most_common(1)[0]
                 G = per_nom[g]
-                sub, psub = tria_sub(G, rep_net, v_sub.vota(vg, jg) if v_sub is not None and vg is not None else {})
+                vots_sub = Counter(v_sub.vota(vg, jg) if v_sub is not None and vg is not None else {})
+                vots_sub.update(s_art)
+                sub, psub = tria_sub(G, rep_net, vots_sub)
                 if sub.lower() != (fila["genere_actual"] or "").strip().lower():
                     clau = _clau_descart(p, "genere", sub)
                     if clau not in desc:
@@ -1625,8 +1782,11 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                                           "de_model": round(10 * p_model.get(g, 0), 1) if p_model else None,
                                           "de_internet": round(10 * p_int.get(g, 0), 1) if p_int else None,
                                           "de_so": round(10 * p_so.get(g, 0), 1) if p_so else None,
+                                          "de_artista": round(10 * p_art.get(g, 0), 1) if p_art else None,
                                           "altres": [x for x, _ in pg.most_common(3)[1:]]}
                         hi_ha = True
+                elif 10 * pes >= minim:
+                    biblioteca.desa_genere_teu(p, sub)       # ja el tenia i hi estem d'acord: tambe ensenya
         if vol_en and v_en is not None and ft is not None and (totes_energia or not fila["energia_actual"]):
             vots = v_en.vota(ft, estils.vector(p) if model else None, jo.get("en"))
             if vots:
@@ -1663,17 +1823,68 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
     return res
 
 
-def _te_classificacio(p, mapa):
-    e = biblioteca.info(p) or {}
-    return biblioteca.energia(e.get("al")) in ENERGIES or (e.get("g") or "").strip().lower() in mapa
+def estat():
+    """Quantes cancons ja tenen un genere de la llista i energia (1 Noves i 2 Musica), per saber
+       quantes en falten: {"total", "genere", "energia", "teus"}."""
+    cfg = config.carrega()
+    mapa = mapa_etiquetes((cfg.get("classificacio") or {}).get("generes"))
+    k = _carpetes(cfg)
+    fitxers = fitxers_de([x for x in (k.get("noves"), k.get("coleccio")) if x and os.path.isdir(x)])
+    es = [biblioteca.info(p) or {} for p in fitxers]
+    amb = [e for e in es if (e.get("g") or "").strip().lower() in mapa]
+    return {"total": len(es), "genere": len(amb), "teus": sum(1 for e in amb if biblioteca.genere_teu(e)),
+            "energia": sum(1 for e in es if biblioteca.energia(e.get("al")) in ENERGIES)}
+
+
+def amb_genere(noms):
+    """Els fitxers (1 Noves i 2 Musica) que porten algun d'aquests generes a l'etiqueta."""
+    vol = {(n or "").strip().lower() for n in noms or []} - {""}
+    k = _carpetes(config.carrega())
+    return [p for p in fitxers_de([x for x in (k.get("noves"), k.get("coleccio")) if x and os.path.isdir(x)])
+            if ((biblioteca.info(p) or {}).get("g") or "").strip().lower() in vol]
+
+
+def reanomena(f, canvis):
+    """Has canviat el nom d'un genere o l'has ajuntat amb un altre: {nom d'abans: nom d'ara}. Es canvia a
+       l'etiqueta de les cancons que el portaven (si no, deixaven de ser de cap llista) i a la
+       llista DJ d'Spotify, que es la mateixa amb el nom nou."""
+    from . import llistes_dj, organitza
+    canvis = {v.strip().lower(): n.strip() for v, n in (canvis or {}).items() if v.strip() and n.strip()}
+    fitxers = amb_genere(canvis)
+    f.say("== Canviant el nom del genere a %d cancons ==" % len(fitxers))
+    for v, n in canvis.items():
+        f.say("   %s -> %s" % (v, n))
+    fetes, errors = [], []
+    for i in range(0, len(fitxers), 25):
+        f.comprova()
+        f.progres(i, len(fitxers), os.path.basename(fitxers[i]))
+        r = organitza.desa_etiquetes([{"path": p, "genere": canvis[biblioteca.info(p)["g"].strip().lower()]}
+                                      for p in fitxers[i:i + 25]])
+        fetes += [x["path"] for x in r["files"]]
+        errors += r["errors"]
+    f.progres(len(fitxers), len(fitxers), "")
+    for e in errors:
+        f.say("   !! " + e)
+    with config.canvia_json(llistes_dj._ruta_fetes(), {}) as d:
+        for vell in [g for g in d if g.strip().lower() in canvis]:
+            nou = canvis[vell.strip().lower()]
+            if nou in d:
+                f.say("   La llista \"%s\" d'Spotify ja no es fa servir: les seves cancons van a \"%s\". La pots esborrar."
+                      % (d[vell].get("nom") or vell, d[nou].get("nom") or nou))
+                d.pop(vell)
+            else:
+                d[nou] = d.pop(vell)
+    return {"fetes": fetes, "errors": errors, "llistes_dj": posa_al_dia(f, fetes)}
 
 
 # ---------------------------------------------------------------------------
 #  3. Aplicar
 # ---------------------------------------------------------------------------
-def aplica(f, canvis, descarts=None):
+def aplica(f, canvis, descarts=None, al_dia=True):
     """canvis: [{path, genere?, energia?}] (nomes el que l'usuari ha marcat).
-       descarts: claus del que ha desmarcat o tret (no es tornara a proposar)."""
+       descarts: claus del que ha desmarcat o tret (no es tornara a proposar).
+       al_dia: si n'hi ha de 2 Musica, el rekordbox.xml i les llistes DJ d'Spotify (si ja les tens)
+       es tornen a fer (abans quedaven velles fins que movies alguna canco)."""
     from . import organitza
     f.say("== Escrivint genere i energia a %d cancons ==" % len(canvis))
     net = []
@@ -1691,4 +1902,24 @@ def aplica(f, canvis, descarts=None):
     for e in r["errors"]:
         f.say("   !! " + e)
     f.say("   Fet: %d." % len(r["files"]))
-    return {"fetes": [x["path"] for x in r["files"]], "errors": r["errors"]}
+    res = {"fetes": [x["path"] for x in r["files"]], "errors": r["errors"], "llistes_dj": 0}
+    if al_dia:
+        res["llistes_dj"] = posa_al_dia(f, res["fetes"])
+    return res
+
+
+def posa_al_dia(f, paths):
+    """El rekordbox.xml i les llistes DJ d'Spotify, si algun d'aquests fitxers es de 2 Musica.
+       Torna quantes llistes d'Spotify s'han posat al dia. El que ja s'ha escrit no es perd si falla."""
+    from . import llistes_dj, organitza
+    cfg = config.carrega()
+    col = _carpetes(cfg).get("coleccio")
+    if not col or not any(organitza._dins(os.path.dirname(p), col) for p in paths or []):
+        return 0
+    if cfg["rekordbox"].get("activa", True):
+        try:
+            organitza.exporta_rekordbox(f)
+        except Exception as e:      # noqa: BLE001
+            f.say("   !! No he pogut actualitzar el rekordbox.xml: %s" % e)
+    dj = llistes_dj.actualitza(f)
+    return len((dj or {}).get("llistes") or [])

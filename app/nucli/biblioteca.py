@@ -133,11 +133,28 @@ def info(p, cau=None):
         d["sid"] = e["sid"]          # quina canco d'Spotify es (encara que li canviis el titol)
     if e and e.get("og"):
         d["og"] = e["og"]            # d'on va venir (etiqueta i carpeta de Soulseek): pista de genere
+    if e and e.get("gu"):
+        d["gu"] = e["gu"]            # el genere que hi va posar l'usuari (o que va acceptar)
+    if e and "g" in e and d.get("g") and d["g"].strip().lower() != (e["g"] or "").strip().lower():
+        d["gu"] = d["g"].strip().lower()     # l'ha canviat des de fora (Mp3tag, rekordbox): tambe es seu
     cau[p] = d
     return d
 
 
-_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d")
+_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d", "gu")
+
+
+def desa_genere_teu(p, genere):
+    """L'usuari ha posat (o acceptat) aquest genere: el programa n'apren i no el torna a discutir. Els
+       que ja portava el fitxer quan es va baixar no compten (regla 43: no els fem servir)."""
+    e = info(p)
+    if e is not None and genere:
+        e["gu"] = genere.strip().lower()
+
+
+def genere_teu(e):
+    """El genere de l'etiqueta es el que hi va posar l'usuari (i no l'ha canviat ningu des de fora)."""
+    return bool(e.get("gu")) and e["gu"] == (e.get("g") or "").strip().lower()
 
 
 def oblida(p, so_nou=False):

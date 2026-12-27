@@ -43,7 +43,9 @@ def test_agrupa_8_a_10_ben_diferents():
     noms = [x["nom"] for x in g]
     assert len(set(noms)) == len(noms)
     tot = [k for x in g for k in x["families"]]
-    assert sorted(tot) == sorted(comptes)                   # cap familia es perd
+    # cap familia es perd, i les que ara no te van amb la que mes s'hi assembla
+    assert sorted(tot) == sorted(classifica.NOM_FAMILIA)
+    assert "afro_house" in next(x for x in g if "tech_house" in x["families"])["families"]
     # els que es trepitgen van junts, encara que un sigui molt mes gran
     house = next(x for x in g if "tech_house" in x["families"])
     assert {"deep_house", "house"} <= set(house["families"]) and house["nom"] == "House"
@@ -82,6 +84,8 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     for i in range(12):
         _mp3(str(col / ("fort%d.mp3" % i)), mp3_bo, "Fisher", "Fort %d" % i, "+5", "Tech House")
         _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+1", "Català")
+    for p in col.iterdir():                     # els ha posat l'usuari (dels que ja venien no se n'apren)
+        biblioteca.desa_genere_teu(str(p), "Tech House" if p.name.startswith("fort") else "Català")
     a = _mp3(str(noves / "a.mp3"), mp3_bo, "Fisher", "Nova", genere="Deep House")
     b = _mp3(str(noves / "b.mp3"), to_greu, "Txarango", "Tranquil·la")
     config.actualitza({"carpetes": {"base": str(base)}, "classificacio": {"generes": [
@@ -97,7 +101,7 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     f = Feina("classifica", "prova")
     r = classifica.proposa(f, ["noves"])
     per = {os.path.basename(x["path"]): x for x in r["propostes"]}
-    assert r["apresos"] == {"energia": 24, "genere": 25}  # a.mp3 (Deep House) tambe compta, "\n".join(f.log)
+    assert r["apresos"] == {"energia": 24, "genere": 24}, "\n".join(f.log)   # a.mp3 ja venia amb Deep House
     # dos nivells: genere House (llistes) > subgenere Tech House (etiqueta)
     assert per["a.mp3"]["genere"]["proposat"] == "Tech House" and per["a.mp3"]["genere"]["genere"] == "House"
     assert per["a.mp3"]["genere"]["punts_sub"] >= 7.5 and per["a.mp3"]["energia"]["proposat"] == "+5"

@@ -96,8 +96,8 @@ def test_proposa_i_crea(tmp_path, monkeypatch, mp3_bo):
     assert per["Losing It"]["path"] == a and per["Losing It"]["id"] == "sp-fisher"
     assert per["Losing It"]["generes"] == ["House"] and per["Losing It"]["de"] == "etiqueta"
     assert per["Losing It"]["subgenere"] == "Tech House"
-    # sense genere: el d'internet proposat (no hi entra fins que el posis a l'etiqueta)
-    assert per["Local"]["de"] == "internet" and per["Local"]["generes"] == ["House"]
+    # sense genere: el proposat (no hi entra fins que el posis a l'etiqueta)
+    assert per["Local"]["de"] == "proposta" and per["Local"]["generes"] == ["House"]
     assert per["Local"]["id"] == "sp-local" and per["Local"]["subgenere"] == "Tech House"
     assert config.llegeix_json(config.ruta_dades("spotify_ids.json"), {})       # recorda els ids
     assert biblioteca.sid_de(b) == "sp-local"                                   # i per fitxer
