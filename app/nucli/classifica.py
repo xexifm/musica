@@ -543,7 +543,7 @@ class Etiquetes:
 
     V = 4
 
-    def __init__(self, f, cfg, sp=None):
+    def __init__(self, f, cfg, sp=None, model=False):
         self.f, self.cfg, self.sp = f, cfg, sp
         self.clau_lfm = (cfg.get("classificacio") or {}).get("lastfm_key", "")
         self.token_dg = (cfg.get("classificacio") or {}).get("discogs_token", "")
@@ -563,7 +563,9 @@ class Etiquetes:
         self._ara = {}                # el que ja s'ha mirat en aquesta feina (no tornar a provar el que falla)
         self.fallats = set()          # artistes amb alguna font que ha fallat (es tornen a provar al final)
         self.fallats_c = set()        # cancons amb alguna font que ha fallat
-        self.itunes = (cfg.get("classificacio") or {}).get("apple_music", True)
+        # Apple Music nomes si no hi ha el model que escolta: amb el model no hi aporta res (152 cancons,
+        # 27/12: 85,5% sense i 82-86% amb) i era, de molt, la font mes lenta (45 min per 850 cancons)
+        self.itunes = (cfg.get("classificacio") or {}).get("apple_music", True) and not model
         self._lock = threading.Lock()
         self._fallat_ara = set()      # (on, font, clau) que han fallat en aquesta passada: no insistir
 
@@ -686,7 +688,7 @@ class Etiquetes:
     def _junta(self, on, k):
         tot = Counter()
         for n, d in self.cau[on].items():
-            if k in d:
+            if k in d and (n != "itunes" or self.itunes):
                 tot.update(d[k])
         return dict(tot)
 
@@ -771,7 +773,7 @@ class Etiquetes:
         return tags
 
     def canco(self, art, tit, de_artista, path=None):
-        """Etiquetes de la CANCO: Apple Music, Discogs, Last.fm; Deezer si no hi ha res mes; i les
+        """Etiquetes de la CANCO: Discogs, Last.fm (Apple Music sense el model); Deezer si no hi ha res mes; i les
            pistes del fitxer (d'on es va baixar)."""
         k, antic, pet = self._pet_canco(art, tit)
         if "c:" + k in self._ara:
@@ -872,8 +874,8 @@ SEGONS = 45
 # house segur; la mitjana ho deixava en un 5 (provat el 27/12 amb 3.788 cancons d'artistes que el
 # model no havia sentit: genere 68% -> 82%, i les que passen del 7,5, del 23% al 67%).
 PES_FONTS = (("model", 1.0),       # el model d'Essentia: escolta AQUESTA canco (estils.py)
-             ("canco", 1.5),       # internet per a aquesta canco (Apple Music, Discogs) + d'on es va baixar
-             ("artista", 1.1))     # internet per a l'artista (Deezer, Discogs, MusicBrainz...)
+             ("canco", 1.2),       # internet per a aquesta canco (Discogs) + d'on es va baixar
+             ("artista", 1.0))     # internet per a l'artista (Deezer, Discogs, MusicBrainz...)
 
 
 def reps_canco(et, art, tit, path=None):
@@ -1112,7 +1114,7 @@ def _dist_grups(g1, g2):
     return sum(d) / len(d)
 
 
-def agrupa(comptes, minim=6, maxim=10):
+def agrupa(comptes, minim=4, maxim=10):
     """De {familia: n cancons} a uns 10 generes (com a molt) TAN DIFERENTS COM ES POT entre ells:
        s'ajunten sempre els dos grups que mes s'assemblen (el nombre de cancons
        nomes desempata). Torna [{nom, families, n}] del mes gran al mes petit.
@@ -1136,19 +1138,11 @@ def agrupa(comptes, minim=6, maxim=10):
         a["n"] += b["n"]
         grups.remove(b)
 
-    def mes_semblant(g):
-        return min((x for x in grups if x is not g), key=lambda x: (_dist_grups(g, x), -x["n"]))
-
-    # 1. el que gairebe no hi es (una llista de 15 cancons no fa servei i trauria el lloc a un
-    #    genere mes diferent) va amb el que mes s'hi assembla; si no s'assembla a res, fora
+    # 1. el que gairebe no hi es no fa genere (una llista de 15 cancons no fa servei i trauria el lloc
+    #    a un genere mes diferent)
     poc = min(total * PRESENCIA, POQUES)
-    for g in sorted(grups, key=lambda g: g["n"]):
-        if len(grups) > 1 and g["n"] < poc:
-            m = mes_semblant(g)
-            if _dist_grups(g, m) < 3:
-                ajunta(m, g)
-            else:
-                grups.remove(g)
+    grans = [g for g in grups if g["n"] >= poc] or sorted(grups, key=lambda g: -g["n"])[:1]
+    petits, grups[:] = [g for g in grups if g not in grans], grans
 
     # 2. mentre en sobrin, o mentre n'hi hagi dos de la mateixa familia gran
     #    (distancia 1) i quedin mes del minim: s'ajunten els dos mes semblants
@@ -1162,6 +1156,14 @@ def agrupa(comptes, minim=6, maxim=10):
             ajunta(ga, gb)
         else:
             break
+
+    # 3. ...va amb el que mes s'hi assembla; si no s'assembla a res, es queda fora
+    for g in petits:
+        k = g["families"][0]
+        d, _n, m = min(((min(distancia(k, h) for h in x["families"]), -x["n"], x) for x in grups), key=lambda t: t[:2])
+        if d < 3:
+            m["families"].append(k)
+            m["n"] += g["n"]
     grups += sols
 
     def macro_de(g):
@@ -1322,9 +1324,9 @@ def _proposa_generes(f, quina=None):
     sp = _spotify_si_pot(f, cfg)
     et = Etiquetes(f, cfg, sp)
     f.say("== Mirant de quin estil es la teva musica (%d cancons) ==" % len(fitxers))
-    f.say("   Fonts: %s (i Deezer de reserva)" % ", ".join(
+    f.say("   Fonts: com sona cada canco i, a internet, %s" % ", ".join(
         x for x, si in (("Spotify", et.sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
-                        ("Apple Music (per canco, en proposar-la)", et.itunes),
+                        ("Deezer", True),
                         ("Discogs", et.token_dg)) if si))
     per_artista, complet, canco_art = Counter(), {}, []
     for p in fitxers:
@@ -1810,11 +1812,11 @@ def proposa(f, quina=None, camps=("genere", "energia"), totes_energia=False, min
     if parcial:
         f.parcial = res
     so = espectre.disponible()
-    model = vol_gen and _model_a_punt(f, cl)
+    model = _model_a_punt(f, cl)          # tambe per a l'energia (VeinsEnergia)
     t0 = time.time()
     # Internet comenca ja, cada font pel seu compte (fils), mentre aqui s'escolta i s'apren
     sp = _spotify_si_pot(f, cfg) if vol_gen else None
-    et = Etiquetes(f, cfg, sp) if vol_gen else None
+    et = Etiquetes(f, cfg, sp, model) if vol_gen else None
     pre = None
     if et is not None:
         at = [biblioteca.art_tit(p) for p in fitxers]
