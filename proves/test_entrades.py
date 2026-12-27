@@ -93,10 +93,9 @@ def test_s_espera_i_es_pot_aturar(entorn, monkeypatch):  # noqa: F811
     assert time.time() - t0 < 3
 
 
-def _bloqueig(monkeypatch, quines, paciencia=100):
+def _bloqueig(monkeypatch, quines, paciencia=5):
     monkeypatch.setattr(soulseek, "SENSE_ENTRAR", 0.2)
-    monkeypatch.setattr(soulseek, "ESPERA_PORTA", 0.3)
-    monkeypatch.setattr(soulseek, "PACIENCIA_PORTA", paciencia)
+    monkeypatch.setattr(soulseek, "ESPERES_PORTA", (0.3,) * paciencia)
     monkeypatch.setenv("FALS_BLOQUEIG", quines)
 
 
@@ -106,21 +105,21 @@ def test_bloquejat_espera_i_continua_sol(entorn, compte, monkeypatch):  # noqa: 
     r = accions.baixar(f, [{"title": "Losing It", "artists": ["Fisher"], "dur": 8}, {"title": "Altra", "artists": ["Pep"], "dur": 8}],
                        {"soundcloud": False})
     assert len(r["fets"]) == 2 and len(compte()) == 3, "\n".join(f.log)
-    assert sum("no cal que facis res" in l for l in f.log) == 2
+    assert sum("No cal que facis res" in l for l in f.log) == 2
 
 
 def test_una_cerca_a_ma_no_espera(entorn, compte, monkeypatch):  # noqa: F811
     _bloqueig(monkeypatch, "1,2,3,4,5")
-    with pytest.raises(SenseResposta, match="No he pogut entrar a Soulseek.*cap a les"):
+    with pytest.raises(SenseResposta, match="No he pogut entrar a Soulseek.*no em contesta"):
         accions.cerca_soulseek(Feina("cerca", "p"), "Fisher Losing It")
     assert len(compte()) == 1
 
 
 def test_si_no_es_desbloqueja_mai_ho_diu(entorn, compte, monkeypatch):  # noqa: F811
-    _bloqueig(monkeypatch, ",".join(map(str, range(1, 50))), paciencia=1)
+    _bloqueig(monkeypatch, ",".join(map(str, range(1, 50))), paciencia=3)
     with pytest.raises(SenseResposta):
         accions.baixar(Feina("baixar", "p"), [{"title": "Losing It", "artists": ["Fisher"], "dur": 8}], {"soundcloud": False})
-    assert 2 <= len(compte()) <= 5
+    assert len(compte()) == 4
 
 
 def test_un_tall_a_mig_lot_no_torna_a_baixar_les_que_ja_hi_son(entorn, monkeypatch):  # noqa: F811
@@ -138,3 +137,118 @@ def test_un_tall_a_mig_lot_no_torna_a_baixar_les_que_ja_hi_son(entorn, monkeypat
     r = accions.baixar(Feina("baixar", "p"), [{"title": "Losing It", "artists": ["Fisher"], "dur": 8},
                                               {"title": "Altra", "artists": ["Pep"], "dur": 8}], {"soundcloud": False})
     assert demanades == [["Losing It", "Altra"], ["Altra"]] and len(r["fets"]) == 2
+
+
+def test_si_fa_estona_que_no_contesta_un_sol_intent(entorn, compte, monkeypatch):  # noqa: F811
+    """Encara que tanquis i tornis a obrir el programa: no s'hi insisteix (el sockseek hi torna sol cada pocs segons)."""
+    _bloqueig(monkeypatch, "1,2")
+    vists = []
+    monkeypatch.setattr(soulseek.sistema, "popen", lambda cmd, _v=soulseek.sistema.popen, **k: vists.append(_v(cmd, **k)) or vists[-1])
+    for i in range(2):
+        t0 = time.time()
+        with Sockseek(None) as ss, pytest.raises(SenseResposta):
+            ss.cerca("a")
+        assert soulseek.mut_des() > 0
+        if i:
+            assert time.time() - t0 < 0.25 + 0.6          # al primer "no contesta", fora
+    with Sockseek(None) as ss:
+        ss.cerca("a")                                      # ja hi entra: oblidat
+    assert soulseek.mut_des() == 0 and len(compte()) == 3
+
+
+def test_el_missatge_distingeix_xarxa_i_bloqueig(entorn, monkeypatch):  # noqa: F811
+    with Sockseek(None) as ss:
+        assert "té bloquejat" in ss._per_que(0) and "mòbil" not in ss._per_que(0)
+        assert "mòbil" in ss._per_que(time.time() - 4 * 3600)
+        monkeypatch.setattr(soulseek, "servidor_hi_es", lambda: False)
+        assert "no puc arribar al servidor" in ss._per_que(0)
+
+
+def test_els_sockseek_que_han_quedat_sols_es_tanquen(monkeypatch):
+    from types import SimpleNamespace
+    from nucli import sistema
+    jo = os.getpid()
+    monkeypatch.setattr(sistema, "processos", lambda: [(jo, 1, "pythonw.exe"), (10, jo, "sockseek.exe"), (11, 999, "Sockseek.exe"),
+                                                       (12, 50, "sockseek.exe"), (50, 1, "cmd.exe"), (13, 999, "altra.exe")])
+    ordres = []
+    monkeypatch.setattr(sistema, "run", lambda cmd, **k: ordres.append(cmd) or SimpleNamespace(returncode=0, stdout=""))
+    assert sistema.tanca_orfes("C:\\x\\sockseek.exe") == (1, 1)
+    assert ordres == [["taskkill", "/PID", "11", "/F"]]
+
+
+def test_connecta():
+    import socket
+    from nucli import sistema
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    s.listen()
+    port = s.getsockname()[1]
+    assert sistema.connecta("127.0.0.1", port) is not None
+    s.close()
+    assert sistema.connecta("127.0.0.1", port, 1) is None
+
+
+# ------------------------------------------------------------------ moltes cancons, poques entrades
+def _cancons(n=12):
+    import shutil
+    from nucli import etiquetes
+    d = config.carpetes()["coleccio"]
+    os.makedirs(d, exist_ok=True)
+    out = []
+    for i in range(n):
+        p = os.path.join(d, "Artista%d - Canco%d.mp3" % (i, i))
+        shutil.copy(os.environ["FALS_BO"], p)
+        etiquetes.escriu_camps(p, {"titol": "Canco%d" % i, "artista": "Artista%d" % i})
+        out.append(p)
+    return out
+
+
+def test_tornar_a_buscar_moltes_cancons_amb_poques_entrades(entorn, compte):  # noqa: F811
+    ps = _cancons()
+    f = Feina("millors", "p")
+    r = accions.millors(f, ps)
+    assert len(r["per_triar"]) == 12, "\n".join(f.log)
+    for g in r["per_triar"]:                # cada opcio, a la seva canco
+        assert all(g["objectiu"]["titol"] + " " in o["nom_original"].replace(".mp3", " ") for o in g["opcions"])
+    # abans: unes 40 (una per cerca i una per fitxer)
+    assert len(compte()) <= 10, compte()
+
+
+@pytest.mark.parametrize("com", ["1", "buit"])
+def test_un_sockseek_que_no_fa_moltes_cerques_alhora(entorn, compte, monkeypatch, com):  # noqa: F811
+    monkeypatch.setenv("FALS_SENSE_LLISTES", com)
+    f = Feina("x", "x")
+    with Sockseek(f) as ss:
+        r = ss.cerca_moltes(["Fisher Losing It", "Avicii Levels", "Mecano Un Año Más"])
+    assert all(len(r[q]) == 4 for q in r) and len(r) == 3 and Sockseek._cerques is False
+    assert len(compte()) == 4 and any("d'una en una" in l for l in f.log)
+
+
+def test_aturar_a_mig_grup_no_deixa_fitxers_perduts(entorn, monkeypatch):  # noqa: F811
+    ps = _cancons(4)
+    f = Feina("millors", "p")
+    vell = Sockseek.baixa_links
+
+    def baixa(self, links, d, timeout=None):
+        r = vell(self, links, d, timeout)
+        f._aturar.set()
+        return r
+    monkeypatch.setattr(Sockseek, "baixa_links", baixa)
+    with pytest.raises(Aturada):
+        accions.millors(f, ps)
+    d = opcions.dir_opcions(config.carrega())
+    desats = {o["path"] for g in f.parcial["per_triar"] for o in g["opcions"]}
+    assert {os.path.join(d, n) for n in os.listdir(d)} == desats
+
+
+def test_ritme_segur(monkeypatch):
+    """Mesurat: 56 i 69 entrades en 20 min van acabar en bloqueig; 41, no."""
+    monkeypatch.setattr(soulseek, "ENTRADA_CADA", 45)
+    ara, hores = 9e8, []
+    while ara < 9e8 + 3600:
+        e = soulseek.torn_entrada(ara)
+        if e:
+            ara += e
+        else:
+            hores.append(ara)
+    assert max(sum(1 for h in hores if t - 1200 < h <= t) for t in hores) <= 35

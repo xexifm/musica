@@ -49,10 +49,17 @@ if os.environ.get("FALS_SENSE"):            # el servidor no respon a l'entrada 
 if "--print" in a:
     # uns quants resultats: tres de diferents i un de repetit (amb numero de pista)
     print("log que no es json")
-    noms = [entrada, entrada + " (Extended Mix)", entrada + " (Pep Remix)", "01 - " + entrada]
-    print(json.dumps([{"User": {"Username": u, "UploadSpeed": 1.5, "HasFreeUploadSlot": True},
-                       "File": {"Filename": "Music\\%s\\%s.mp3" % (u, n), "Size": 9000000, "Bitrate": 320, "Length": 0}}
-                      for u, n in zip(["pep", "anna", "joan", "marta"], noms)]))
+    cerques = [entrada]
+    if "--input-type=list" in a:            # unes quantes cerques alhora: una llista JSON per cadascuna
+        if os.environ.get("FALS_SENSE_LLISTES"):
+            print("[]" if os.environ["FALS_SENSE_LLISTES"] == "buit" else "Unknown input type: list")
+            sys.exit(0)
+        cerques = [l.strip().strip('"') for l in open(entrada, encoding="utf-8")]
+    for entrada in cerques:
+        noms = [entrada, entrada + " (Extended Mix)", entrada + " (Pep Remix)", "01 - " + entrada]
+        print(json.dumps([{"User": {"Username": u, "UploadSpeed": 1.5, "HasFreeUploadSlot": True},
+                           "File": {"Filename": "Music\\%s\\%s.mp3" % (u, n), "Size": 9000000, "Bitrate": 320, "Length": 0}}
+                          for u, n in zip(["pep", "anna", "joan", "marta"], noms)]))
     sys.exit(0)
 
 if "--input-type=list" in a:                # uns quants resultats concrets, en una sola connexio

@@ -608,13 +608,25 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 
 63. **Bloqueig de Soulseek per entrar-hi massa** (report del 27/12/2026 a la tarda; proves a `test_entrades.py`): cada
    execucio del sockseek es una entrada, i "Tornar a buscar" en feia una per cerca i una per fitxer: 24 en 2 min i mig (17 fitxers
-   d'una sola canco) i el servidor va deixar de contestar ("The wait timed out after 5000 milliseconds": bloqueig d'uns 30 min; no es
+   d'una sola canco) i el servidor va deixar de contestar ("The wait timed out after 5000 milliseconds": sembla un bloqueig; no es
    la contrasenya). **No facis mai un bucle que cridi el sockseek per a cada cosa.** Ara:
    - `Sockseek.baixa_links`: uns quants `slsk://` en UNA entrada (`--input-type=list`, una linia `"slsk://..."` per fitxer; si el
      sockseek no ho enten, d'un en un). Escrit segons la documentacio: PENDENT de veure en un report de debo.
    - `torn_entrada` (`soulseek_entrades.json`): `ENTRADES_SEGUIDES` de cop i despres una cada `ENTRADA_CADA` s, a tot el programa.
-   - `SenseResposta`: amb `ss.paciencia` (baixar, Remixos, Tornar a buscar) espera `ESPERA_PORTA` i continua sol, fins a
-     `PACIENCIA_PORTA`; un lot nomes torna a demanar el que faltava. Una cerca a ma o la festa no esperen: ho diuen amb l'hora.
+   - `SenseResposta`: amb `ss.paciencia` (baixar, Remixos, Tornar a buscar) espera i continua sol; un lot nomes torna a demanar el que faltava. Una cerca a ma o la festa no esperen: ho diuen.
+   - **Report de les 18:29 del mateix dia**: mes d'una hora i mitja despres de l'ultim intent conegut, seguia sense contestar.
+     La "mitja hora" venia d'un cas d'un altre programa i no quadra. Mesurat als seus reports: tres bloqueigs (00:08, 14:09 i 16:37),
+     sempre just despres d'una rafega: 56 i 69 entrades en 20 min, 27 en 3; cap amb 41 en 20 min (13/12). Un es va acabar en
+     menys de 2 h 25 min; un altre durava mes d'1 h 38 min: unes 2 h (el servidor no ho diu mai: es el mes probable, no un fet).
+     Ara: `mut_des` recorda (12 h) que no contestava i cada intent es UNA entrada; `ESPERES_PORTA` 45, 60 i 60 min;
+   - **Per grups** (`opcions.en_grup` + `passos`, un generador que demana ("cerca", q) o ("baixa", links)): 10 cancons avancen alhora i
+     el que demanen va en una sola entrada (`cerca_moltes`, `baixa_links`). Ho fan servir Tornar a buscar, Remixos i la cerca simple.
+     Els resultats es reparteixen per les paraules de la cerca. Si el sockseek no sap fer moltes cerques alhora, es nota sol
+     (`_cerques`) i va d'una en una. `ENTRADA_CADA` 45 s (15 encara permetia unes 80 en 20 min). El missatge
+     `_per_que` distingeix "no arribo al servidor" (xarxa) de "hi es pero no contesta".
+   - **Sockseek orfes**: el taskkill /F d'`Actualitzar.bat` deixava el sockseek obert, i aquest torna a entrar sol cada pocs segons.
+     `sistema.lliga_al_programa` (job de Windows: es tanca amb el programa) i `tanca_orfes` (un cop per sessio; nomes els que ja no
+     tenen pare). Escrit sense poder-ho executar a Windows. El Diagnostic ensenya totes dues coses.
    - `opcions.busca`: per rondes, com a molt `MAX_BAIXADES` fitxers per canco; quatre copies amb el mateix tall = la canco es aixi
      (`b.sostre`). "Tornar a buscar" ja no baixa mashups, tributs ni remixos d'altres.
    - **El minim de 19,5 kHz (proposat a la regla 56) es massa alt**: en aquell report, 7 copies diferents d'una mateixa canco

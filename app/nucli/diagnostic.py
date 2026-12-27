@@ -3,9 +3,10 @@
 Diagnostic: prova totes les connexions i programes d'un cop.
 """
 import os
+import time
 
 from . import config, dades, sistema
-from .feines import escriu_report
+from .feines import GESTOR, escriu_report
 from .spotify import LIKED, Spotify
 from .comu import _espectre
 
@@ -55,6 +56,22 @@ def diagnostic(f):
     prova("sockseek", ss)
     prova("Usuari de Soulseek", lambda: cal(cfg["soulseek"]["usuari"], "buit"))
     prova("Contrasenya de Soulseek", lambda: cal(cfg["soulseek"]["contrasenya"] and "posada", "buida"))
+
+    def servidor():
+        from . import soulseek
+        cal(soulseek.servidor_hi_es(), "no hi arribo: el servidor esta aturat o la xarxa no hi deixa passar")
+        mut = soulseek.mut_des()
+        cal(not mut, "el servidor hi es, pero no em deixa entrar des de les %s (sembla un bloqueig)"
+            % time.strftime("%H:%M", time.localtime(mut)))
+        return "hi arribo"
+    prova("Soulseek: el servidor", servidor)
+
+    def oberts():
+        nom = os.path.basename(config.ruta_sockseek(cfg)).lower()
+        n = sum(1 for _p, _pare, x in sistema.processos() if x.lower() == nom)
+        cal(not n or GESTOR.ocupat(), "n'hi ha %d d'oberts sense cap baixada en marxa" % n)
+        return "cap de sobrer"
+    prova("Sockseek oberts", oberts)
     sp = Spotify(f, cfg)
 
     def spme():

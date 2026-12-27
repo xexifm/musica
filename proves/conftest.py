@@ -22,8 +22,10 @@ def dades_temporals(tmp_path, monkeypatch):
     monkeypatch.setitem(classifica.FONTS, "itunes", lambda *a: {})
     from nucli import dades, estils, soulseek
     monkeypatch.setattr(soulseek, "ENTRADA_CADA", 0)
-    monkeypatch.setattr(soulseek, "PACIENCIA_PORTA", 0)
+    monkeypatch.setattr(soulseek, "ESPERES_PORTA", ())
+    monkeypatch.setattr(soulseek, "servidor_hi_es", lambda: True)
     monkeypatch.setattr(soulseek.Sockseek, "_llistes", True)
+    monkeypatch.setattr(soulseek.Sockseek, "_cerques", None)
 
     def sense_xarxa(url, *a, **k):
         raise OSError("les proves no surten a internet: " + url)

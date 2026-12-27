@@ -34,6 +34,91 @@ def run(cmd, timeout=60, **kw):
     return subprocess.run(cmd, timeout=timeout, text=True, encoding="utf-8", errors="replace", **kw)
 
 
+_FEINA_WIN = []            # el "job" de Windows: tot el que hi ha dins es tanca quan es tanca el programa
+
+
+def lliga_al_programa(p):
+    """Que Windows tanqui aquest proces fill quan es tanqui el programa, encara que sigui de cop
+       (Actualitzar.bat, l'Administrador de tasques...). Un sockseek que es queda sol segueix entrant a
+       Soulseek cada pocs segons sense que ningu el vegi."""
+    if not ES_WIN:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes as w
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.CreateJobObjectW.restype, k.CreateJobObjectW.argtypes = w.HANDLE, [ctypes.c_void_p, w.LPCWSTR]
+        k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
+        k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+        if not _FEINA_WIN:
+            class Basic(ctypes.Structure):
+                _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("LimitFlags", w.DWORD), ("c", ctypes.c_size_t),
+                            ("d", ctypes.c_size_t), ("e", w.DWORD), ("f", ctypes.c_size_t), ("g", w.DWORD), ("h", w.DWORD)]
+
+            class Limits(ctypes.Structure):
+                _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("mem", ctypes.c_size_t * 4)]
+            job = k.CreateJobObjectW(None, None)
+            lim = Limits()
+            lim.basic.LimitFlags = 0x2000                 # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            if not job or not k.SetInformationJobObject(job, 9, ctypes.byref(lim), ctypes.sizeof(lim)):
+                return False
+            _FEINA_WIN.append(job)
+        return bool(k.AssignProcessToJobObject(_FEINA_WIN[0], int(p._handle)))
+    except Exception:
+        return False
+
+
+def processos():
+    """[(pid, pid del pare, nom)] de tot el que corre a Windows."""
+    if not ES_WIN:
+        return []
+    r = run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+             "Get-CimInstance Win32_Process | ForEach-Object { '{0}|{1}|{2}' -f $_.ProcessId,$_.ParentProcessId,$_.Name }"],
+            timeout=30)
+    out = []
+    for l in (r.stdout or "").splitlines():
+        t = l.strip().split("|", 2)
+        if len(t) == 3 and t[0].isdigit() and t[1].isdigit():
+            out.append((int(t[0]), int(t[1]), t[2]))
+    return out
+
+
+def tanca_orfes(exe):
+    """Tanca els sockseek que van quedar oberts d'un tancament de cop (el programa que els va engegar ja no hi
+       es). Torna (tancats, altres): 'altres' son els que te oberts un altre programa, que no es toquen."""
+    nom = os.path.basename((exe or "").replace("\\", "/")).lower()
+    try:
+        tots = processos()
+    except Exception:
+        return 0, 0
+    vius = {pid for pid, _pare, _n in tots}
+    tancats = altres = 0
+    for pid, pare, n in tots:
+        if not nom or n.lower() != nom or pare == os.getpid():
+            continue
+        if pare in vius:
+            altres += 1
+            continue
+        try:
+            if run(["taskkill", "/PID", str(pid), "/F"], timeout=15).returncode == 0:
+                tancats += 1
+        except Exception:
+            pass
+    return tancats, altres
+
+
+def connecta(servidor, port, segons=6):
+    """Segons que triga a obrir-se una connexio, o None si no s'obre."""
+    import socket
+    import time
+    t0 = time.time()
+    try:
+        socket.create_connection((servidor, port), segons).close()
+        return time.time() - t0
+    except OSError:
+        return None
+
+
 def obre(path):
     """Obre un fitxer o carpeta amb el programa per defecte."""
     if not path:

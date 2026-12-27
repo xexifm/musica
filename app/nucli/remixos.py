@@ -130,15 +130,15 @@ def remixos(f, cancons, opcions=None):
         f.say("== Buscant remixos de %d cancons (fins a %d opcions de cadascuna) ==" % (len(cancons), op.N))
         espera = op.grups_pendents()
         tinc = Tinc(biblioteca.escaneja([k["coleccio"], k["noves"]], None), k, _pref(cfg))
-        for i, c in enumerate(cancons, 1):
-            f.comprova()
+
+        def una(i, c):
+            nonlocal usar_sc
             art, tit = c["artista"], c["titol"]
             grup, vell = op.grup_remix(art, tit), "r:" + c["path"]
-            f.progres(i - 1, len(cancons), "%s - %s" % (art, tit))
             if grup in espera or vell in espera:
                 f.say("   [%d/%d] %s - %s: ja te remixos esperant que en triis un (Per triar)" % (i, len(cancons), art, tit))
                 esperant.append(c)
-                continue
+                return
             espera.add(grup)                # la mateixa canco en dos fitxers: un sol cop
             net = titol_simple(tit)
             consultes = [q + " remix" for q in tandes({"artists": [art], "title": tit}) if q.lower() != net.lower()]
@@ -150,7 +150,7 @@ def remixos(f, cancons, opcions=None):
             def es_un_remix(r, art=art, tit=tit):
                 nom = r.get("nom") or ""
                 return bool(remix_de(nom, tit) and es_de_la_canco(nom, r.get("fitxer") or nom, art, tit))
-            trobades = op.busca(f, ss, consultes, b, filtre=es_un_remix, grup=(grup, vell), sense=ja, populars=True,
+            trobades = yield from op.passos(f, consultes, b, filtre=es_un_remix, grup=(grup, vell), sense=ja, populars=True,
                                 clau=lambda r, tit=tit: clau_remix(remix_de(r.get("nom"), tit), r.get("nom")))
             if usar_sc and len(trobades) < op.N:
                 try:
@@ -166,10 +166,11 @@ def remixos(f, cancons, opcions=None):
                      "opcions": trobades}
                 op.registra(g["grup"], "remix", g["objectiu"], trobades)
                 per_triar.append(g)
-                f.say("        %d opcions: %s" % (len(trobades), ", ".join(o["nom_original"] for o in trobades)))
+                f.say("        %s - %s: %d opcions: %s" % (art, tit, len(trobades), ", ".join(o["nom_original"] for o in trobades)))
             else:
-                f.say("        cap remix" + (" que no tinguis" if ja else ""))
+                f.say("        %s - %s: cap remix" % (art, tit) + (" que no tinguis" if ja else ""))
                 sense.append(c)
+        op.en_grup(f, ss, cancons, una)
     f.progres(len(cancons), len(cancons), "")
     f.say("")
     f.say("   Amb remixos per triar: %d   sense remix: %d   ja en tenien per triar: %d" % (len(per_triar), len(sense), len(esperant)))

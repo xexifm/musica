@@ -108,10 +108,11 @@ def baixa(f, etiq):
 ent = a[0]
 if "--print" in a:
     time.sleep(lent / 4)
-    res = busca(ent)
     di("Results:")
-    di(json.dumps([{"User": {"Username": f["u"], "UploadSpeed": 1.5, "HasFreeUploadSlot": f["lliure"]},
-                    "File": {"Filename": f["ruta"], "Size": 40000 * f["dur"], "Bitrate": f["br"], "Length": f["dur"]}} for f in res]))
+    for q in [x.strip().strip('"') for x in open(ent, encoding="utf-8")] if "--input-type=list" in a else [ent]:
+        res = busca(q)
+        di(json.dumps([{"User": {"Username": f["u"], "UploadSpeed": 1.5, "HasFreeUploadSlot": f["lliure"]},
+                        "File": {"Filename": f["ruta"], "Size": 40000 * f["dur"], "Bitrate": f["br"], "Length": f["dur"]}} for f in res]))
 elif ent.startswith("slsk://") or "--input-type=list" in a:
     from urllib.parse import unquote
     for l in [ent] if ent.startswith("slsk://") else [x.strip().strip('"') for x in open(ent, encoding="utf-8")]:

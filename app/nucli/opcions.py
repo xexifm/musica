@@ -27,6 +27,7 @@ import time
 
 from . import biblioteca, config, sistema
 from .comu import _bitrate, _carpetes, _durada, _tags_fitxer, posa_al_lloc
+from .feines import Aturada
 from .soulseek import SenseSoulseek, TEMPS_INTENT
 from .text import art_tit_de_nom, clau_canco, es_de_la_canco, pla, remix_de, sa
 
@@ -67,9 +68,67 @@ def control(f, b, p, nom):
     return True, br, tall
 
 
-def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None, clau=None, sense=(),
-          populars=False):
-    """Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
+GRUP = 10     # quantes cancons alhora: les seves cerques i baixades van juntes, en una sola connexio
+
+
+def en_grup(f, ss, cancons, fes, mida=GRUP):
+    """fes(i, canco) es un generador que demana el que li cal de Soulseek ("cerca", consulta) o ("baixa", links)
+       amb `yield from passos(...)`. Aqui se'n fan avancar unes quantes alhora i el que demanen es fa junt: abans
+       cada cerca i cada fitxer era una entrada a Soulseek, i amb unes 50 en 20 min bloqueja (reports del 27/12)."""
+    desti = dir_opcions(ss.c)
+    cancons = list(enumerate(cancons, 1))
+    for k in range(0, len(cancons), mida):
+        f.comprova()
+        f.progres(k, len(cancons))
+        vius, resposta = [fes(i, c) for i, c in cancons[k:k + mida]], {}
+        try:
+            while vius:
+                demanen = []
+                for g in list(vius):
+                    try:
+                        demanen.append((g, g.send(resposta.get(g))))
+                    except StopIteration:
+                        vius.remove(g)
+                f.comprova()
+                cerques = [q for _g, (que, q) in demanen if que == "cerca"]
+                links = [x for _g, (que, xs) in demanen if que == "baixa" for x in xs]
+                trobat = baixat = {}
+                if cerques:
+                    f.progres(text="Buscant: " + (cerques[0] if len(cerques) == 1 else "%d cancons alhora" % len(cerques)))
+                    trobat = ss.cerca_moltes(cerques) if len(cerques) > 1 else {cerques[0]: _cerca(f, ss, cerques[0])}
+                if links:
+                    f.progres(text="Baixant %d %s" % (len(links), "opcio" if len(links) == 1 else "opcions"))
+                    baixat = ss.baixa_links(links, desti, timeout=min(TEMPS_INTENT + 30 * (len(links) - 1), 600))
+                resposta = {g: trobat.get(x) if que == "cerca" else {y: baixat[y] for y in x if y in baixat}
+                            for g, (que, x) in demanen}
+        finally:
+            for g in vius:
+                g.close()
+
+
+def _cerca(f, ss, q):
+    try:
+        return ss.cerca(q)
+    except (SenseSoulseek, Aturada):
+        raise                      # sense connexio no cal provar les altres
+    except Exception as e:         # noqa: BLE001
+        f.say("   !! cerca '%s': %s" % (q, e))
+        return []
+
+
+def busca(f, ss, consultes, b, **k):
+    """`passos` per a una sola canco."""
+    out = []
+
+    def fes(_i, _c):
+        out.extend((yield from passos(f, consultes, b, **k)))
+    en_grup(f, ss, [None], fes)
+    return out
+
+
+def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None, clau=None, sense=(),
+           populars=False):
+    """(Generador: vegeu en_grup.) Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
        'filtre(resultat)' i els baixa a la carpeta d'opcions, amb el control de
        qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions.
        Amb 'grup', no ofereix els fitxers que ja t'havia ensenyat d'aquell grup.
@@ -87,15 +146,7 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=No
     clau = clau or (lambda r: nom_net(r.get("nom")))
     cands, gent = {}, {}               # opcio -> d'on es pot baixar, i quanta gent la te
     for q in consultes:
-        f.comprova()
-        f.progres(text="Buscant: " + q)
-        try:
-            res = ss.cerca(q)
-        except SenseSoulseek:
-            raise                      # sense connexio no cal provar les altres
-        except Exception as e:
-            f.say("   !! cerca '%s': %s" % (q, e))
-            res = []
+        res = list((yield "cerca", q) or [])
         res.sort(key=ordre or (lambda r: (not r.get("lliure"), -(r.get("velocitat") or 0))))
         for r in res:
             net = nom_net(r.get("nom"))
@@ -116,7 +167,6 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=No
     cua = [(i, k, list(fonts)) for i, (k, fonts) in enumerate(ordenades)]
     out, dolents, talls, baixades = [], {}, [], 0      # dolents: la mida dels que no han passat (el mateix fitxer)
     while cua and len(out) < n and baixades < MAX_BAIXADES:
-        f.comprova()
         ronda, despres = [], []
         for i, k, fonts in cua:
             while fonts and fonts[0].get("mida") and fonts[0]["mida"] in dolents.get(k, ()):
@@ -127,8 +177,12 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=No
                 despres.append((i, k, fonts))
         if not ronda:
             break
-        f.progres(text="Baixant %s" % ("l'opcio: " + ronda[0][3]["nom"] if len(ronda) == 1 else "%d opcions" % len(ronda)))
-        baixats = ss.baixa_links([r["link"] for _i, _k, _f, r in ronda], desti, timeout=TEMPS_INTENT)
+        try:
+            baixats = yield "baixa", [r["link"] for _i, _k, _f, r in ronda]
+        except GeneratorExit:              # aturada: el que encara no s'ha desat no es queda pel mig
+            for o in out:
+                _fora(o["path"])
+            raise
         for i, k, fonts, r in ronda:
             p, tall, ok = baixats.get(r["link"]), None, False
             if p:

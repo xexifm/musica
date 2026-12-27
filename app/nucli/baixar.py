@@ -604,9 +604,8 @@ def cerca_simple(f, b, ss, falten, per_triar):
     f.say("")
     f.say("== Buscant amb noms mes simples les %d que no han sortit ==" % len(falten))
     f.say("   El que surti pot no ser la canco exacta: et dono fins a %d opcions per triar." % opcions.N)
-    for i, t in enumerate(falten, 1):
-        f.comprova()
-        f.progres(i - 1, len(falten), "Cerca simple: %s - %s" % (primer_artista(t["artists"]), t["title"]))
+
+    def una(_i, t):
         claus = keys_titol(t["title"]) | {sa(titol_simple(t["title"]))}
 
         def sembla(r, t=t, claus=claus):
@@ -624,16 +623,16 @@ def cerca_simple(f, b, ss, falten, per_triar):
 
         def certa(p, t=t):
             return _semblanca(p, t) == "alta" and revisa_versio(p, t) == ("", "")
-        trobades = opcions.busca(f, ss, tandes(t), b, filtre=sembla, grup="b:" + t["clau"], certa=certa,
+        trobades = yield from opcions.passos(f, tandes(t), b, filtre=sembla, grup="b:" + t["clau"], certa=certa,
                                  ordre=lambda r, t=t: _ordre_candidat(r, t))
         if not trobades:
-            continue
+            return
         if trobades[0].get("certa"):          # no cal que la triis: artista, titol, durada i qualitat quadren
             if b.a_nou(trobades[0]["path"], t, khz=trobades[0].get("khz")):
-                continue
+                return
             trobades = [o for o in trobades if os.path.isfile(o["path"])]
             if not trobades:
-                continue
+                return
         for o in trobades:
             o["semblanca"] = _semblanca(o["path"], t)
             altra = revisa_versio(o["path"], t, o["nom_original"])[0]
@@ -647,6 +646,7 @@ def cerca_simple(f, b, ss, falten, per_triar):
         t["_confirmar"] = True
         f.say("   ??  %s - %s: %d opcions (%s)" % (", ".join(t["artists"]), t["title"], len(trobades),
                                                  ", ".join(o["nom_original"] for o in trobades)))
+    opcions.en_grup(f, ss, falten, una)
     f.progres(len(falten), len(falten), "")
 
 

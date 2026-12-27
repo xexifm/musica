@@ -589,7 +589,7 @@ def festa(f, llista, nom="", nova=False):
                     t.exporta(ja=True)
                 t.exporta(ja=True)
                 t.progres()
-                fi = time.time() + (180 if e["avis_ss"] else t.interval)      # sense Soulseek, deixo passar una estona
+                fi = time.time() + (300 if e["avis_ss"] else t.interval)      # sense Soulseek, deixo passar una estona
                 e["propera"] = fi
                 _desa(e)
                 while time.time() < fi and not f.aturant and not t.ordres():

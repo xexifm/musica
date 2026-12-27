@@ -118,14 +118,14 @@ def millors(f, paths, opcions=None):
         f.say("== Tornant a buscar %d cancons ==" % len(paths))
         f.say("   Cerques de mes concreta a mes simple; fins a %d opcions per triar. La teva no es toca." % op.N)
         espera = op.grups_pendents()
-        for i, p in enumerate(paths, 1):
-            f.comprova()
+
+        def una(i, p):
             if not os.path.isfile(p):
-                continue
+                return
             if "m:" + os.path.normcase(os.path.abspath(p)) in espera:
                 f.say("   [%d/%d] %s: ja te opcions esperant que en triis una (Per triar)" % (
                     i, len(paths), os.path.basename(p)))
-                continue
+                return
             t_vell = biblioteca.khz_de(p)
             if t_vell is None:
                 t_vell = esp.talla_khz(p) or 0
@@ -134,7 +134,6 @@ def millors(f, paths, opcions=None):
             if not tit:
                 art, tit = art_tit_de_nom(p)
             nom = os.path.splitext(os.path.basename(p))[0]
-            f.progres(i - 1, len(paths), "%s - %s" % (art, tit))
             f.say("   [%d/%d] %.1f kHz  %s - %s" % (i, len(paths), t_vell, art, tit))
             t = {"artists": [a.strip() for a in re.split(r'[,&]', art or "") if a.strip()] or [art or ""],
                  "title": tit or nom, "dur": _durada(p)}
@@ -157,14 +156,14 @@ def millors(f, paths, opcions=None):
             # el control de la baixada, pero no pitjor que la teva
             b = types.SimpleNamespace(cfg=cfg, esp=esp, min_br=int(cfg["qualitat"]["kbps_minim"]),
                                       min_khz=max(min_khz, t_vell), sostre=None)
-            trobades = op.busca(f, ss, tandes(t), b, filtre=sembla, grup="m:" + p_norm)
+            trobades = yield from op.passos(f, tandes(t), b, filtre=sembla, grup="m:" + p_norm)
             mirades.append(p)
             if not trobades:
                 sense.append({"path": p, "nom": os.path.basename(p),
                               "motiu": "les altres copies arriben a uns %.1f kHz: aquesta canco es aixi" % b.sostre if b.sostre
                               else "cap de millor ara mateix" if t_vell >= min_khz else "no surt a Soulseek ara mateix"})
-                f.say("        cap opcio")
-                continue
+                f.say("        cap opcio per a %s" % nom)
+                return
             for o in trobades:
                 o["semblanca"] = _semblanca(o["path"], t)
                 o["millor"] = (o.get("khz") or 0) >= t_vell + marge
@@ -179,6 +178,7 @@ def millors(f, paths, opcions=None):
             for o in trobades:
                 f.say("        %s %.1f kHz  %s kbps  %s" % ("++" if o["millor"] else "  ", o.get("khz") or 0,
                                                        o.get("br") or "?", o["nom_original"]))
+        op.en_grup(f, ss, paths, una)
     f.progres(len(paths), len(paths), "")
     n_op = sum(len(g["opcions"]) for g in per_triar)
     escriu_report(f, "Tornar a buscar", [("Cancons", len(paths)), ("Amb opcions", len(per_triar)),
