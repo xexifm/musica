@@ -35,7 +35,8 @@ def prepara(sim, buit=False, cataleg=None, audio=None):
     with open(os.path.join(sim, "mon.json"), "w", encoding="utf-8") as fh:
         json.dump(mon.comparteix(net.cat, d), fh)
     net.posa()
-    from nucli import classifica, config, dades
+    from nucli import classifica, config, dades, soulseek
+    soulseek.ENTRADA_CADA = float(os.environ.get("SIM_ENTRADA") or 0)       # (sense esperar entre entrades a Soulseek)
     dades.RITME_ITUNES = 0.0
     torn = classifica._torn
     classifica._torn = lambda u, seg: torn(u, 0.0)          # (sense esperar entre consultes)

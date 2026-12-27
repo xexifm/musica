@@ -24,6 +24,19 @@ if os.environ.get("FALS_FALLA"):
     print("Login failed: INVALIDPASS")
     sys.exit(3)
 
+compte = os.environ.get("FALS_ENTRADES")     # cada execucio = una entrada a Soulseek
+if compte:
+    with open(compte, "a", encoding="utf-8") as fh:
+        fh.write(" ".join(a[:2]) + "\n")
+    print("[soulseek] Logging in as jo..", flush=True)
+    bloqueig = os.environ.get("FALS_BLOQUEIG")            # "2,3": les entrades 2 i 3 no tenen resposta
+    if bloqueig and str(len(open(compte, encoding="utf-8").readlines())) in bloqueig.split(","):
+        import time
+        while True:
+            print("[error] [soulseek] Failed to ensure Soulseek connection and login: System.TimeoutException: "
+                  "The wait timed out after 5000 milliseconds", flush=True)
+            time.sleep(0.1)
+
 if os.environ.get("FALS_SENSE"):            # el servidor no respon a l'entrada (report 27/12): ho prova sempre
     import time
     while True:
@@ -40,6 +53,22 @@ if "--print" in a:
     print(json.dumps([{"User": {"Username": u, "UploadSpeed": 1.5, "HasFreeUploadSlot": True},
                        "File": {"Filename": "Music\\%s\\%s.mp3" % (u, n), "Size": 9000000, "Bitrate": 320, "Length": 0}}
                       for u, n in zip(["pep", "anna", "joan", "marta"], noms)]))
+    sys.exit(0)
+
+if "--input-type=list" in a:                # uns quants resultats concrets, en una sola connexio
+    from urllib.parse import unquote
+    if os.environ.get("FALS_SENSE_LLISTES"):
+        print("Unknown input type: list")
+        sys.exit(1)
+    for l in open(entrada, encoding="utf-8"):
+        assert l.startswith('"slsk://') and l.rstrip().endswith('"'), l
+        nom = unquote(l.strip().strip('"').split("/")[-1])
+        print("[002] SongJob: downloading: " + nom)
+        if "noarriba" in l:
+            print("[002] SongJob: failed [All downloads failed]: " + nom)
+            continue
+        shutil.copy(tallat if "tallada" in nom else bo, os.path.join(out, nom))
+        print("[002] SongJob: succeeded: " + nom)
     sys.exit(0)
 
 if entrada.startswith("slsk://"):           # un resultat concret: el fitxer amb el seu nom

@@ -606,6 +606,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      `etiquetar_aplica` (canvia el nom del fitxer i es pot desfer). Nomes surt el que falta: el que ja hi es es canvia a Biblioteca.
    - A la finestra, `N.dec[path].c` = {camp: {v, on, tocat}}; el que l'usuari ha tocat mentre es buscava es conserva.
 
+63. **Bloqueig de Soulseek per entrar-hi massa** (report del 27/12/2026 a la tarda; proves a `test_entrades.py`): cada
+   execucio del sockseek es una entrada, i "Tornar a buscar" en feia una per cerca i una per fitxer: 24 en 2 min i mig (17 fitxers
+   d'una sola canco) i el servidor va deixar de contestar ("The wait timed out after 5000 milliseconds": bloqueig d'uns 30 min; no es
+   la contrasenya). **No facis mai un bucle que cridi el sockseek per a cada cosa.** Ara:
+   - `Sockseek.baixa_links`: uns quants `slsk://` en UNA entrada (`--input-type=list`, una linia `"slsk://..."` per fitxer; si el
+     sockseek no ho enten, d'un en un). Escrit segons la documentacio: PENDENT de veure en un report de debo.
+   - `torn_entrada` (`soulseek_entrades.json`): `ENTRADES_SEGUIDES` de cop i despres una cada `ENTRADA_CADA` s, a tot el programa.
+   - `SenseResposta`: amb `ss.paciencia` (baixar, Remixos, Tornar a buscar) espera `ESPERA_PORTA` i continua sol, fins a
+     `PACIENCIA_PORTA`; un lot nomes torna a demanar el que faltava. Una cerca a ma o la festa no esperen: ho diuen amb l'hora.
+   - `opcions.busca`: per rondes, com a molt `MAX_BAIXADES` fitxers per canco; quatre copies amb el mateix tall = la canco es aixi
+     (`b.sostre`). "Tornar a buscar" ja no baixa mashups, tributs ni remixos d'altres.
+   - **El minim de 19,5 kHz (proposat a la regla 56) es massa alt**: en aquell report, 7 copies diferents d'una mateixa canco
+     (Promo Only, Beatport...) donaven 19,4 i 3 d'una altra, 19,1. Queda a 19; no ho tornis a proposar.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

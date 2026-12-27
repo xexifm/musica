@@ -88,7 +88,8 @@ def qualitat_fitxers(f, paths):
     return {"arrel": "", "minim": minim, "cancons": out, "mirades": len(out)}
 
 
-_ALTRA_VERSIO = re.compile(r'\b(remix|rmx|bootleg|acapella|a capella|instrumental|live|en directe|karaoke|cover)\b', re.I)
+_ALTRA_VERSIO = re.compile(r'\b(remix|rmx|bootleg|acapella|a capella|instrumental|live|en directe|karaoke|cover|'
+                           r'mashup|mash up|tributo?|tribute|en concierto|en concert|dj intro|hype intro)\b', re.I)
 
 
 def millors(f, paths, opcions=None):
@@ -101,7 +102,7 @@ def millors(f, paths, opcions=None):
     from . import opcions as op
     from .baixar import _semblanca, tandes, titol_simple
     from .comu import _durada
-    from .text import atoks_de, atoks_tot, keys_from, keys_titol, sa
+    from .text import atoks_de, atoks_tot, keys_from, keys_titol, remix_de, sa
     cfg = config.carrega()
     esp = _espectre()
     if esp is None:
@@ -113,6 +114,7 @@ def millors(f, paths, opcions=None):
     per_triar, mirades, sense = [], [], []
     f.parcial = {"per_triar": per_triar, "mirades": mirades, "sense": sense}
     with Sockseek(f, cfg) as ss:
+        ss.paciencia = True
         f.say("== Tornant a buscar %d cancons ==" % len(paths))
         f.say("   Cerques de mes concreta a mes simple; fins a %d opcions per triar. La teva no es toca." % op.N)
         espera = op.grups_pendents()
@@ -144,7 +146,7 @@ def millors(f, paths, opcions=None):
                 n = os.path.splitext(r.get("nom") or "")[0]
                 if not (claus & (keys_from(n) | {sa(titol_simple(n))}) or sa(titol_simple(t["title"])) in sa(n)):
                     return False
-                if not versio_meva and _ALTRA_VERSIO.search(n):      # un remix o un directe no la substitueix
+                if not versio_meva and (_ALTRA_VERSIO.search(r.get("fitxer") or n) or remix_de(n, t["title"])):      # un remix o un directe no la substitueix
                     return False
                 dur, dt = r.get("durada") or 0, t.get("dur") or 0
                 if dur and dt and abs(dur - dt) > 45:
@@ -154,12 +156,13 @@ def millors(f, paths, opcions=None):
                 return bool(dur and dt and abs(dur - dt) <= 3)
             # el control de la baixada, pero no pitjor que la teva
             b = types.SimpleNamespace(cfg=cfg, esp=esp, min_br=int(cfg["qualitat"]["kbps_minim"]),
-                                      min_khz=max(min_khz, t_vell))
+                                      min_khz=max(min_khz, t_vell), sostre=None)
             trobades = op.busca(f, ss, tandes(t), b, filtre=sembla, grup="m:" + p_norm)
             mirades.append(p)
             if not trobades:
                 sense.append({"path": p, "nom": os.path.basename(p),
-                              "motiu": "cap de millor ara mateix" if t_vell >= min_khz else "no surt a Soulseek ara mateix"})
+                              "motiu": "les altres copies arriben a uns %.1f kHz: aquesta canco es aixi" % b.sostre if b.sostre
+                              else "cap de millor ara mateix" if t_vell >= min_khz else "no surt a Soulseek ara mateix"})
                 f.say("        cap opcio")
                 continue
             for o in trobades:

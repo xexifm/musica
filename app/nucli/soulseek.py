@@ -122,7 +122,20 @@ SILENCI_REINTENT = 4 * 60     # en els lots curts de despres (reintents, noms si
 # Report del 27/12: el servidor no responia a l'entrada i el sockseek ho anava reintentant cada
 # 8 s, sense fi. Com que sempre deia alguna cosa, el control de silenci no saltava. Un tall
 # curt a mitja baixada es recupera sol: nomes es para si passa aquesta estona sense poder entrar.
-SENSE_ENTRAR = 60        # s
+SENSE_ENTRAR = 60        # s (si ja havia baixat alguna cosa; si no, SENSE_ENTRAR_INICI)
+SENSE_ENTRAR_INICI = 15
+
+# Report del 27/12 a la tarda: "Tornar a buscar" engegava un sockseek per a cada cerca i per a cada fitxer:
+# 24 entrades a Soulseek en 2 min i mig, i el servidor va deixar de contestar (bloqueja una mitja hora qui
+# entra i surt massa de pressa). Ara: 1) les opcions es baixen totes en una sola connexio (baixa_links);
+# 2) es porta el compte de les entrades (tambe si tanques i obres el programa): unes quantes de seguides i
+# despres una cada tants segons; 3) si tot i aixi bloqueja, les feines llargues s'esperen i continuen soles.
+ENTRADES_SEGUIDES = 5
+ENTRADA_CADA = 15        # s (una cerca ja en triga 10-15)
+BLOQUEIG = 30 * 60       # s: el que dura el bloqueig
+ESPERA_PORTA = 10 * 60   # s entre intents mentre dura (insistir-hi no ajuda)
+PACIENCIA_PORTA = 50 * 60
+_ENTRANT = re.compile(r'logging in as', re.I)
 _NO_ENTRA = re.compile(r'failed to ensure soulseek connection|soulseek login failed', re.I)
 _CONTRASENYA = re.compile(r'invalidpass|invalid (?:user(?:name)?|pass(?:word)?)|(?:login|server) (?:was )?rejected|'
                           r'rejected (?:the )?login|login failed: (?!.*tim(?:ed )?e?out)', re.I)
@@ -131,6 +144,28 @@ _TREBALLA = re.compile(r'searching|downloading|succeeded|logged in', re.I)
 
 class SenseSoulseek(RuntimeError):
     """No s'ha pogut entrar a Soulseek (el servidor no respon): no te sentit provar la resta."""
+
+
+class SenseResposta(SenseSoulseek):
+    """El servidor no contesta (normalment, un bloqueig de mitja hora): esperant, es torna a poder entrar."""
+
+
+def _ruta_entrades():
+    return config.ruta_dades("soulseek_entrades.json")
+
+
+def torn_entrada(ara=None):
+    """Segons que falten per poder tornar a entrar (0 = ja, i l'entrada queda apuntada)."""
+    ara = time.time() if ara is None else ara
+    with config.canvia_json(_ruta_entrades(), {}) as d:
+        tat = float(d.get("tat") or 0)
+        if tat > ara + 2 * ENTRADES_SEGUIDES * ENTRADA_CADA:      # han canviat l'hora de l'ordinador
+            tat = ara
+        espera = tat - ara - (ENTRADES_SEGUIDES - 1) * ENTRADA_CADA
+        if espera > 0:
+            return espera
+        d["tat"] = max(tat, ara) + ENTRADA_CADA
+    return 0
 
 
 def refusat(sortida):
@@ -154,6 +189,9 @@ class Sockseek:
         self._proc = None
         self.extra = []                 # opcions de mes en els lots (mode festa)
         self._bloq = threading.Lock()
+        self.paciencia = False          # si Soulseek no contesta: True = esperar i continuar (feines llargues)
+        self._porta_des = None          # des de quan no contesta
+        self._avisat = False
 
     def disponible(self):
         return os.path.isfile(self.exe)
@@ -195,7 +233,53 @@ class Sockseek:
         return self.exe, ["-c", self._conf] + extra
 
     # --- executar -----------------------------------------------------------------
-    def corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None):
+    def _dorm(self, segons, text):
+        fi = time.time() + segons
+        while time.time() < fi:
+            if self.feina:
+                self.feina.comprova()
+                self.feina.progres(text=text(fi - time.time()))
+            time.sleep(min(0.5, max(0.0, fi - time.time())))
+
+    def _torn(self):
+        """No entrar massa cops seguits a Soulseek."""
+        while True:
+            espera = torn_entrada()
+            if espera <= 0:
+                return
+            if self.feina and not self._avisat:
+                self._avisat = True
+                self.feina.say("   (Deixo passar uns segons entre cerca i cerca: si s'entra massa cops seguits, Soulseek "
+                               "bloqueja mitja hora)")
+            self._dorm(espera, lambda q: "Espero %d s per no carregar Soulseek" % (q + 1))
+
+    def espera_porta(self, ex):
+        """Soulseek no contesta: amb paciencia, espera per tornar-ho a provar; si no (o ja fa massa), l'error."""
+        ara = time.time()
+        self._porta_des = self._porta_des or ara
+        if not self.paciencia or ara + ESPERA_PORTA - self._porta_des > PACIENCIA_PORTA:
+            raise ex
+        quan = time.strftime("%H:%M", time.localtime(ara + ESPERA_PORTA))
+        if self.feina:
+            self.feina.say("   [!] Soulseek no em contesta (passa quan s'hi entra massa cops seguits, i es desbloqueja sol en "
+                           "una mitja hora). Espero i ho torno a provar a les %s: no cal que facis res." % quan)
+        self._dorm(ESPERA_PORTA, lambda q: "Soulseek no contesta: ho torno a provar sol a les %s" % quan)
+
+    def corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None, repeteix=True):
+        """Executa sockseek amb 'args'. Torna (codi, sortida_sencera). repeteix: si el servidor no contesta i
+           hi ha paciencia, espera i ho torna a fer (un lot no: hi ha cancons que ja s'han baixat)."""
+        while True:
+            self._torn()
+            try:
+                r = self._corre(args, en_linia, silenci, timeout, quiet_max)
+                self._porta_des = None
+                return r
+            except SenseResposta as ex:
+                if not repeteix:
+                    raise
+                self.espera_porta(ex)
+
+    def _corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None):
         """Executa sockseek amb 'args'. Torna (codi, sortida_sencera).
            quiet_max: si en tants segons no diu res, s'ha encallat: el paro."""
         exe, base = self._base()
@@ -219,7 +303,7 @@ class Sockseek:
         darrera = [time.time()]
         encallat = []
         no_entra = []                      # hores dels intents d'entrar fallits seguits
-        fora = False
+        fora, entrades, baixat = False, 0, False
         if quiet_max:
             def vigila():
                 while p.poll() is None:
@@ -234,9 +318,15 @@ class Sockseek:
                 darrera[0] = time.time()
                 line = line.rstrip()
                 linies.append(line)
+                baixat = baixat or "succeeded" in line
+                if _ENTRANT.search(line):
+                    entrades += 1
+                    if entrades > 1:       # el sockseek hi torna sol: tambe compta
+                        torn_entrada()
                 if _NO_ENTRA.search(line):
                     no_entra.append(time.time())
-                    if not fora and len(no_entra) >= 4 and no_entra[-1] - no_entra[0] >= SENSE_ENTRAR:
+                    if not fora and len(no_entra) >= 3 and no_entra[-1] - no_entra[0] >= (
+                            SENSE_ENTRAR if baixat else min(SENSE_ENTRAR, SENSE_ENTRAR_INICI)):
                         fora = True
                         p.kill()
                 elif _TREBALLA.search(line):
@@ -253,11 +343,11 @@ class Sockseek:
             if self.feina:
                 self.feina.oblida_proces(p)
         if fora:
-            raise SenseSoulseek(
-                "No he pogut entrar a Soulseek: el servidor no respon (ho he provat %d vegades). Les cancons que "
-                "falten segueixen pendents. Tanca qualsevol altre programa de Soulseek, espera una estona i torna-ho "
-                "a provar; si fas servir una VPN, treu-la. Intentar-ho moltes vegades seguides ho pot empitjorar."
-                % len(no_entra))
+            raise SenseResposta(
+                "No he pogut entrar a Soulseek: el servidor no em contesta. Passa quan s'hi entra massa cops seguits, i es "
+                "desbloqueja sol en una mitja hora: torna-ho a provar cap a les %s. No és la contrasenya. Si llavors "
+                "continua igual, tanca qualsevol altre programa de Soulseek i, si fas servir una VPN, treu-la."
+                % time.strftime("%H:%M", time.localtime(time.time() + BLOQUEIG)))
         mal = refusat("\n".join(linies)) if p.returncode else None
         if mal:
             raise mal
@@ -291,7 +381,7 @@ class Sockseek:
             args = [tmpcsv, "-o", outdir] + self.args_qualitat() + self.extra
             if bandejats:
                 args += ["--banned-users", ",".join(sorted(bandejats))]
-            return self.corre(args, en_linia=en_linia, quiet_max=quiet_max or SILENCI_LOT)
+            return self.corre(args, en_linia=en_linia, quiet_max=quiet_max or SILENCI_LOT, repeteix=False)
         finally:
             try:
                 os.remove(tmpcsv)
@@ -320,6 +410,46 @@ class Sockseek:
             return desti
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    _llistes = True             # el sockseek enten --input-type=list (si no, es baixen d'un en un)
+
+    def baixa_links(self, links, outdir, timeout=None):
+        """Baixa uns quants fitxers concrets en UNA sola connexio. Torna {link: path} dels que han arribat."""
+        out, falten = {}, list(dict.fromkeys(links))
+        while falten:
+            if len(falten) == 1 or not Sockseek._llistes:
+                for link in falten:
+                    p = self.baixa_link(link, outdir, timeout=timeout)
+                    if p:
+                        out[link] = p
+                return out
+            noms, lot, despres = set(), [], []
+            for link in falten:               # dos amb el mateix nom es trepitjarien
+                (despres if _nom_link(link) in noms else lot).append(link)
+                noms.add(_nom_link(link))
+            tmp = tempfile.mkdtemp(prefix="ss_", dir=outdir)
+            fd, llista = tempfile.mkstemp(suffix=".txt", prefix="musica_", dir=os.path.dirname(self._conf))
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                    fh.write("".join('"%s"\n' % x for x in lot))
+                _codi, sortida = self.corre([llista, "--input-type=list", "-o", tmp], timeout=timeout)
+                trobats = {_net(os.path.basename(p)): p for p in _tots_audio(tmp)}
+                if not trobats and not re.search(r'downloading|download failed|downloads failed', sortida, re.I):
+                    Sockseek._llistes = False              # aquest sockseek no enten les llistes
+                    continue
+                for link in lot:
+                    p = trobats.pop(_nom_link(link), None)
+                    if p:
+                        out[link] = unic(os.path.join(outdir, os.path.basename(p)))
+                        shutil.move(p, out[link])
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+                try:
+                    os.remove(llista)
+                except OSError:
+                    pass
+            falten = despres
+        return out
 
     def baixa_cerca(self, query, outdir, banned=None, minim=None, extra=None, timeout=420, silenci=True):
         """Baixa el primer resultat bo d'una cerca en mode canco.
@@ -406,6 +536,17 @@ class Sockseek:
                 break
             banned.append(u)
         return out
+
+
+def _net(nom):
+    """El nom d'un fitxer sense signes (el sockseek en canvia els que Windows no deixa posar)."""
+    base, ext = os.path.splitext(nom)
+    return re.sub(r'[\W_]+', '', base.lower()) + ext.lower()
+
+
+def _nom_link(link):
+    from urllib.parse import unquote
+    return _net(unquote(link.rstrip("/").split("/")[-1]))
 
 
 def _tots_audio(carpeta):

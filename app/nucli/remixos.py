@@ -126,6 +126,7 @@ def remixos(f, cancons, opcions=None):
     f.parcial = lambda: {"fets": [], "per_triar": per_triar, "sense": list(sense) if f.aturant else [],
                          "gates": b.gates, "rebutjats": b.rebutjats}
     with Sockseek(f, cfg) as ss:
+        ss.paciencia = True
         f.say("== Buscant remixos de %d cancons (fins a %d opcions de cadascuna) ==" % (len(cancons), op.N))
         espera = op.grups_pendents()
         tinc = Tinc(biblioteca.escaneja([k["coleccio"], k["noves"]], None), k, _pref(cfg))

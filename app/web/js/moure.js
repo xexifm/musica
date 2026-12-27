@@ -149,7 +149,7 @@ async function desaMoure() {
   S.moure.generes = [...new Set([...S.moure.generes, ...r.files.map((f) => f.genere).filter(Boolean)])].sort();
   S.moureEdits = {}; S.genEstat = null;
   // el gènere d'una de 2 Música decideix a quina llista DJ va: el rekordbox.xml i Spotify, al dia
-  const ambGenere = canvis.filter((c) => c.genere && nous[c.path] && !esNova(nous[c.path])).map((c) => c.path);
+  const ambGenere = canvis.filter((c) => "genere" in c && nous[c.path] && !esNova(nous[c.path])).map((c) => c.path);
   if (ambGenere.length) feina("generes_al_dia", { paths: ambGenere, _titol: "Posant al dia el rekordbox i les llistes DJ" });
   r.files.forEach((f) => { if (esNova(f) && !f.falta.length) S.moureTriades.add(f.path); });
   toast(`${r.files.length} cançons desades.`, "ok");

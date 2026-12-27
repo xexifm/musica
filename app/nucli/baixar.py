@@ -13,7 +13,7 @@ import time
 from . import biblioteca, config, dades, etiquetes, opcions
 from . import opcions as opcions_mod      # dins de baixar(), 'opcions' es el parametre
 from .feines import escriu_report
-from .soulseek import SILENCI_REINTENT, Sockseek, fitxers_mp3
+from .soulseek import SILENCI_REINTENT, SenseResposta, Sockseek, fitxers_mp3
 from .text import art_tit_de_nom, atoks_de, atoks_tot, brut, clau_canco, iguala, keys_from, keys_titol, mateixa_versio, netexja, remix_de, sa, titol_net, versio_de
 from .comu import (_bitrate, _carpetes, _durada, _espectre, _ffmpeg, _spotify_si_pot,
                    _tags_fitxer, mou, mou_amb_paciencia, posa_al_lloc, qualitat_tupla, track_publica)
@@ -317,9 +317,16 @@ def _lot(f, b, ss, tracks, tmp, total, bandejats=(), simple=False, quiet=None, c
     res = {}
 
     def corre():
+        falten = tracks
         try:
-            res["r"] = ss.baixa_llista(tracks, dir_lot, en_linia, bandejats=bandejats,
-                                       quiet_max=quiet or (None if primer else SILENCI_REINTENT))
+            while falten:
+                try:
+                    res["r"] = ss.baixa_llista(falten, dir_lot, en_linia, bandejats=bandejats,
+                                               quiet_max=quiet or (None if primer else SILENCI_REINTENT))
+                    break
+                except SenseResposta as e:       # espera i continua nomes amb les que faltaven
+                    ss.espera_porta(e)
+                    falten = [t for t in tracks if not t.get("_ok") and not any(t is x for x in b.reintentar)]
         except Exception as e:      # noqa: BLE001 - es torna a llancar al fil de la feina
             res["error"] = e
     fil = threading.Thread(target=corre, daemon=True)
@@ -374,6 +381,7 @@ def baixar(f, tracks, opcions=None):
     os.makedirs(tmp, exist_ok=True)
     try:
         with Sockseek(f, cfg) as ss:
+            ss.paciencia = True
             f.say("== Baixant %d cancons de Soulseek (nomes mp3 %d kbps) ==" % (len(pendents), b.min_br))
             f.say("   Cada canco s'etiqueta i va a 1 Noves tan bon punt acaba de baixar-se.")
             if b.esp is not None:

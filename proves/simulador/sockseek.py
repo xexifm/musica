@@ -42,6 +42,14 @@ def surt(codi=0):
     sys.exit(codi)
 
 
+# com el servidor de debo: qui hi entra massa cops seguits es queda una estona sense resposta (bloqueig.txt: "20 160")
+if os.path.exists(os.path.join(D, "bloqueig.txt")):
+    n, seg = map(float, open(os.path.join(D, "bloqueig.txt")).read().split())
+    ent_f = os.path.join(D, "entrades.txt")
+    abans = [float(x) for x in open(ent_f)] if os.path.exists(ent_f) else []
+    open(ent_f, "a").write("%s\n" % time.time())
+    if len([x for x in abans if time.time() - x < seg]) >= n:
+        mode = "servidor"
 if mode == "contrasenya":
     di("[error] Login failed: INVALIDPASS")
     surt(3)
@@ -104,14 +112,15 @@ if "--print" in a:
     di("Results:")
     di(json.dumps([{"User": {"Username": f["u"], "UploadSpeed": 1.5, "HasFreeUploadSlot": f["lliure"]},
                     "File": {"Filename": f["ruta"], "Size": 40000 * f["dur"], "Bitrate": f["br"], "Length": f["dur"]}} for f in res]))
-elif ent.startswith("slsk://"):
+elif ent.startswith("slsk://") or "--input-type=list" in a:
     from urllib.parse import unquote
-    parts = [unquote(p) for p in ent[7:].split("/")]
-    f = next((f for f in mon if f["u"] == parts[0] and f["ruta"].split("\\") == parts[1:]), None)
-    if f:
-        baixa(f, ent)
-    else:
-        di("Not found")
+    for l in [ent] if ent.startswith("slsk://") else [x.strip().strip('"') for x in open(ent, encoding="utf-8")]:
+        parts = [unquote(p) for p in l[7:].split("/")]
+        f = next((f for f in mon if f["u"] == parts[0] and f["ruta"].split("\\") == parts[1:]), None)
+        if f:
+            baixa(f, l)
+        else:
+            di("Not found")
 elif ent.endswith(".csv"):
     for r in csv.DictReader(open(ent, encoding="utf-8-sig")):
         etiq = "%s - %s" % (r["Artist"], r["Title"])

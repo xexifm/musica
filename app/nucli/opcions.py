@@ -31,6 +31,7 @@ from .soulseek import SenseSoulseek, TEMPS_INTENT
 from .text import art_tit_de_nom, clau_canco, es_de_la_canco, pla, remix_de, sa
 
 N = 3     # quantes opcions per triar
+MAX_BAIXADES = 9     # com a molt, fitxers baixats per canco (abans, sense limit: 18 per a una de sola)
 FONTS = 2     # de cada opcio, quants usuaris es proven (si el primer no envia o el fitxer es fals)
 
 
@@ -109,31 +110,57 @@ def busca(f, ss, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=No
                 fonts.append(dict(r, cerca=q))
         if len(cands) >= n * 2:
             break
-    out = []
-    for k, fonts in sorted(cands.items(), key=(lambda x: -len(gent[x[0]])) if populars else (lambda x: 0)):
-        if len(out) >= n:
+    # per rondes: les millors candidates alhora, en una sola connexio (abans, una entrada a Soulseek per
+    # fitxer: al report del 27/12 van ser 24 en 2 min i mig i el servidor el va bloquejar)
+    ordenades = sorted(cands.items(), key=(lambda x: -len(gent[x[0]])) if populars else (lambda x: 0))
+    cua = [(i, k, list(fonts)) for i, (k, fonts) in enumerate(ordenades)]
+    out, dolents, talls, baixades = [], {}, [], 0      # dolents: la mida dels que no han passat (el mateix fitxer)
+    while cua and len(out) < n and baixades < MAX_BAIXADES:
+        f.comprova()
+        ronda, despres = [], []
+        for i, k, fonts in cua:
+            while fonts and fonts[0].get("mida") and fonts[0]["mida"] in dolents.get(k, ()):
+                fonts.pop(0)
+            if fonts and len(ronda) < min(n - len(out), MAX_BAIXADES - baixades):
+                ronda.append((i, k, fonts, fonts.pop(0)))
+            elif fonts:
+                despres.append((i, k, fonts))
+        if not ronda:
             break
-        dolents = set()                # la mida dels que no han passat: d'un altre usuari, el mateix fitxer
-        for r in fonts:
-            f.comprova()
-            if r.get("mida") and r["mida"] in dolents:
+        f.progres(text="Baixant %s" % ("l'opcio: " + ronda[0][3]["nom"] if len(ronda) == 1 else "%d opcions" % len(ronda)))
+        baixats = ss.baixa_links([r["link"] for _i, _k, _f, r in ronda], desti, timeout=TEMPS_INTENT)
+        for i, k, fonts, r in ronda:
+            p, tall, ok = baixats.get(r["link"]), None, False
+            if p:
+                baixades += 1
+                ok, br, tall = control(f, b, p, r["nom"])
+            if not ok:
+                if p:
+                    dolents.setdefault(k, set()).add(r.get("mida"))
+                    if tall:
+                        talls.append(tall)
+                if fonts:
+                    despres.append((i, k, fonts))
                 continue
-            f.progres(text="Baixant opcio: " + r["nom"])
-            p = ss.baixa_link(r["link"], desti, timeout=TEMPS_INTENT)
-            if not p:
-                continue
-            ok, br, tall = control(f, b, p, r["nom"])
-            if ok:
-                break
-            dolents.add(r.get("mida"))
-        else:
-            continue
-        out.append({"path": p, "nom_original": r["nom"], "cerca": r["cerca"], "usuari": r.get("usuari", ""),
-                    "khz": tall, "durada": _durada(p), "br": br, "versio": k})
-        if certa and certa(p):
-            for o in out[:-1]:
-                _fora(o["path"])
-            return [dict(out[-1], certa=True)]
+            out.append({"path": p, "nom_original": r["nom"], "cerca": r["cerca"], "usuari": r.get("usuari", ""),
+                        "khz": tall, "durada": _durada(p), "br": br, "versio": k, "_i": i})
+        out.sort(key=lambda o: o["_i"])
+        for o in out if certa else ():
+            if certa(o["path"]):
+                for x in out:
+                    if x is not o:
+                        _fora(x["path"])
+                o.pop("_i")
+                return [dict(o, certa=True)]
+        millors = sorted(talls, reverse=True)[:4]
+        if not out and len(millors) == 4 and millors[0] - millors[3] <= 0.4:
+            b.sostre = millors[0]        # quatre copies de quatre llocs iguals: la canco es aixi
+            f.say("        (quatre copies diferents arriben totes a uns %.1f kHz: aquesta canco es aixi, no en busco mes)"
+                  % millors[0])
+            break
+        cua = sorted(despres, key=lambda x: x[0])
+    for o in out:
+        o.pop("_i", None)
     return out
 
 
