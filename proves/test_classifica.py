@@ -172,7 +172,7 @@ def test_proposa_generes(tmp_path, monkeypatch, mp3_bo):
 def test_font_que_falla_no_es_desa(monkeypatch):
     """Report de l'usuari: MusicBrainz caigut (503) i 608 de 828 cancons 'sense etiquetes',
        desat a la memoria per sempre. Ara: el que falla no es desa, una font que falla
-       seguit es deixa estar, i Deezer fa de reserva."""
+       seguit es deixa estar, i MusicBrainz nomes es de reserva (Deezer respon per a gairebe tots)."""
     crides = Counter()
 
     def cau(*a):
@@ -181,10 +181,10 @@ def test_font_que_falla_no_es_desa(monkeypatch):
     monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
     monkeypatch.setitem(classifica.FONTS, "musicbrainz", cau)
     monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
-    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art: {"Dance": 1.0} if art == "Snap!" else {})
+    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art, *_: {"Dance": 1.0} if art == "Snap!" else {})
     f = Feina("generes_proposa", "prova")
     et = classifica.Etiquetes(f, config.carrega())
-    assert et.artista("Snap!") == {"Dance": 1.0}             # Deezer de reserva
+    assert et.artista("Snap!") == {"Dance": 1.0}             # Deezer: a MusicBrainz ni s'hi pregunta
     for a in ("Un", "Dos", "Tres", "Quatre", "Cinc"):
         assert et.artista(a) == {}
     assert et.artista("Un") == {} and crides["mb"] == classifica.SEGUITS_PER_PLEGAR   # deixa estar MB
@@ -193,9 +193,9 @@ def test_font_que_falla_no_es_desa(monkeypatch):
     et.desa(forca=True)
     # la propera vegada nomes es torna a preguntar el que havia fallat
     monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: {"house": 1.0})
-    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art: 1 / 0)
+    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art, *_: 1 / 0)
     et2 = classifica.Etiquetes(None, config.carrega())
-    assert et2.artista("Snap!") == {"Dance": 1.0, "house": 1.0} and et2.artista("Un") == {"house": 1.0}
+    assert et2.artista("Snap!") == {"Dance": 1.0} and et2.artista("Un") == {"house": 1.0}
 
 
 def test_memoria_vella():

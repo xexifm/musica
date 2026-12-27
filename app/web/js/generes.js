@@ -55,7 +55,7 @@ function pintaLlistaGeneres() {
   }
   if (!G.length) {
     c.innerHTML = `<div class="fila"><div><h2 style="margin:0">Primer: la teva llista de gèneres</h2>
-        <p class="suau petit" style="margin:4px 0 0">Miro de quin estil és la teva música (a internet: ${fontsGeneres()}) i et proposo <b>8 a 10 gèneres</b> tan diferents entre ells com es pugui, cada un amb <b>1 a 3 subgèneres</b> (House: Tech House, Deep House...). El gènere és la llista; el subgènere, el que va a l'etiqueta. Tu els reanomenes, ajuntes o treus. Els gèneres que tens ara no els faig servir.</p></div>
+        <p class="suau petit" style="margin:4px 0 0">Escolto com sona cada cançó, miro què en diu internet (${fontsGeneres()}) i et proposo <b>uns 10 gèneres</b> tan diferents entre ells com es pugui, cada un amb <b>1 a 3 subgèneres</b> (House: Tech House, Deep House...). El gènere és la llista; el subgènere, el que va a l'etiqueta. Tu els reanomenes, ajuntes o treus. Els gèneres que tens ara no els faig servir.</p></div>
       <span class="espai"></span><button class="btn prim" id="g-prop-llista">${ico("estrella")}Proposa'm una llista</button></div>`;
   } else {
     c.innerHTML = `<div class="fila"><h2 style="margin:0">Els teus gèneres <span class="sec-n">${G.length}</span></h2><span class="espai"></span>
@@ -91,7 +91,7 @@ function lligaEstatGeneres() {
 // les fonts d'internet que es fan servir (Last.fm i Discogs nomes si hi ha clau/token)
 function fontsGeneres() {
   const c = S.ini.config.classificacio || {};
-  return ["Spotify", "MusicBrainz", c.lastfm_key_posat && "Last.fm", c.discogs_token_posat && "Discogs", "Deezer"].filter(Boolean).join(", ");
+  return ["Deezer", c.discogs_token_posat && "Discogs", c.lastfm_key_posat && "Last.fm", "Spotify", "MusicBrainz"].filter(Boolean).join(", ");
 }
 async function proposaLlista() {
   S.genProp = { buscant: true };
@@ -114,7 +114,7 @@ function pintaEditorGeneres(c) {
   const famTria = (i, j) => lliures.length ? `<select class="ge-afeg" data-gi="${i}" data-si="${j}"><option value="">+ família...</option>${lliures.map((f) => `<option value="${f.clau}">${h(f.nom)}</option>`).join("")}</select>` : "";
   c.innerHTML = `<div class="fila mb"><h2 style="margin:0">La teva llista de gèneres <span class="sec-n">${E.length}</span></h2><span class="espai"></span>
       <button class="btn fantasma" id="ge-cancel">Cancel·lar</button><button class="btn prim" id="ge-desa">${ico("check")}Desar aquesta llista</button></div>
-    <p class="suau petit">Cada <b>gènere</b> (8 a 10, ben diferents) és una llista; a dins, <b>1 a 3 subgèneres</b>: és el que va a l'etiqueta Gènere. Posa el nom del gènere dins del subgènere (Tech <b>House</b>, Melodic <b>Techno</b>) perquè la llista intel·ligent del rekordbox «Gènere conté House» les reculli totes. Les <b>famílies d'estil</b> són les etiquetes que posa la gent a internet: les pots moure.${total ? " La barra és quantes cançons teves hi entren." : ""}${S.genSense ? ` <span class="apagat">${num(S.genSense)} cançons són d'artistes sense etiquetes a internet: les proposaré per com sonen.</span>` : ""}</p>
+    <p class="suau petit">Cada <b>gènere</b> (uns 10, ben diferents) és una llista; a dins, <b>1 a 3 subgèneres</b>: és el que va a l'etiqueta Gènere. Posa el nom del gènere dins del subgènere (Tech <b>House</b>, Reggaeton <b>Llatí</b>) perquè la llista intel·ligent del rekordbox «Gènere conté House» les reculli totes. Les <b>famílies d'estil</b> són els sons que sé distingir: les pots moure d'un gènere a un altre.${total ? " La barra és quantes cançons teves hi entren." : ""}${S.genSense ? ` <span class="apagat">${num(S.genSense)} cançons no les he pogut escoltar ni trobar a internet.</span>` : ""}</p>
     ${S.genNoMirats ? `<div class="avis-caixa petit mb"><b>${num(S.genNoMirats)} artistes no s'han pogut mirar</b>: les fonts d'internet no responien (passa a vegades). Aquesta proposta és incompleta. Torna a clicar «Tornar a proposar» d'aquí una estona: els que ja s'han mirat no es tornen a buscar, i anirà molt més de pressa.</div>` : ""}
     <div class="ge-llista">${E.map((g, i) => `<div class="ge-fila">
         <div class="ge-cap"><input type="text" class="ge-nom" data-gi="${i}" value="${h(g.nom)}">
@@ -253,7 +253,7 @@ function marcaPerDefecte(props) {
     }
   }
 }
-const EXPLICA_GEN = `És la <b>part dels vots</b> que s'emporta la proposta. Per al <b>gènere</b> voten com sona la cançó i el que en diu internet (65%), les 12 cançons teves que sonen més semblant (35%) i, si en tens, el gènere que has posat a altres cançons del mateix artista (fins a la meitat dels vots). El que no encaixa amb cap gènere de la teva llista resta punts; per a l'<b>energia</b>, només les cançons teves que sonen més semblant. <b>10</b> = totes les pistes diuen el mateix · <b>7,5</b> = tres de cada quatre · <b>5</b> = la meitat: hi ha una altra opció gairebé igual de probable · <b>menys de 5</b> = molt dubtós. El <b>subgènere</b> té la seva pròpia puntuació, dins del gènere (la petita, després de ›): si és baixa et proposo el gènere sol.`;
+const EXPLICA_GEN = `És com de segur n'estic. Per al <b>gènere</b> miro com sona la cançó i què en diu internet (junts, tres quartes parts), les 12 cançons teves que sonen més semblant (una quarta part) i, si en tens, el gènere que has posat a altres cançons del mateix artista (fins a la meitat). El que no encaixa amb cap gènere de la teva llista resta punts. Si un artista canta en <b>català</b> ho miro pels títols dels seus discos. Provat amb gairebé 3.800 cançons d'artistes coneguts: de les que passen de 7,5 n'encerto 9 de cada 10. Per a l'<b>energia</b>, les cançons teves que sonen més semblant (les d'un grau més o menys compten la meitat). <b>10</b> = totes les pistes diuen el mateix · <b>7,5</b> = gairebé segur · <b>5</b> = la meitat: hi ha una altra opció gairebé igual de probable · <b>menys de 5</b> = molt dubtós. El <b>subgènere</b> té la seva pròpia puntuació, dins del gènere (la petita, després de ›): si és baixa et proposo el gènere sol.`;
 // el desplegable del gènere: cada gènere amb els seus subgèneres (el que es posa a l'etiqueta)
 function opcionsGenere(actual) {
   const arbre = generesDesats().map((g) => ({ nom: g.nom, subs: [...new Set([g.nom, ...g.subgeneres.map((x) => x.nom)])] }));

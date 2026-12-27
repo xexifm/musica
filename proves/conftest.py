@@ -17,7 +17,7 @@ def dades_temporals(tmp_path, monkeypatch):
     from nucli import biblioteca, classifica
     biblioteca._cau = None
     # sense xarxa: les fonts de generes de reserva no diuen res (les proves que en volen, les canvien)
-    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art: {})
+    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art, *_: {})
     monkeypatch.setitem(classifica.FONTS, "deezer", lambda *a: {})
     monkeypatch.setitem(classifica.FONTS, "itunes", lambda *a: {})
     from nucli import estils

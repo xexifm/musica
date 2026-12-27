@@ -111,7 +111,7 @@ def test_traductor(tmp_path, monkeypatch):
 
 
 def test_les_fonts_no_s_esperen_entre_elles(tmp_path, monkeypatch):
-    """Cada font va pel seu compte: si MusicBrainz es lent amb uns artistes i Discogs amb uns
+    """Cada font va pel seu compte: si Deezer es lent amb uns artistes i Discogs amb uns
        altres, abans es sumaven (s'esperava la mes lenta de cada artista); ara no."""
     import time as _t
     import unittest.mock as um
@@ -119,7 +119,7 @@ def test_les_fonts_no_s_esperen_entre_elles(tmp_path, monkeypatch):
     monkeypatch.setenv("MUSICA_DADES", str(tmp_path))
     arts = ["Artista%d" % i for i in range(10)]
 
-    def mb(nom):
+    def mb(nom, *_):
         _t.sleep(0.3 if int(nom[-1]) % 2 == 0 else 0)
         return {"house": 1.0}
 
@@ -127,7 +127,7 @@ def test_les_fonts_no_s_esperen_entre_elles(tmp_path, monkeypatch):
         _t.sleep(0.3 if int(nom[-1]) % 2 == 1 else 0)
         return {"Techno": 1.0}
     cfg = {"classificacio": {"discogs_token": "x", "apple_music": False}}
-    with um.patch.dict(classifica.FONTS, {"musicbrainz": mb, "discogs": dg}):
+    with um.patch.dict(classifica.FONTS, {"deezer_discos": mb, "discogs": dg}):
         f = Feina("g", "prova")
         et = classifica.Etiquetes(f, cfg, None)
         t0 = _t.time()
@@ -147,7 +147,7 @@ def test_una_font_que_falla_no_es_torna_a_preguntar_a_la_mateixa_passada(tmp_pat
     monkeypatch.setenv("MUSICA_DADES", str(tmp_path))
     crides = []
 
-    def mb(nom):
+    def mb(nom, *_):
         crides.append(nom)
         raise OSError("503")
     with um.patch.dict(classifica.FONTS, {"musicbrainz": mb, "deezer_discos": lambda *a: {}}):

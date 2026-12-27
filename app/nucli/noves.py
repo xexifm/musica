@@ -39,8 +39,8 @@ DIES_SENSE = 3          # una que es va quedar sense proposta (sense internet...
 
 def _llista(cfg=None):
     """Una empremta de la teva llista de generes: si la canvies, les propostes desades (que
-       podien ser d'un genere que ja no hi es) es tornen a fer."""
-    g = classifica.estructura(((cfg or config.carrega()).get("classificacio") or {}).get("generes"))
+       podien ser d'un genere que ja no hi es) es tornen a fer. Tambe si canvia la manera de proposar."""
+    g = [classifica.VERSIO, classifica.estructura(((cfg or config.carrega()).get("classificacio") or {}).get("generes"))]
     return hashlib.md5(json.dumps(g, sort_keys=True).encode("utf-8")).hexdigest()[:12]
 
 

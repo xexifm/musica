@@ -34,7 +34,7 @@ import subprocess
 import threading
 import time
 import urllib.parse
-from collections import Counter
+from collections import Counter, deque
 
 from . import biblioteca, config, espectre
 from .comu import _arrels, _carpetes, _spotify_si_pot, fitxers_de
@@ -44,6 +44,7 @@ from .text import artista_principal, sa, versio_de
 
 ENERGIES = ["+1", "+2", "+3", "+4", "+5"]
 MINIM_DEFECTE = 7.5
+VERSIO = 2             # si canvia la manera de proposar, les propostes preparades (noves.py) es refan
 K_VEINS = 12
 
 # ---------------------------------------------------------------------------
@@ -434,12 +435,20 @@ def _deezer(url):
     return d
 
 
-def _tags_deezer_artista(artista):
+def _tags_deezer_artista(artista, complet=""):
     """Els generes dels discos de l'artista a Deezer (sense clau i rapid). Son amplis (Dance, Rap/Hip Hop,
        Latin...), pero diuen be si es electronica, llati, rap, rock o pop. Es busca l'ARTISTA (abans es
-       buscaven cancons amb aquest artista i nomes responia per 1 de cada 7: provat amb 231 el 27/12)."""
-    d = _deezer("/search/artist?limit=10&q=" + urllib.parse.quote(artista))
-    jo = [x for x in d.get("data") or [] if es_el_mateix(sa(x.get("name", "")).strip(), artista)]
+       buscaven cancons amb aquest artista i nomes responia per 1 de cada 7: provat amb 231 el 27/12).
+       complet = el nom sense tallar: "AC/DC", "Chase & Status" i "Earth, Wind & Fire" son UN artista
+       (si no, es preguntava per "AC", "Chase" i "Earth", que son uns altres)."""
+    jo = []
+    if complet and sa(complet) != sa(artista) and not re.search(r'\b(feat|ft|vs)\b', complet, re.I):
+        d = _deezer("/search/artist?limit=10&q=" + urllib.parse.quote(complet))
+        jo = [x for x in d.get("data") or [] if sa(x.get("name", "")).strip() == sa(complet).strip()]
+        artista = complet if jo else artista
+    if not jo:
+        d = _deezer("/search/artist?limit=10&q=" + urllib.parse.quote(artista))
+        jo = [x for x in d.get("data") or [] if es_el_mateix(sa(x.get("name", "")).strip(), artista)]
     if not jo:
         return {}
     m = max(jo, key=lambda x: (sa(x.get("name", "")) == sa(artista), x.get("nb_fan") or 0))
@@ -698,12 +707,11 @@ class Etiquetes:
         pet = []
         if self.sp is not None:
             pet.append(("spotify", (self.sp, nom)))
-        pet.append(("musicbrainz", (nom,)))
         if self.clau_lfm:
             pet.append(("lastfm", (self.clau_lfm, nom)))
         if self.token_dg:
             pet.append(("discogs", (self.token_dg, nom, art or "")))
-        pet.append(("deezer_discos", (nom,)))      # rapid i respon per a gairebe tothom
+        pet.append(("deezer_discos", (nom, art or "")))      # rapid i respon per a gairebe tothom
         return nom, k, pet
 
     def _pet_canco(self, art, tit):
@@ -764,6 +772,11 @@ class Etiquetes:
             return self._ara["a:" + k]
         fallat = self._consulta("fa", k, pet)
         tags = self._junta("fa", k)
+        if not llegeix_tags(tags):
+            # MusicBrainz nomes de reserva: un artista per segon i molt sovint saturada (503). El 26/12 va fer
+            # durar la proposta 36 min i el 27/12 contestava 3 artistes per minut; Deezer respon per a tots
+            fallat = self._consulta("fa", k, [("musicbrainz", (nom,))]) or fallat
+            tags = self._junta("fa", k)
         if fallat:
             self.fallats.add(art)
         if fallat and not llegeix_tags(tags):
@@ -794,22 +807,34 @@ class Etiquetes:
 MATEIX_RITME = {"discogs_canco": "discogs", "deezer": "deezer_discos"}   # comparteixen el limit
 
 
+FILS_FONT = {"deezer_discos": 4}    # Deezer deixa 10 consultes per segon: d'una en una en feiem 3
+
+
 class Precarrega:
-    """Els fils de Etiquetes.precarrega: un per font."""
+    """Els fils de Etiquetes.precarrega: un per font (Deezer, 4)."""
 
     def __init__(self, et, cues):
         self.et, self.cues = et, cues
         self.fets = Counter()
         self.parat = False
         self.total = sum(len(v) for v in cues.values())
-        self.de_grup = {g: threading.Thread(target=self._corre, args=(g, v), daemon=True) for g, v in cues.items()}
-        self.fils = list(self.de_grup.values())
+        self._bloq = threading.Lock()
+        self.de_grup = {}
+        for g, v in cues.items():
+            cua = deque(v)
+            self.de_grup[g] = [threading.Thread(target=self._corre, args=(g, cua), daemon=True)
+                               for _ in range(FILS_FONT.get(g, 1))]
+        self.fils = [t for v in self.de_grup.values() for t in v]
         for t in self.fils:
             t.start()
 
-    def _corre(self, g, items):
+    def _corre(self, g, cua):
         et = self.et
-        for on, k, n, a in items:
+        while True:
+            try:
+                on, k, n, a = cua.popleft()
+            except IndexError:
+                break
             if self.parat or n in et.plegades or (n == "spotify" and et.sp is None):
                 break
             if not et._ja(on, n, k):
@@ -822,7 +847,8 @@ class Precarrega:
                     r = None
                 et._desa_resp(on, n, k, r)
                 et.desa()
-            self.fets[g] += 1
+            with self._bloq:
+                self.fets[g] += 1
 
     def viu(self):
         return any(t.is_alive() for t in self.fils)
@@ -830,8 +856,8 @@ class Precarrega:
     def espera_canco(self, f, art, tit):
         """Espera nomes el que cal per a AQUESTA canco: les propostes van sortint des del primer minut
            (abans no en sortia cap fins que internet havia acabat amb totes: 45 min amb 850 cancons)."""
-        while any(self.de_grup[MATEIX_RITME.get(n, n)].is_alive() for _on, n, _k in self.et.pendents(art, tit)
-                  if MATEIX_RITME.get(n, n) in self.de_grup):
+        while any(t.is_alive() for _on, n, _k in self.et.pendents(art, tit)
+                  for t in self.de_grup.get(MATEIX_RITME.get(n, n), ())):
             f.comprova()
             time.sleep(0.1)
 
@@ -1083,14 +1109,14 @@ BLOC = {"house": "electronica", "techno": "electronica", "bass": "electronica", 
         "chill": "electronica", "classics": "ritmes", "latin": "ritmes", "urban": "ritmes",
         "pop": "cancons", "rock": "cancons", "local": "cancons", "other": "cancons"}
 VEINES = {frozenset(k): d for k, d in [
-    (("local", "pop"), 1.5),          # el pop en catala es pop (Discogs no diu "catala")
-    # l'electronica: segons quant se les confon el model (3.788 cancons, 27/12)
-    (("dance", "trance"), 2.0), (("techno", "trance"), 2.1), (("house", "techno"), 2.1),
-    (("house", "dance"), 2.2), (("house", "bass"), 2.3), (("techno", "bass"), 2.4), (("trance", "bass"), 2.4),
-    (("house", "classics"), 2.4), (("house", "chill"), 2.4), (("dance", "pop"), 2.6), (("bass", "chill"), 2.8),
-    (("rock", "pop"), 2.3), (("local", "rock"), 2.4), (("classics", "pop"), 2.7), (("other", "pop"), 2.7),
-    (("other", "rock"), 2.8), (("reggae", "urban"), 2.4), (("reggae", "latin"), 2.5),
-    (("latin", "urban"), 2.8)]}
+    # segons quant se les confon el model (3.788 cancons, 27/12). Per ordre, el que s'ajunta si n'hi
+    # ha mes de 10: Trance amb EDM, Bass amb House, Reggae amb Urba; House, Techno, Pop i Rock, sols
+    (("local", "pop"), 1.5),          # (nomes si hi ha poca musica en catala)
+    (("dance", "trance"), 2.0), (("techno", "trance"), 2.2), (("house", "bass"), 2.3), (("reggae", "urban"), 2.4),
+    (("house", "techno"), 2.45), (("house", "dance"), 2.5), (("house", "chill"), 2.5), (("techno", "bass"), 2.5),
+    (("trance", "bass"), 2.5), (("dance", "pop"), 2.6), (("classics", "pop"), 2.6), (("house", "classics"), 2.6),
+    (("local", "rock"), 2.6), (("rock", "pop"), 2.65), (("reggae", "latin"), 2.7), (("latin", "urban"), 2.7),
+    (("other", "pop"), 2.7), (("other", "rock"), 2.8), (("bass", "chill"), 2.8)]}
 PRESENCIA_CATALA = 0.03
 PRESENCIA = 0.025     # una familia amb menys d'aixo de les cancons no fa genere sola...
 POQUES = 25           # ...si no arriba a 25 cancons
@@ -1325,9 +1351,8 @@ def _proposa_generes(f, quina=None):
     et = Etiquetes(f, cfg, sp)
     f.say("== Mirant de quin estil es la teva musica (%d cancons) ==" % len(fitxers))
     f.say("   Fonts: com sona cada canco i, a internet, %s" % ", ".join(
-        x for x, si in (("Spotify", et.sp), ("MusicBrainz", True), ("Last.fm", et.clau_lfm),
-                        ("Deezer", True),
-                        ("Discogs", et.token_dg)) if si))
+        x for x, si in (("Deezer", True), ("Discogs", et.token_dg), ("Spotify", et.sp), ("Last.fm", et.clau_lfm),
+                        ("MusicBrainz si cap no en sap res", True)) if si))
     per_artista, complet, canco_art = Counter(), {}, []
     for p in fitxers:
         art, _tit = biblioteca.art_tit(p)
@@ -1707,14 +1732,18 @@ def vota_genere(p_net, p_so, p_art, n_art, remix=False, cat=None):
 
 
 def decideix_energia(vots):
-    """(energia, part dels vots, mitjana) a partir dels vots dels veins."""
+    """(energia, puntuacio 0-1, mitjana) a partir dels vots dels veins. Es una escala: els vots del grau
+       del costat compten la meitat (un +4 amb veins de +3 i +5 es bon senyal). Abans nomes comptaven els
+       exactes i quasi cap proposta arribava al 7,5; ara hi arriben un 15-30% i un 90-94% d'aquestes
+       encerten amb un grau de marge (simulat, 27/12)."""
     en, pes = max(vots.items(), key=lambda kv: kv[1])
     # l'energia mitjana dels veins (mes estable quan els vots es reparteixen)
     mitjana = sum(int(x[1]) * w for x, w in vots.items())
     if pes < 0.5:
         en = "+%d" % max(1, min(5, int(round(mitjana))))
         pes = vots.get(en, pes)
-    return en, pes, mitjana
+    n = int(en[1])
+    return en, min(1.0, pes + 0.5 * sum(vots.get("+%d" % k, 0.0) for k in (n - 1, n + 1))), mitjana
 
 
 class VeinsEnergia:

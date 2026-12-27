@@ -153,3 +153,47 @@ def test_una_font_lenta_no_atura_les_propostes(tmp_path, monkeypatch, mp3_bo, se
     r = classifica.proposa(Feina("classifica", "prova"), ["noves"], ["genere"])
     assert len(r["propostes"]) == 6 and len(respostes) == 6
     assert quan[0] <= 2 and quan[-1] == 6             # la primera no espera les altres
+
+
+def test_deezer_artista(monkeypatch):
+    """Els discos de l'artista a Deezer: el nom sencer (AC/DC no es "AC"), el mes conegut si n'hi ha dos
+       amb el mateix nom, i el catala pels titols."""
+    demanat = []
+    arts = {"ac/dc": [{"id": 1, "name": "AC/DC", "nb_fan": 9}], "ac": [{"id": 2, "name": "AC", "nb_fan": 1}],
+            "fisher": [{"id": 3, "name": "Fisher", "nb_fan": 5}, {"id": 4, "name": "Fisher", "nb_fan": 900}],
+            "buhos": [{"id": 5, "name": "Buhos", "nb_fan": 5}]}
+    discos = {1: [{"genre_id": 152, "title": "Back in Black"}], 4: [{"genre_id": 113, "title": "Losing It"}] * 3 + [
+              {"genre_id": 106, "title": "Stop It"}],
+              5: [{"genre_id": 132, "title": t} for t in ("Lluna plena", "Natura salvatge", "El dia de la victòria", "Volcans")]}
+
+    def deezer(url):
+        import urllib.parse as up
+        demanat.append(url)
+        if "/search/artist" in url:
+            return {"data": arts.get(up.unquote(url.split("q=")[1]).lower(), [])}
+        n = int(url.split("/")[2])
+        return {"data": discos[n] if "albums" in url else [{"title": "Quan somrius"}, {"title": "Sweet Caroline"}]}
+    monkeypatch.setattr(classifica, "_deezer", deezer)
+    t = classifica._tags_deezer_artista
+    assert t("AC", "AC/DC") == {"Rock": 2.0}
+    assert t("Fisher", "Fisher, Chris Lake") == {"Dance": 2.0, "Electronic": 2.0 / 3}
+    assert not any("top" in u for u in demanat)                       # la consulta de mes, nomes si fa pinta de catala
+    assert t("Buhos")["Català"] == 3.0 and classifica.es_catala(t("Buhos")) == 0.9
+
+
+def test_catala():
+    """El catala va a part: com sona no diu en quina llengua canta."""
+    from nucli import catala
+    assert catala.titol("Hem vingut a jugar") >= 0.8 and catala.titol("Barcelona s'il·lumina") >= 0.8
+    for t in ("La vida es un carnaval", "Vida loca", "Reggae Music Never Dies", "Gli altri siamo noi", "Mon amour"):
+        assert catala.titol(t) < 0.8, t
+    assert not catala.artista(["Hijo de la luna", "Me cuesta tanto olvidarte", "Maquillaje", "Ay que pesado"])
+    v = classifica.vota_genere
+    sol = v({"Català": 0.9, "Pop": 0.1}, {"Pop": 1.0}, {}, 0, cat="Català")
+    assert sol["Català"] == 0.9                                       # els veins (que sonen a pop) no li resten punts
+    assert v({"Pop": 1.0}, {"Pop": 1.0}, {"Català": 1.0}, 2, cat="Català")["Català"] == 0.8     # on poses l'artista, mana
+    assert v({"Català": 0.9, "Rock": 0.1}, {}, {"Rock": 1.0}, 3, cat="Català").most_common(1)[0][0] == "Rock"
+    # si el catala va junt amb el pop, mana com sona
+    junts = [{"nom": "Pop", "families": ["pop", "catala"]}, {"nom": "Llatí", "families": ["reggaeton", "latin"]}]
+    p = classifica._norm_genere(classifica.barreja({"model": {"reggaeton": 1.0}, "catala": {"catala": 0.9}}), junts)
+    assert max(p, key=p.get) == "Llatí" and p["Llatí"] > 0.9
