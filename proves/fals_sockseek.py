@@ -82,6 +82,9 @@ if entrada.startswith("slsk://"):           # un resultat concret: el fitxer amb
     from urllib.parse import unquote
     os.makedirs(out, exist_ok=True)
     nom = unquote(entrada.rstrip("/").split("/")[-1])
+    if "noarriba" in entrada:
+        print("[002] SongJob: failed [All downloads failed]: " + nom)
+        sys.exit(1)
     shutil.copy(bo, os.path.join(out, nom))
     print("Succeeded")
     sys.exit(0)

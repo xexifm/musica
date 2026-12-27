@@ -252,3 +252,20 @@ def test_ritme_segur(monkeypatch):
         else:
             hores.append(ara)
     assert max(sum(1 for h in hores if t - 1200 < h <= t) for t in hores) <= 35
+
+
+def test_qui_no_envia_es_deixa_estar(entorn, compte, monkeypatch):  # noqa: F811
+    res = [_r("pool", "Pista%s noarriba.mp3" % n) for n in "abcdef"] + [_r("bo", "Bona.mp3")]
+    o, f, b = _busca(monkeypatch, res)
+    assert [x["nom_original"] for x in o] == ["Bona.mp3"] and len(compte()) == 2
+    assert b.vist["no_enviades"] == 3 and f.interna["no_envien"] == {"pool": 3, "bo": 0}
+
+
+def test_diu_per_que_no_hi_ha_opcions(entorn, monkeypatch):  # noqa: F811
+    from nucli.qualitat import _per_que_no
+    _o, _f, b = _busca(monkeypatch, [])
+    assert "no surt a Soulseek" in _per_que_no(b, 15)
+    _o, _f, b = _busca(monkeypatch, [_r("a", "Una noarriba.mp3")])
+    assert "no l'ha enviat ara" in _per_que_no(b, 15)
+    _o, _f, b = _busca(monkeypatch, [_r("a", "Una noarriba.mp3"), _r("b", "tallada.mp3")])
+    assert "la millor que ha arribat fa" in _per_que_no(b, 12.5) and "mes que ara no" in _per_que_no(b, 12.5)

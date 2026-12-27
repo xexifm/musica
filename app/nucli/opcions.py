@@ -68,6 +68,7 @@ def control(f, b, p, nom):
     return True, br, tall
 
 
+NO_ENVIA = 3  # un usuari que no ha enviat 3 fitxers seguits: no es gasten mes 30 s amb ell
 GRUP = 10     # quantes cancons alhora: les seves cerques i baixades van juntes, en una sola connexio
 
 
@@ -144,6 +145,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
     if ja_vistes:
         f.say("        (%d fitxers que ja t'havia ensenyat no te'ls torno a oferir)" % len(ja_vistes))
     clau = clau or (lambda r: nom_net(r.get("nom")))
+    mal = f.interna.setdefault("no_envien", {})        # usuari -> quants fitxers seguits no ha enviat en aquesta feina
     cands, gent = {}, {}               # opcio -> d'on es pot baixar, i quanta gent la te
     for q in consultes:
         res = list((yield "cerca", q) or [])
@@ -157,7 +159,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
                 continue
             gent.setdefault(k, set()).add(r.get("usuari"))
             fonts = cands.setdefault(k, [])
-            if len(fonts) < FONTS and r.get("usuari") not in [x.get("usuari") for x in fonts]:
+            if len(fonts) < FONTS and mal.get(r.get("usuari"), 0) < NO_ENVIA and r.get("usuari") not in [x.get("usuari") for x in fonts]:
                 fonts.append(dict(r, cerca=q))
         if len(cands) >= n * 2:
             break
@@ -165,11 +167,13 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
     # fitxer: al report del 27/12 van ser 24 en 2 min i mig i el servidor el va bloquejar)
     ordenades = sorted(cands.items(), key=(lambda x: -len(gent[x[0]])) if populars else (lambda x: 0))
     cua = [(i, k, list(fonts)) for i, (k, fonts) in enumerate(ordenades)]
+    b.vist = {"trobades": len(gent), "no_enviades": 0, "tall": None}       # per dir per que no n'hi ha cap
     out, dolents, talls, baixades = [], {}, [], 0      # dolents: la mida dels que no han passat (el mateix fitxer)
     while cua and len(out) < n and baixades < MAX_BAIXADES:
         ronda, despres = [], []
         for i, k, fonts in cua:
-            while fonts and fonts[0].get("mida") and fonts[0]["mida"] in dolents.get(k, ()):
+            while fonts and (fonts[0].get("mida") and fonts[0]["mida"] in dolents.get(k, ())
+                             or mal.get(fonts[0].get("usuari"), 0) >= NO_ENVIA):
                 fonts.pop(0)
             if fonts and len(ronda) < min(n - len(out), MAX_BAIXADES - baixades):
                 ronda.append((i, k, fonts, fonts.pop(0)))
@@ -185,6 +189,8 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
             raise
         for i, k, fonts, r in ronda:
             p, tall, ok = baixats.get(r["link"]), None, False
+            mal[r.get("usuari")] = 0 if p else mal.get(r.get("usuari"), 0) + 1
+            b.vist["no_enviades"] += not p
             if p:
                 baixades += 1
                 ok, br, tall = control(f, b, p, r["nom"])
@@ -193,6 +199,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
                     dolents.setdefault(k, set()).add(r.get("mida"))
                     if tall:
                         talls.append(tall)
+                        b.vist["tall"] = max(talls)
                 if fonts:
                     despres.append((i, k, fonts))
                 continue

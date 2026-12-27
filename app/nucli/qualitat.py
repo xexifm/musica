@@ -92,6 +92,19 @@ _ALTRA_VERSIO = re.compile(r'\b(remix|rmx|bootleg|acapella|a capella|instrumenta
                            r'mashup|mash up|tributo?|tribute|en concierto|en concert|dj intro|hype intro)\b', re.I)
 
 
+def _per_que_no(b, khz):
+    """Per que no hi ha cap opcio (abans sempre deia "no surt a Soulseek", encara que hi fos)."""
+    v = getattr(b, "vist", None) or {}
+    if b.sostre:
+        return "les altres copies arriben a uns %.1f kHz: aquesta canco es aixi" % b.sostre
+    if v.get("tall"):
+        return "la millor que ha arribat fa %.1f kHz (la teva %.1f, i en cal %.1f)%s" % (
+            v["tall"], khz, b.min_khz, "; n'hi ha mes que ara no les envien" if v["no_enviades"] else "")
+    if v.get("no_enviades"):
+        return "n'hi ha, pero qui la te no l'ha enviat ara: torna-ho a provar mes tard"
+    return "cap de millor ara mateix" if v.get("trobades") else "no surt a Soulseek ara mateix"
+
+
 def millors(f, paths, opcions=None):
     """'Tornar-la a buscar' (ronda 12: l'estandard d'OPCIONS PER TRIAR, com les baixades).
        Per a cada canco: cerques de mes concreta a mes simple (baixar.tandes), fins a
@@ -160,9 +173,8 @@ def millors(f, paths, opcions=None):
             mirades.append(p)
             if not trobades:
                 sense.append({"path": p, "nom": os.path.basename(p),
-                              "motiu": "les altres copies arriben a uns %.1f kHz: aquesta canco es aixi" % b.sostre if b.sostre
-                              else "cap de millor ara mateix" if t_vell >= min_khz else "no surt a Soulseek ara mateix"})
-                f.say("        cap opcio per a %s" % nom)
+                              "motiu": _per_que_no(b, t_vell)})
+                f.say("        cap opcio per a %s: %s" % (nom, sense[-1]["motiu"]))
                 return
             for o in trobades:
                 o["semblanca"] = _semblanca(o["path"], t)

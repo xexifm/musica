@@ -437,8 +437,8 @@ class Sockseek:
         t = ("No he pogut entrar a Soulseek: el servidor hi és, però no em contesta quan hi vull entrar. Sol voler dir que "
              "et té bloquejat per haver-hi entrat massa cops seguits, i sembla que dura unes dues hores.")
         if mut and time.time() - mut > 3 * 3600:
-            t += (" Passa des de les %s: prova-ho amb la connexió del mòbil. Si així hi entra, el bloqueig és a la "
-                  "connexió de casa." % time.strftime("%H:%M", time.localtime(mut)))
+            t += (" Passa des de les %s: prova-ho amb la connexió del mòbil o amb una VPN. Si així hi entra, el "
+                  "bloqueig és a la connexió de casa." % time.strftime("%H:%M", time.localtime(mut)))
         return t + " No hi insisteixis: torna-ho a provar d'aquí a dues hores o més."
 
     def talla(self):

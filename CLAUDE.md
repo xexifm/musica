@@ -624,6 +624,11 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      Els resultats es reparteixen per les paraules de la cerca. Si el sockseek no sap fer moltes cerques alhora, es nota sol
      (`_cerques`) i va d'una en una. `ENTRADA_CADA` 45 s (15 encara permetia unes 80 en 20 min). El missatge
      `_per_que` distingeix "no arribo al servidor" (xarxa) de "hi es pero no contesta".
+   - **Confirmat el 27/12 a les 18:44**: amb una VPN hi va entrar al primer intent (a les 18:29, sense, no): el bloqueig es per
+     la IP de casa. I `--input-type=list` amb links funciona amb el seu sockseek (surt un "Job List" i els fitxers van a una
+     subcarpeta amb el nom de la llista: `_tots_audio` ja hi entra).
+   - Un usuari que no envia `NO_ENVIA` fitxers seguits es deixa estar la resta de la feina (`f.interna["no_envien"]`), i
+     `_per_que_no` diu per que no hi ha opcions (abans sempre "no surt a Soulseek").
    - **Sockseek orfes**: el taskkill /F d'`Actualitzar.bat` deixava el sockseek obert, i aquest torna a entrar sol cada pocs segons.
      `sistema.lliga_al_programa` (job de Windows: es tanca amb el programa) i `tanca_orfes` (un cop per sessio; nomes els que ja no
      tenen pare). Escrit sense poder-ho executar a Windows. El Diagnostic ensenya totes dues coses.

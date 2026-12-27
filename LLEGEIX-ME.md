@@ -397,8 +397,8 @@ Soulseek amb el mateix usuari, un dels dos queda fora.
 
 **Si diu «Soulseek no em deixa entrar»:** sol ser un bloqueig temporal per haver-hi
 entrat massa cops seguits. El programa espera (fins a unes 2 hores i mitja) i ho torna a
-provar sol. Si dura més, prova-ho amb la connexió del mòbil: si així hi entra, el
-bloqueig és a la connexió de casa. Configuració › Diagnòstic diu si s'arriba al
+provar sol. Si dura més, prova-ho amb la connexió del mòbil o amb una
+VPN: si així hi entra, el bloqueig és a la connexió de casa. Configuració › Diagnòstic diu si s'arriba al
 servidor i si ha quedat algun `sockseek.exe` obert.
 
 ---
