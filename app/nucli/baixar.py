@@ -14,7 +14,7 @@ from . import biblioteca, config, dades, etiquetes, opcions
 from . import opcions as opcions_mod      # dins de baixar(), 'opcions' es el parametre
 from .feines import escriu_report
 from .soulseek import SILENCI_REINTENT, Sockseek, fitxers_mp3
-from .text import art_tit_de_nom, atoks, atoks_tot, brut, clau_canco, keys_from, keys_titol, mateixa_versio, netexja, sa, titol_net, versio_de
+from .text import art_tit_de_nom, atoks_de, atoks_tot, brut, clau_canco, iguala, keys_from, keys_titol, mateixa_versio, netexja, remix_de, sa, titol_net, versio_de
 from .comu import (_bitrate, _carpetes, _durada, _espectre, _ffmpeg, _spotify_si_pot,
                    _tags_fitxer, mou, mou_amb_paciencia, posa_al_lloc, qualitat_tupla, track_publica)
 from .llistes import compara
@@ -48,7 +48,10 @@ def revisa_versio(path, t, ruta=""):
     m = _NO_ES.search(text) or (None if igual else _DIRECTE.search(text))
     if m and m.group(0) not in demanat:
         return "es una altra versio (%s)" % m.group(0), ""
-    if not igual and not mateixa_versio(t["title"], t["artists"], nom + " | " + (ruta or "")):
+    # que duri igual no el salva si diu ben clar de qui es el remix ("La jungla (Chris Lake Remix)")
+    remix = remix_de(nom, t["title"]) or set()
+    altri = bool(remix - {"remix"}) and not remix & set(demanat.split())
+    if (altri or not igual) and not mateixa_versio(t["title"], t["artists"], nom + " | " + (ruta or "")):
         de = versio_de(t["title"]) or versio_de(nom)
         return "no es la versio que demanaves (%s)" % " ".join(sorted(de)), ""
     if dur and dt:
@@ -137,7 +140,7 @@ class Baixada:
         for t in tracks:
             if t.get("_ok"):
                 continue
-            p = (2 if fk & keys_titol(t["title"]) else 0) + (1 if fa & atoks(" ".join(t["artists"])) else 0)
+            p = (2 if fk & keys_titol(t["title"]) else 0) + (1 if fa & atoks_de(t["artists"]) else 0)
             if p > punts:
                 millor, punts = t, p
         return millor if punts >= 2 else None
@@ -372,7 +375,7 @@ def baixar(f, tracks, opcions=None):
     try:
         with Sockseek(f, cfg) as ss:
             f.say("== Baixant %d cancons de Soulseek (nomes mp3 %d kbps) ==" % (len(pendents), b.min_br))
-            f.say("   Cada canco s'etiqueta i va a _NOU tan bon punt acaba de baixar-se.")
+            f.say("   Cada canco s'etiqueta i va a 1 Noves tan bon punt acaba de baixar-se.")
             if b.esp is not None:
                 f.say("   Filtre de qualitat actiu: si una surt tallada per sota de %.0f kHz," % b.min_khz)
                 f.say("   la rebutjo i despres en provo una altra font.")
@@ -548,6 +551,11 @@ def tandes(t):
     for art in (primer_artista(t["artists"]), primer_artista(t["artists"], curt=True)):
         q = tit if sa(tit).startswith(sa(art)) else "%s %s" % (art, tit)   # "Stars On 45 - Stars On 45..."
         out += [q, sa(q)]
+    # "MALAMENTE - Cap.1: Augurio" nomes es diu aixi a Spotify; "T.N.T." a Soulseek es "TNT"
+    curt = titol_simple(re.split(r'\s+-\s+', iguala(t["title"]))[0])
+    if curt and sa(curt) != sa(tit) and not versio_de(t["title"]):
+        q = "%s %s" % (primer_artista(t["artists"], curt=True), curt)
+        out += [q, sa(q)]
     if len(tit.split()) >= 2 and len(tit) >= 8:          # nomes el titol: el mes arriscat, l'ultim
         out.append(tit)
     vist, net = set(), []
@@ -566,7 +574,7 @@ def _semblanca(fitxer, t):
     fk = keys_from(tit or stem) | keys_from(stem) | {sa(titol_simple(tit or stem))}
     fa = atoks_tot(art) | atoks_tot(stem)
     punts = (2 if fk & (keys_titol(t["title"]) | {sa(titol_simple(t["title"]))}) else 0) + \
-            (1 if fa & atoks(" ".join(t["artists"])) else 0)
+            (1 if fa & atoks_de(t["artists"]) else 0)
     dur, dt = _durada(fitxer), t.get("dur") or 0
     durada_ok = bool(dur and dt and abs(dur - dt) <= 8)
     if punts >= 3 and (durada_ok or not dt):
@@ -578,7 +586,7 @@ def _ordre_candidat(r, t):
     """Primer els que duren el mateix i porten l'artista: hi ha mes possibilitats que sigui la bona."""
     dur, dt = r.get("durada") or 0, t.get("dur") or 0
     fora = 0 if dur and dt and abs(dur - dt) <= 3 else 1 if not dur or not dt or abs(dur - dt) <= 8 else 2
-    amb = bool(atoks(" ".join(t["artists"])) & atoks_tot(r.get("nom") or ""))
+    amb = bool(atoks_de(t["artists"]) & atoks_tot(r.get("nom") or ""))
     return (fora, not amb, not r.get("lliure"), -(r.get("velocitat") or 0))
 
 
@@ -602,7 +610,7 @@ def cerca_simple(f, b, ss, falten, per_triar):
                 return False
             # l'artista ha de sortir al nom o a les carpetes ("Oques Grasses\\Fruit del Deliri\\03 - Gossejar");
             # si no hi es (cerca nomes pel titol: "La jungla" de qualsevol), nomes si dura el mateix
-            if atoks(" ".join(t["artists"])) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
+            if atoks_de(t["artists"]) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
                 return True
             return bool(dur and dt and abs(dur - dt) <= 3)
 
@@ -620,6 +628,9 @@ def cerca_simple(f, b, ss, falten, per_triar):
                 continue
         for o in trobades:
             o["semblanca"] = _semblanca(o["path"], t)
+            altra = revisa_versio(o["path"], t, o["nom_original"])[0]
+            if altra:                 # un remix o un directe de la mateixa canco no pot sortir el primer
+                o["semblanca"], o["altra"] = "baixa", altra
         ordre = {"alta": 0, "mitjana": 1, "baixa": 2}
         trobades.sort(key=lambda o: ordre.get(o["semblanca"], 3))
         g = {"grup": "b:" + t["clau"], "tipus": "baixar", "objectiu": track_publica(t), "opcions": trobades}
@@ -707,6 +718,7 @@ def automatic(f, soundcloud=None, sense_finestra=False):
        tenen opcions per triar i les que tens en una altra versio). Torna el mateix que baixar()
        i les llistes que no s'han pogut llegir. sense_finestra: no hi ha ningu, res de logins."""
     f.sense_finestra = sense_finestra
+    biblioteca.comprova_carpetes()
     cfg = config.carrega()
     ids = cfg["llistes"]["seleccionades"]
     buit = {"fets": [], "fallats": [], "rebutjats": [], "gates": [], "per_triar": [], "demanades": []}

@@ -36,6 +36,11 @@ async function carregaNoves() {
   if (!S.nov) return;
   S.nov.buscant = false;
   if (teResultat(e)) Object.assign(S.nov, e.resultat);
+  else if (e && e.error && !S.nov.files.length) {        // no es el mateix "no n'hi ha" que "no ho he pogut llegir"
+    S.nov = null;
+    if (S.vista === "noves" && $("#nv-cont")) $("#nv-cont").innerHTML = noLlegida(e);
+    return;
+  }
   S.nov.dec = {};
   marcaNoves();
   if (S.vista === "noves") pintaNoves();

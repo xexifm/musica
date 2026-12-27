@@ -124,11 +124,23 @@ SILENCI_REINTENT = 4 * 60     # en els lots curts de despres (reintents, noms si
 # curt a mitja baixada es recupera sol: nomes es para si passa aquesta estona sense poder entrar.
 SENSE_ENTRAR = 60        # s
 _NO_ENTRA = re.compile(r'failed to ensure soulseek connection|soulseek login failed', re.I)
+_CONTRASENYA = re.compile(r'invalidpass|invalid (?:user(?:name)?|pass(?:word)?)|(?:login|server) (?:was )?rejected|'
+                          r'rejected (?:the )?login|login failed: (?!.*tim(?:ed )?e?out)', re.I)
 _TREBALLA = re.compile(r'searching|downloading|succeeded|logged in', re.I)
 
 
 class SenseSoulseek(RuntimeError):
     """No s'ha pogut entrar a Soulseek (el servidor no respon): no te sentit provar la resta."""
+
+
+def refusat(sortida):
+    """L'error que toca si Soulseek no accepta l'usuari o la contrasenya (None si no es aixo). Abans la
+       cerca, Remixos i Tornar a buscar deien "0 resultats"."""
+    linia = next((l.strip() for l in (sortida or "").split("\n") if _CONTRASENYA.search(l)), "")
+    if not linia or _TREBALLA.search(sortida or ""):
+        return None
+    return SenseSoulseek("Soulseek no accepta l'usuari o la contrasenya: revisa'ls a Configuració > Soulseek. Si el nom "
+                         "ja el fa servir algú altre, inventa'n un de nou (el compte es crea en entrar). Ha dit: %s" % linia[:160])
 
 
 class Sockseek:
@@ -246,6 +258,9 @@ class Sockseek:
                 "falten segueixen pendents. Tanca qualsevol altre programa de Soulseek, espera una estona i torna-ho "
                 "a provar; si fas servir una VPN, treu-la. Intentar-ho moltes vegades seguides ho pot empitjorar."
                 % len(no_entra))
+        mal = refusat("\n".join(linies)) if p.returncode else None
+        if mal:
+            raise mal
         if encallat and self.feina:
             self.feina.say("   !! El sockseek s'ha quedat encallat %d min sense dir res (una baixada que no "
                            "acaba mai): l'he parat i continuo amb les que falten." % (quiet_max // 60))

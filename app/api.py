@@ -59,6 +59,17 @@ FEINES = {
 }
 
 
+# les que no toquen la carpeta de musica (la resta no comencen si ha desaparegut: biblioteca.comprova_carpetes)
+SENSE_CARPETA = {"llistes", "cerca_spotify", "cerca_soulseek", "diagnostic"}
+
+
+def _amb_carpeta(fn):
+    def corre(f, *a, **kw):
+        biblioteca.comprova_carpetes()        # en comencar de debo: a la cua pot passar una estona
+        return fn(f, *a, **kw)
+    return corre
+
+
 class Api:
     def __init__(self):
         self._finestra = None
@@ -197,6 +208,8 @@ class Api:
         if tipus not in FEINES:
             return {"error": "Feina desconeguda: %s" % tipus}
         titol, fn, excl = FEINES[tipus]
+        if tipus not in SENSE_CARPETA:
+            fn = _amb_carpeta(fn)
         try:
             f = GESTOR.comenca(tipus, params.pop("_titol", titol), fn, exclusiva=excl, **params)
         except RuntimeError as e:
@@ -230,6 +243,12 @@ class Api:
         n = len(GESTOR.cua)
         GESTOR.buida_cua()
         return n
+
+    def duplicats_descarta(self, paths):
+        """"No es un duplicat": aquest grup no torna a sortir."""
+        from nucli import duplicats
+        duplicats.descarta(list(paths or []))
+        return True
 
     def feina(self, fid, desde=0, ja=None):
         """Estat d'una feina: el registre a partir de 'desde' i, del resultat

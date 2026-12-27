@@ -1282,6 +1282,8 @@ def estructura(generes):
         subs = [x for x in (g.get("subgeneres") or []) if (x.get("nom") or "").strip()]
         if not subs:
             subs = [{"nom": g["nom"], "families": list(g.get("families") or [])}]
+        # una familia d'una altra versio del programa, que ja no existeix, feia petar totes les propostes
+        subs = [dict(x, families=[k for k in x.get("families") or [] if k in NOM_FAMILIA]) for x in subs]
         fams = [k for x in subs for k in x.get("families") or []]
         out.append({"nom": g["nom"], "subgeneres": subs, "families": fams})
     return out
@@ -1463,8 +1465,13 @@ def _proposa_generes_2(f, fitxers, per_artista, complet, canco_art, et, pre, t0,
     et.desa(forca=True)
     # Els que han fallat (MusicBrainz saturat, Discogs que diu prou...) es tornen a
     # provar al final, amb paciencia: l'usuari prefereix esperar a uns generes mal fets.
+    # si no ha contestat cap font per a cap artista no es que estiguin saturades: no hi ha internet, i
+    # esperar 14 minuts no hi fa res
+    tall = len(et.fallats) >= max(1, 0.9 * len(per_artista)) and not sum(et.respostes.values())
+    if tall:
+        f.say("   !! Cap font d'internet no respon: mira la connexio. Et proposo els generes nomes per com sonen.")
     for passada, espera in enumerate(ESPERES_REINTENT, 1):
-        if not et.fallats:
+        if not et.fallats or tall:
             break
         torna = et.torna_a_provar()
         f.say("")
@@ -1493,6 +1500,8 @@ def _proposa_generes_2(f, fitxers, per_artista, complet, canco_art, et, pre, t0,
     comptes, exemples, etiquetes, sn = suma()
     sense = [sn]
     grups = _amb_exemples(agrupa(comptes), exemples, etiquetes)
+    if tall and not grups:
+        raise RuntimeError("No em contesta cap web de les que diuen l'estil dels artistes: mira la connexió a Internet i torna-ho a provar.")
     res.update(grups=grups, sense=sense[0], families=[{"clau": k, "nom": NOM_FAMILIA[k], "n": int(round(v))}
                                                      for k, v in comptes.most_common()])
     f.say("")

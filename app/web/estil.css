@@ -749,3 +749,14 @@ th.ordena.on { color: var(--cia); }
 .tg-cov .sense { width: 40px; height: 40px; display: grid; place-items: center; color: var(--apagat); }
 .tg-art { font-weight: 400; color: var(--suau); }
 .taula .ok { color: var(--ok); }
+
+/* finestra estreta: la taula no surt de la targeta (es desplaca) i els botons de la fila sempre es veuen */
+@media (max-width: 1290px) {
+  .targeta:has(> .taula) { overflow-x: auto; padding-left: 10px !important; padding-right: 10px !important; }
+  .targeta > .taula td.acc { position: sticky; right: -10px; background: var(--fons2); z-index: 1; }
+  .taula td:has(> .canco) .canco { min-width: 0; width: 170px; }
+  .taula td:has(> .canco) { max-width: none; width: auto; }
+  .taula .khz .pista { display: none; }
+}
+.avis-disc { border-color: var(--avis); }
+.avis-disc .suau { margin-top: 6px; overflow-wrap: anywhere; }

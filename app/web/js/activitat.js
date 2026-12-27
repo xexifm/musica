@@ -308,7 +308,7 @@ function pintaPerTriar(c, grups, { senseCap = false, enTriar = null } = {}) {
           <span class="tg-cov">${cover(x.tag_caratula, 40)}</span>
           <div class="tg-nom">${x.tag_titol ? `<b>${h(x.tag_titol)}<span class="tg-art"> · ${h(x.tag_artista || "sense artista")}</span></b><small>${h(x.nom_original)}</small>` : `<b>${h(x.nom_original)}</b><small class="apagat">el fitxer no porta títol ni artista</small>`}<small>cerca: «${h(x.cerca)}» · ${mmss(x.durada)}${g.tipus !== "remix" && o.dur ? ` (${millor ? "la teva" : "Spotify"} ${mmss(o.dur)})` : ""}${x.br ? ` · ${x.br} kbps` : ""}${x.usuari ? " · " + h(x.usuari) : ""}</small></div>
           ${millor ? `<span class="etiqueta ${x.millor ? "ok" : ""}">${x.millor ? "millor" : "semblant"}</span>` : ""}
-          ${x.semblanca ? `<span class="etiqueta ${(SEMBLA[x.semblanca] || SEMBLA.baixa)[0]}">${(SEMBLA[x.semblanca] || SEMBLA.baixa)[1]}</span>` : ""}
+          ${x.altra ? `<span class="etiqueta avis" title="${h(x.altra)}">una altra versió</span>` : x.semblanca ? `<span class="etiqueta ${(SEMBLA[x.semblanca] || SEMBLA.baixa)[0]}">${(SEMBLA[x.semblanca] || SEMBLA.baixa)[1]}</span>` : ""}
           ${khzBarra(x.khz, minim, x.path)}
           <span class="acc">${botonsFitxer(x.path, { track: g.tipus === "baixar" ? o : null, spotify: g.tipus === "baixar", rebusca: false, mp3tag: false, carpeta: false })}</span>
           <button class="btn prim petit" data-tg-si="${gi}:${oi}" title="Aquesta: ${g.tipus === "remix" ? "a Remixos amb el prefix" : millor ? "al lloc de la teva, amb les teves etiquetes (la teva a la paperera)" : "etiquetar-la i a 1 Noves"}; les altres s'esborren">${ico("check")}Aquesta</button></div>`).join("")}</div>`;

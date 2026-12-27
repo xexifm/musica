@@ -53,7 +53,7 @@ async function carregaTauler(forca) {
   if (!S.ini.carpetes.base && !S.ini.carpetes.coleccio) { $("#tauler").innerHTML = ""; return; }
   if (!S.tauler || forca) {
     const e = await feina("tauler", {}, { silenci: true });
-    if (!teResultat(e)) { $("#tauler") && ($("#tauler").innerHTML = `<div class="targeta suau">No he pogut llegir la col·lecció${e && e.error ? ": " + h(e.error) : ""}.</div>`); return; }
+    if (!teResultat(e)) { $("#tauler") && ($("#tauler").innerHTML = noLlegida(e)); return; }
     S.tauler = e.resultat;
     actualitzaXips();
   }

@@ -421,6 +421,9 @@ function lligaFiltrePunts(id, { desa, repinta, amaga }) {
   if (i) i.onchange = async () => { const v = Math.max(0, Math.min(10, parseFloat(i.value) || 0)); await desa(v); repinta(); };
   if (a) a.onchange = () => { amaga(a.checked); repinta(); };
 }
+function noLlegida(e) {
+  return e && e.error ? `<div class="targeta avis-disc"><b>No he pogut llegir la teva música</b><div class="suau">${h(e.error)}</div></div>` : "";
+}
 function botonsMarca(id) {
   return `<button class="btn fantasma" data-marca="${id}">${ico("check")}Marca-les totes</button><button class="btn fantasma" data-desmarca="${id}">Desmarca-les totes</button>`;
 }

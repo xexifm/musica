@@ -82,9 +82,12 @@ def _obre_json(path):
 
 def llegeix_json(path, defecte=None):
     try:
-        return _obre_json(path)
+        d = _obre_json(path)
     except (FileNotFoundError, FitxerIllegible):
         return copy.deepcopy(defecte)
+    if isinstance(defecte, (dict, list)) and not isinstance(d, type(defecte)):
+        return copy.deepcopy(defecte)          # hi ha una llista on hi hauria d'haver un diccionari: malmes
+    return d
 
 
 def _substitueix(tmp, path):

@@ -31,6 +31,7 @@ SCOPES_SONAR = "user-modify-playback-state user-read-playback-state"
 # Per fer les llistes "DJ + Genere" (llistes_dj.py)
 SCOPES_LLISTES = "playlist-modify-private playlist-modify-public"
 LIKED = "__liked__"
+NO_ES_SPOTIFY = "La resposta no és d'Spotify: potser el wifi et demana entrar en una pàgina abans de deixar-te navegar"
 UA_WEB = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
           "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
@@ -40,7 +41,20 @@ class ErrorSpotify(Exception):
         self.codi = codi
         self.missatge = missatge or ""
         self.espera = 0            # els segons que demana Spotify en un 429
-        Exception.__init__(self, "Spotify HTTP %s %s" % (codi, self.missatge))
+        Exception.__init__(self, self.frase())
+
+    def frase(self):
+        """El que llegeix l'usuari."""
+        m = self.missatge
+        if self.codi == 0:
+            return m or "Spotify no respon"
+        if self.codi == 429:
+            return "Spotify diu que li he fet massa consultes seguides. Espera una estona i torna-ho a provar"
+        if self.codi >= 500:
+            return "Spotify té problemes ara mateix (error %s). Torna-ho a provar d'aquí a una estona" % self.codi
+        if self.codi == 401:
+            return "Spotify no accepta la connexió. Torna a connectar-lo a Configuració > Spotify" + (" (%s)" % m if m else "")
+        return "Spotify ha dit que no (error %s%s)" % (self.codi, ": " + m if m else "")
 
 
 def _say(feina, msg):
@@ -69,7 +83,10 @@ def _token_request(camps, cid, secret):
         headers={"Authorization": "Basic " + auth,
                  "Content-Type": "application/x-www-form-urlencoded"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+        try:
+            return json.load(r)
+        except ValueError:
+            raise ErrorSpotify(0, NO_ES_SPOTIFY)
 
 
 PAGINA_OK = """<!doctype html><html lang="ca"><head><meta charset="utf-8"><title>Musica</title>
@@ -130,7 +147,7 @@ class Spotify:
                     raise ErrorSpotify(e.code, "Spotify no respon be ara mateix: torna-ho a provar d'aqui una estona.")
                 _say(self.feina, "   El permis d'Spotify ha caducat (HTTP %s). Cal tornar a fer login." % e.code)
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-                raise ErrorSpotify(0, "sense connexio amb Spotify (%s)" % getattr(e, "reason", e))
+                raise ErrorSpotify(0, "No tinc connexió amb Spotify: mira la connexió a Internet (%s)" % getattr(e, "reason", e))
         elif falten:
             _say(self.feina, "   Cal tornar a fer login a Spotify per donar un permis nou (%s)."
                  % ", ".join(sorted(falten)))
@@ -236,7 +253,10 @@ class Spotify:
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
                     cru = r.read()
-                    return json.loads(cru) if cru.strip() else {}
+                    try:
+                        return json.loads(cru) if cru.strip() else {}
+                    except ValueError:         # el wifi d'un hotel, un proxy...: no es Spotify qui contesta
+                        raise ErrorSpotify(0, NO_ES_SPOTIFY)
             except urllib.error.HTTPError as e:
                 if e.code == 429:
                     try:
@@ -261,7 +281,7 @@ class Spotify:
                 raise ErrorSpotify(e.code, cos)
             except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
                 if intent >= 2:
-                    raise ErrorSpotify(0, "sense connexio (%s)" % getattr(e, "reason", e))
+                    raise ErrorSpotify(0, "No tinc connexió amb Spotify: mira la connexió a Internet (%s)" % getattr(e, "reason", e))
                 time.sleep(2)
         raise ErrorSpotify(0, "Spotify no respon")
 

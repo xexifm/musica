@@ -18,7 +18,7 @@ import time
 from collections import Counter, defaultdict
 
 from . import config
-from .text import EXT_AUDIO, atoks, atoks_tot, art_tit_de_nom, keys_from, keys_titol, mateixa_versio
+from .text import EXT_AUDIO, atoks_de, atoks_tot, art_tit_de_nom, keys_from, keys_titol, mateixa_versio
 
 EXCLOU = {"_rebutjats", "_alternatives", "_per_confirmar"}
 
@@ -126,7 +126,7 @@ def info(p, cau=None):
     if e and "khz" in e and (e.get("s") == st.st_size or (e.get("re") and mateix_so)):
         d["khz"] = e["khz"]          # el so no ha canviat (nomes les etiquetes)
     if mateix_so:
-        for x in ("ft", "st", "stv", "em"):     # com sona (classifica, estils): no canvia en reescriure etiquetes
+        for x in ("ft", "st", "stv", "em", "fp"):     # com sona (classifica, estils): no canvia en reescriure etiquetes
             if e.get(x) is not None:
                 d[x] = e[x]
     if e and e.get("sid"):
@@ -141,7 +141,7 @@ def info(p, cau=None):
     return d
 
 
-_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d", "gu", "rd")
+_GUARDA = ("khz", "ft", "sid", "og", "st", "stv", "em", "d", "gu", "rd", "fp")
 
 
 def desa_genere_teu(p, genere):
@@ -228,6 +228,11 @@ def sid_de(p):
     return (e or {}).get("sid") or ""
 
 
+def empremtes_vives():
+    """Els ids d'empremta (empremta.py) de tots els fitxers coneguts."""
+    return {e.get("fp") for e in list(_carrega_cau().values()) if e.get("fp")}
+
+
 def desa_khz(p, khz):
     e = info(p)
     if e is not None:
@@ -239,6 +244,35 @@ def khz_de(p):
     return e.get("khz") if e else None
 
 
+def comprova_carpetes(c=None):
+    """Error clar si la carpeta de musica que tens configurada ha desaparegut (un disc extern desconnectat,
+       una carpeta amb el nom canviat). Abans el programa se la tornava a crear buida, creia que no tenies
+       res i ho tornava a baixar tot; i el rekordbox.xml i la memoria quedaven buits."""
+    k = config.carpetes(c)
+    col = k["coleccio"]
+    if not col:
+        return
+    base = k["base"] or os.path.dirname(col)
+    falta = base if not os.path.isdir(base) else ""
+    if not falta and not os.path.isdir(col):
+        v = os.path.normcase(col) + os.sep          # una de nova, encara per crear, no es cap problema
+        if any(os.path.normcase(p).startswith(v) for p in list(_carrega_cau())):
+            falta = col
+    if falta:
+        raise RuntimeError("No trobo la teva carpeta de música: %s. Si és en un disc extern, connecta'l; si l'has "
+                           "canviada de lloc o de nom, digues-me on és a Configuració > Carpetes. No he tocat res." % falta)
+
+
+def _per_nom(cau, arrels, vius):
+    """Les entrades de la memoria de fitxers que ja no son on eren, per (nom, mida)."""
+    out = {}
+    dins = [os.path.normcase(r) + os.sep for r in arrels if r]
+    for p, e in cau.items():
+        if p not in vius and e.get("s") and any(os.path.normcase(p).startswith(r) for r in dins) and not os.path.exists(p):
+            out[(os.path.basename(p).lower(), e["s"])] = p
+    return out
+
+
 def escaneja(arrels, feina=None):
     """Llista de (path, info) de tots els fitxers d'audio de les carpetes."""
     cau = _carrega_cau()
@@ -248,6 +282,19 @@ def escaneja(arrels, feina=None):
     out = []
     n = len(fitxers)
     t0 = time.time()
+    # un fitxer que has mogut tu amb l'explorador: la memoria el segueix (quina canco d'Spotify es, com
+    # sona, els kHz). Abans es perdia i s'havia de tornar a escoltar
+    vius = set(fitxers)
+    nous = [p for p in fitxers if p not in cau]
+    if nous:
+        moguts = _per_nom(dict(cau), arrels, vius)
+        for p in nous if moguts else []:
+            try:
+                vell = moguts.pop((os.path.basename(p).lower(), os.path.getsize(p)), None)
+            except OSError:
+                continue
+            if vell and vell in cau:
+                cau[p] = cau.pop(vell)
     for i, p in enumerate(fitxers, 1):
         if feina is not None:
             if i % 50 == 0:
@@ -256,8 +303,9 @@ def escaneja(arrels, feina=None):
         e = info(p, cau)
         if e is not None:
             out.append((p, e))
-    # treu de la memoria els fitxers que ja no hi son (de les carpetes mirades)
-    vius = set(fitxers)
+    # treu de la memoria els fitxers que ja no hi son (de les carpetes mirades que existeixen: amb el
+    # disc desconnectat no s'ha esborrat res)
+    arrels = [r for r in arrels if r and os.path.isdir(r)]
     for p in [p for p in list(cau) if p not in vius and any(
             os.path.normcase(p).startswith(os.path.normcase(r) + os.sep) for r in arrels if r)]:
         cau.pop(p, None)
@@ -278,6 +326,8 @@ class Index:
                   "k": keys_from(e.get("t") or stem) | keys_from(stem),
                   "a": atoks_tot(e.get("a", "")) | atoks_tot(stem),
                   "txt": "%s | %s" % (e.get("t") or "", stem)}
+            if not e.get("t") and " - " not in stem.replace("_", " ") and "-" in stem:
+                it["k"] |= keys_from(stem.split("-", 1)[1])          # "Darude-Sandstorm.mp3", sense etiquetes
             self.items.append(it)
             for k in it["k"]:
                 self.idx[k].append(it)
@@ -289,7 +339,7 @@ class Index:
     def busca(self, artistes, titol):
         """(path, mateixa_versio). Si nomes en tens una altra (un remix i es busca l'original, o al
            reves) torna aquella amb False."""
-        at = atoks(" ".join(artistes) if isinstance(artistes, (list, tuple)) else artistes)
+        at = atoks_de(artistes)
         altra = None
         for k in sorted(keys_titol(titol)):
             for c in self.idx.get(k, []):

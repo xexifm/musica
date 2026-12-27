@@ -101,7 +101,7 @@ def millors(f, paths, opcions=None):
     from . import opcions as op
     from .baixar import _semblanca, tandes, titol_simple
     from .comu import _durada
-    from .text import atoks, atoks_tot, keys_from, keys_titol, sa
+    from .text import atoks_de, atoks_tot, keys_from, keys_titol, sa
     cfg = config.carrega()
     esp = _espectre()
     if esp is None:
@@ -149,7 +149,7 @@ def millors(f, paths, opcions=None):
                 dur, dt = r.get("durada") or 0, t.get("dur") or 0
                 if dur and dt and abs(dur - dt) > 45:
                     return False
-                if atoks(" ".join(t["artists"])) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
+                if atoks_de(t["artists"]) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
                     return True
                 return bool(dur and dt and abs(dur - dt) <= 3)
             # el control de la baixada, pero no pitjor que la teva

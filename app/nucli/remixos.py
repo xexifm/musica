@@ -9,7 +9,7 @@ from . import biblioteca, config
 from . import opcions as op
 from .feines import Aturada, escriu_report
 from .soulseek import Sockseek
-from .text import atoks, atoks_tot, clau_canco, es_de_la_canco, keys_from, keys_titol, remix_de, sa, sense_prefix
+from .text import atoks_de, atoks_tot, clau_canco, es_de_la_canco, keys_from, keys_titol, remix_de, sa, sense_prefix
 from .baixar import Baixada, tandes, titol_simple
 from .comu import _carpetes, _durada, _ffmpeg
 
@@ -44,7 +44,7 @@ class Tinc:
     def de(self, artista, titol):
         """De qui son els remixos que tens d'aquesta canco (clau_remix)."""
         out = {clau_remix(q) for q in self.per_clau.get(clau_canco(artista, titol), [])}
-        at = atoks(artista)
+        at = atoks_de(artista)
         for x in keys_titol(titol):
             out |= {clau_remix(q) for arts, q in self.per_titol.get(x, []) if arts & at}
         return out

@@ -22,7 +22,7 @@ async function carregaMoure(forca) {
   if (forca || !S.moure) {
     estatCarpetes("bib", ["noves", "remixos"]);
     const e = await feina("per_moure", { altres: S.carp.bib.altres, _titol: "Llegint les carpetes" });
-    if (!teResultat(e)) { $("#mv-cont") && ($("#mv-cont").innerHTML = ""); return; }
+    if (!teResultat(e)) { $("#mv-cont") && ($("#mv-cont").innerHTML = noLlegida(e)); return; }
     S.moure = e.resultat; S.moure.altres = [...S.carp.bib.altres]; S.moureEdits = {}; S.moureTriades = new Set(S.moure.files.filter((f) => esNova(f) && !f.falta.length).map((f) => f.path));
     actualitzaXips();
   }

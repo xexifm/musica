@@ -286,10 +286,13 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   recorda dos mesos; si una font no contesta, t'ho diu. *Desfer l'últim* torna
   enrere cada *Aplicar* (fins als 5 últims), també la caràtula i el nom del
   fitxer, sense tocar el gènere ni l'energia.
-- **Duplicats**: agrupa les còpies de la mateixa cançó i proposa quedar-se la
-  de més qualitat (si empaten, la de `2 Música`). Pots triar **diverses carpetes**
-  alhora (p. ex. `2 Música` i `1 Noves`, per trobar una cançó nova que ja tenies)
-  i també altres carpetes de l'ordinador. Les altres van a la paperera de Windows.
+- **Duplicats**: escolta les cançons i en compara els noms per trobar les repetides, encara que
+  es diguin diferent («Asi Me Gusta» i «Así Me Gusta A Mi»). Les **segures** surten marcades i et
+  proposa quedar-te la de més qualitat; les altres van a la paperera de Windows. Les dubtoses (una
+  dura més, o es diuen igual però no sonen igual) surten a **Per mirar**, desmarcades i amb el motiu.
+  Si no ho són, clica *No és un duplicat* i no tornaran a sortir. Un remix no és un duplicat de
+  l'original. El gènere i l'energia de la que treus passen a la que es queda, si no en tenia. El
+  primer cop triga uns minuts; després ja les recorda.
 
 ### Segon pla
 Quan tanques la finestra, el programa **continua en segon pla**: les baixades

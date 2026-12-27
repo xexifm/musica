@@ -22,6 +22,11 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
   en obrir una pantalla, afegeix-lo tambe al mock.
 - `python3 proves/ui/fes_demo.py sortida.html` fa una DEMO de la finestra en un
   sol .html amb les dades del mock (per ensenyar-la o passar-la a Claude Design).
+- `proves/simulador/`: EL PROGRAMA DE DEBO amb internet i Soulseek falsos (`mon.py` contesta com Spotify, iTunes,
+  Deezer...; `sockseek.py` fa de sockseek; `biblioteca_sim.py` = una biblioteca plena de fitxers estranys).
+  `python3 proves/simulador/recorregut.py CARPETA` fa el cami sencer; `servidor.py CARPETA [port] [--buit] [--ple]`
+  l'obre en un navegador amb el nucli real. `net.falles` = [[tros d'URL, 429|500|"tall"|"brossa"..., vegades]] per fer
+  fallar el que vulguis. Fes-lo servir abans de dir que una cosa va be.
 - `MUSICA_DADES` canvia la carpeta de dades (les proves la posen a un temporal).
 
 ## Arquitectura
@@ -50,6 +55,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/soulseek.py` | sockseek: .conf temporal, lot CSV, `--print json-all`, enllac `slsk://`, millor font. |
 | `app/nucli/soundcloud.py` | Nomes descarregues obertes (`/tracks/{id}/download`). Mai streaming. |
 | `app/nucli/espectre.py` | Tall de frequencies (copiat tal qual del sistema antic) + espectrograma (substitueix l'Spek): JPEG 1600x1024 NOMES amb les dades (mitjana per columna, FFT 4096, 4:4:4); els eixos, les linies del tall i el cursor els dibuixa la finestra (`mostraEspectre` a `base.js`) perque surtin nitids. |
+| `app/nucli/empremta.py` | L'empremta d'una gravacio (Haitsma-Kalker, numpy): diu si dos fitxers son el mateix so. A disc a `empremtes.db`, l'id a la memoria ("fp"). |
 | `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
 | `app/web/` | La finestra: `index.html`, `estil.css` i `js/` (vanilla, sense dependencies, un fitxer per pantalla; `base.js` primer i `arrencada.js` l'ultim, comparteixen l'ambit global). |
 
@@ -566,6 +572,25 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Cada canco porta `sp`: "" (te id), "dubte" (+ `dubte`), "no" o "pendent". A la finestra, "Per confirmar" amb "Es
      aquesta" / "No" (`api.dj_confirma`). `actualitza` (sola, despres de moure) no espera ni torna a buscar les velles.
    - La cerca a les llistes de l'usuari nomes agafa l'id si es la mateixa versio (`idx.busca`, no `idx.te`).
+
+61. **Recorregut per tot el programa i duplicats** (27/12/2026; proves a `test_recorregut.py` i `test_duplicats.py`):
+   - **Duplicats** (report de l'usuari: "Asi Me Gusta" i "Así Me Gusta A Mi" de Chimo Bayo no sortien): abans calia que el
+     titol i l'artista fossin EXACTAMENT iguals, i nomes mp3. Ara s'escolten totes (`empremta`) i es miren tambe els noms
+     (`_noms`: igual / semblant). Mesurat: la mateixa gravacio recodificada, <= 0,13 de bits diferents; un remix, un
+     directe, un karaoke o una altra canco, > 0,28; `IGUAL` 0,20. SEGUR (marcat) = mateix so, nom compatible i
+     mateixa durada; la resta va a "Per mirar", desmarcada i amb el motiu. "No és un duplicat" ->
+     `duplicats_descartats.json`. En treure'n una, el genere, l'energia i el `sid` passen a la que es queda (`_hereta`), i si
+     la que s'ha de quedar ja no hi es no se'n treu cap. El primer cop triga (uns 0,5-1 s per canco i fil).
+   - **La carpeta de musica ha desaparegut** (disc desconnectat): `biblioteca.comprova_carpetes` a totes les feines menys
+     `SENSE_CARPETA` (api.py). Abans la tornava a crear buida i ho baixava tot. `escaneja` no esborra la memoria d'una
+     carpeta que no hi es, i segueix els fitxers moguts amb l'explorador (nom + mida).
+   - **Contrasenya de Soulseek dolenta** (`soulseek.refusat`): la cerca, Remixos i Tornar a buscar deien "0 resultats".
+   - **El mateix titol escrit diferent** (`text.iguala`, `_artista_junt`, `atoks_de`): Dont/Don't, &/and, TNT/T.N.T., P!nk...
+     constava com a no tinguda i es baixava repetida.
+   - Un remix d'un altre que dura igual ja no passa per l'original (`revisa_versio`); a Per triar, "una altra versió" l'ultima.
+   - Errors d'Spotify en paraules (`ErrorSpotify.frase`); el wifi d'un hotel (`NO_ES_SPOTIFY`); la proposta de generes sense
+     internet plega de seguida; una familia de genere que ja no existeix no atura les propostes.
+   - A la finestra, `noLlegida(e)`: "no ho he pogut llegir" no es el mateix que "no n'hi ha"; les taules amples es desplacen.
 
 ## Coses externes que canvien
 

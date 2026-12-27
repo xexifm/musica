@@ -54,7 +54,6 @@ from .etiquetar import (
     etiquetar_proposa,
     descarta_etiquetes)
 from .duplicats import (
-    clau_duplicat,
     duplicats_aplica,
     duplicats_proposa)
 from .cerca import (
@@ -100,7 +99,6 @@ __all__ = [
     "descarta_etiquetes",
     "etiquetar_aplica",
     "etiquetar_proposa",
-    "clau_duplicat",
     "duplicats_aplica",
     "duplicats_proposa",
     "cerca_soulseek",

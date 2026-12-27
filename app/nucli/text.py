@@ -59,14 +59,26 @@ def _curtes(parts):
     return {"=" + brut(p) for p in parts if brut(p) and (len(_nucli(p)) <= 2 or _nucli(p) in BADKEYS)}
 
 
+_SIGLES = re.compile(r"(?<![\w.])(?:\w\.){2,}\w?(?!\w)")
+
+
+def iguala(s):
+    """El mateix titol escrit d'una altra manera: "Don't Stop" = "Dont Stop", "Rock & Roll" = "Rock And
+       Roll" = "Rock 'n' Roll", "T.N.T." = "TNT". (Abans constava que no la tenies i es baixava repetida.)"""
+    s = _SIGLES.sub(lambda m: m.group(0).replace(".", ""), s or "")
+    s = re.sub(r"['\u2018\u2019`\u00b4]", "", s)
+    return re.sub(r"\s+(?:&|\+|n)\s+", " and ", s, flags=re.I)
+
+
 def keys_from(raw):
     """Les claus d'un FITXER (etiqueta o nom "Artista - Titol"): cada tros pot ser el titol.
        Per a un titol d'Spotify, keys_titol()."""
-    raw = raw or ""
+    raw = (raw or "").replace("_", " ")
     parts = _SEP.split(raw)
     out = {_nucli(raw)}
     for i in range(len(parts)):
         out.add(_nucli(parts[i]))
+        out.add(_nucli(iguala(parts[i])))
         out.add(_nucli(' - '.join(parts[i:])))
     return {k for k in out if len(k) > 2 and k not in BADKEYS} | _curtes(parts)
 
@@ -89,10 +101,11 @@ def keys_titol(titol):
        Beatles remasteritzada, el programa creia que ja les tenies totes i no les baixava mai."""
     titol = titol or ""
     parts = _SEP.split(titol)
-    out = {_nucli(titol), _nucli(parts[0])}
+    out = {_nucli(titol), _nucli(parts[0]), _nucli(iguala(parts[0]))}
     for i in range(1, len(parts)):
         if not es_cua(parts[i]):
             out.add(_nucli(parts[i]))
+            out.add(_nucli(iguala(parts[i])))
             out.add(_nucli(' - '.join(parts[i:])))
     out = {k for k in out if len(k) > 2 and k not in BADKEYS}
     return out or _curtes(parts[:1])
@@ -109,7 +122,24 @@ def atoks(a):
 
 def atoks_tot(a):
     """Totes: per al costat dels fitxers (que "U2 - One.mp3" case amb "U2", i no amb "Metallica")."""
-    return atoks(a) | set(brut(a).split())
+    return atoks(a) | set(brut(a).split()) | _artista_junt(a)
+
+
+def _artista_junt(a):
+    """El mateix nom escrit d'una altra manera: "P!nk" = "Pink", "Ke$ha" = "Kesha", "AC/DC" = "ACDC",
+       "JAY-Z" = "JayZ"."""
+    out = set()
+    for x in re.split(r"\s*[,;&|]\s*|\s+-\s+", a or ""):
+        out |= {w for w in brut(re.sub(r"(?<=\w)!(?=\w)", "i", x.replace("$", "s"))).split() if len(w) > 2 and w not in _NO_ARTISTA}
+        if 1 < len(brut(x).split()) <= 3:
+            out.add(brut(x).replace(" ", ""))
+    return out
+
+
+def atoks_de(artistes):
+    """Els artistes que es busquen (d'Spotify), tambe escrits d'una altra manera."""
+    llista = [artistes] if isinstance(artistes, str) else list(artistes or [])
+    return atoks(" ".join(llista)).union(*[_artista_junt(x) for x in llista])
 
 
 # --- quina versio es ("Levels" i "Levels - Skrillex Remix" no son la mateixa per punxar) ---
