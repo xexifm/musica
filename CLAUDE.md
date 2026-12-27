@@ -519,7 +519,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - **Energia** (`decideix_energia`): es una escala; a la puntuacio, els vots del grau del costat compten la
      meitat (abans quasi cap arribava a 7,5). Provat i descartat: regressio en lloc de veins (pitjor), altres K.
      L'encert real nomes se sap amb les cancons de l'usuari (`encert_energia`).
-   - Pendent de l'usuari: llistes que no son un estil ("80", "Italia") i acceptar soles les de nota molt alta.
+   - REBUTJAT per l'usuari (27/12), no ho tornis a proposar: aprendre de les seves llistes d'Spotify, llistes que
+     no son un estil ("80", "Italia") i acceptar soles les propostes de nota molt alta.
 
 ## Coses externes que canvien
 
