@@ -42,6 +42,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/classifica.py` | Genere i energia proposats: etiquetes d'internet (memoria per font) -> FAMILIES -> la llista de 8-10 generes de l'usuari (`agrupa`); com sona (`caracteristiques`, desat a la memoria "ft") + veins (`Veins`); `proposa`/`aplica`. |
 | `app/nucli/noves.py` | Revisar les noves: propostes preparades en acabar la baixada (`precalcula`), `revisa` i `aplica` (etiquetes + moure). |
 | `app/nucli/llistes_dj.py` | Llistes "DJ + Genere": `proposa` (NOMES 2 Musica, genere de l'etiqueta; + el que hi ha a ma a les llistes DJ; id d'Spotify per fitxer, `sid`), `actualitza` (sola despres de moure) i `crea` (llistes NOVES a Spotify, les del programa es reomplen: `llistes_dj.json`; despres el rekordbox.xml). |
+| `app/nucli/a_spotify.py` | Quina canco d'Spotify es un fitxer teu (regla 60): `compara`, `troba`, `Cercador` (paciencia amb el 429). |
 | `app/nucli/safata.py` | Icona de la safata (pystray) per al segon pla. |
 | `app/nucli/text.py` | Normalitzacio (kt, keys_from, atoks, puntua). Copiat del musica.py antic. |
 | `app/nucli/biblioteca.py` | Escaneig amb memoria cau (mtime+mida), index, tauler. Desa tambe els kHz. |
@@ -289,9 +290,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    les que ja va fer el programa es reomplen (PUT/POST `/playlists/{id}/items`, de
    100 en 100; `/tracks` si `/items` dona 404). Cal el permis
    `spotify.SCOPES_LLISTES` (`connecta(scopes_necessaris=...)` torna a fer login).
-   L'id d'una canco que nomes es en local es busca amb `dades._millor` i nomes si
-   `punts_10 >= PUNTS_ID` (7.5 de 10; una llista amb cancons equivocades es pitjor que una que
-   falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
+   L'id d'una canco que nomes es en local es busca a Spotify i nomes si es segura
+   (`a_spotify.troba`, regla 60; una llista amb cancons equivocades es pitjor que una que falti). Posar el genere a l'etiqueta nomes si l'usuari ho marca (regla 4).
    Les llistes DJ del programa TAMBE es llegeixen (`en_dj`): el que l'usuari hi posa a
    ma a Spotify es reparteix com la resta; si es d'un altre genere canvia de llista
    (`mou_de`, ho diu a la finestra i al registre).
@@ -552,6 +552,20 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      Amb `sid` no es busca pel nom ni es proposa titol (si es diferent, l'ha canviat l'usuari).
    - **Desfer**: `etiquetes.copia_tag` (l'etiqueta sencera, a `etiquetes_abans/`), `MAX_LOTS` lots, i nomes torna els
      camps canviats: abans tornava TOTS els camps de text i es perdia el genere i l'energia posats despres.
+
+60. **"No es a Spotify" quan si que hi es** (report de l'usuari, 27/12/2026; proves a `test_a_spotify.py`). Causes:
+   - Les llistes DJ feien servir `dades._millor` + `punts_10 >= 7.5` (la MATEIXA GRAVACIO, per copiar-ne etiquetes):
+     "Levels - Radio Edit", "- Remastered 2009", "(with ...)" o 12 s de diferencia quedaven fora. Ara `a_spotify.compara`:
+     mateixa canco + mateix artista = SEGURA; un remix per l'original (o al reves), un directe, un titol o artista
+     semblants = DUBTE amb motiu; karaoke o un altre artista = NO. Mesurat amb 406 cancons (cerca de Deezer fent
+     d'Spotify; 138 amb els noms d'iTunes): de 69% a 98%; amb la bona treta dels resultats, 3 de 234 acceptades, i les 3 ho eren.
+   - Un 429 d'Spotify deixava TOTES les que faltaven com a "no es a Spotify". Ara `Cercador` espera el `Retry-After`
+     (`ErrorSpotify.espera`, fins a 90 s) i va mes a poc a poc; si no pot, surten com a "sense buscar" i res es desa.
+   - El "no" es desava per sempre ("" a `spotify_ids.json`, que ara s'ignora). Ara `spotify_no_trobades.json`: 30 dies
+     (`DIES_NO`, `VERSIO_CERCA`), amb el dubte i els ids rebutjats.
+   - Cada canco porta `sp`: "" (te id), "dubte" (+ `dubte`), "no" o "pendent". A la finestra, "Per confirmar" amb "Es
+     aquesta" / "No" (`api.dj_confirma`). `actualitza` (sola, despres de moure) no espera ni torna a buscar les velles.
+   - La cerca a les llistes de l'usuari nomes agafa l'id si es la mateixa versio (`idx.busca`, no `idx.te`).
 
 ## Coses externes que canvien
 

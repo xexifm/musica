@@ -271,8 +271,11 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   passa a la llista bona (t'ho diu); si encara no l'has baixada, hi surt com a
   «esperant que arribi». El programa recorda **quina cançó d'Spotify és cada
   fitxer** (la que vas baixar, encara que després li canviïs el títol): així a la
-  llista hi va la mateixa i no una altra versió. Les que no troba a Spotify amb
-  prou seguretat només van al rekordbox. La primera vegada Spotify et demana un
+  llista hi va la mateixa i no una altra versió. Si a Spotify només
+  hi ha una cançó que **s'hi assembla** (un directe, un remix, un títol una mica
+  diferent) surt a **Per confirmar**: escolta-la i clica *És aquesta* o *No*. Les
+  que no hi són només van al rekordbox. Si Spotify talla per massa consultes, surten
+  com a **Sense buscar**: torna a clicar *Preparar les llistes* més tard. La primera vegada Spotify et demana un
   permís nou (modificar llistes).
 - **Dades d'Spotify** (abans *Etiquetes*): busca cada cançó a Spotify (o iTunes
   i MusicBrainz) i et proposa any, caràtula (les dues de costat), títol/artista i

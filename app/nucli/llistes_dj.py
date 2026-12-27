@@ -20,14 +20,15 @@ import re
 import time
 from collections import Counter
 
-from . import biblioteca, classifica, config
+from . import a_spotify, biblioteca, classifica, config
 from .comu import _arrels, fitxers_de
 from .feines import escriu_report
 from .spotify import LIKED, SCOPES_LLISTES, ErrorSpotify, Spotify
-from .text import artista_principal, clau_canco, kt, punts_10, sa
+from .text import clau_canco, kt, sa
 
 PREFIX = "DJ "
-PUNTS_ID = 7.5        # puntuacio minima (0-10, regla 46) per acceptar que un resultat d'Spotify es la teva canco
+DIES_NO = 30          # els dies que es recorda que una canco no s'ha trobat a Spotify (abans: per sempre)
+VERSIO_CERCA = 1      # si canvia la manera de buscar (a_spotify.py), el que no es va trobar es torna a mirar
 
 
 def prefix(cfg=None):
@@ -38,6 +39,11 @@ def prefix(cfg=None):
 
 def _ruta_ids():
     return config.ruta_dades("spotify_ids.json")
+
+
+def _ruta_no():
+    """{clau: {"v", "quan", "dubte": {canco, "motiu"} o None, "treu": [ids que l'usuari diu que no]}}"""
+    return config.ruta_dades("spotify_no_trobades.json")
 
 
 def _ruta_fetes():
@@ -148,8 +154,9 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                 kc = clau_versio(", ".join(t["artists"]), t["title"])
                 c = per_sid.get(t["id"]) or per_clau.get(kc)
                 if c is None and idx is not None:
-                    pth = idx.te(t["artists"], t["title"])
-                    c = per_path.get(pth) if pth else None
+                    # nomes si es la mateixa versio: si no, el teu original es quedava l'id d'un remix
+                    pth, mateixa = idx.busca(t["artists"], t["title"])
+                    c = per_path.get(pth) if pth and mateixa else None
                 if c is None:
                     if not dj:
                         continue          # no es a 2 Musica: encara no va a cap llista DJ
@@ -188,8 +195,12 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
             f.say("   %d encara no tenen un genere de la teva llista: te'l proposo." % len(falten))
             r = classifica.proposa(f, paths=falten, camps=("genere",), parcial=False, report=False)
             propostes = {x["path"]: x["genere"] for x in r["propostes"] if x.get("genere")}
-    sense_id_buscar = not sp.te_credencials()
-    cerques = 0
+    no_trobades = config.llegeix_json(_ruta_no(), {}) or {}
+    prefix_rmx = (cfg.get("etiquetes") or {}).get("prefix_remix", "")
+    cercador = a_spotify.Cercador(sp, dorm=lambda s: _dorm(f, s), avisa=f.say, paciencia=amb_internet)
+    if not sp.te_credencials():
+        cercador.plegat = "Spotify no està connectat"
+    cerques, fallades = 0, 0
     for i, c in enumerate(locals_, 1):
         f.comprova()
         if i % 10 == 1:
@@ -214,39 +225,75 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
             f.say("   %s - %s: era a %s, pero l'etiqueta diu %s -> canvia de llista" % (
                 c["artista"], c["titol"], ", ".join(pref + g for g in c["mou_de"]), c["subgenere"]))
         if not c["id"]:
-            if ids.get(c["clau"]) is not None:
+            memoria = no_trobades.get(c["clau"]) or {}
+            recent = (memoria.get("v") == VERSIO_CERCA and time.time() - memoria.get("quan", 0) < DIES_NO * 86400)
+            if ids.get(c["clau"]):
                 c["id"] = ids[c["clau"]]
-            elif not sense_id_buscar:
+            elif recent or (not amb_internet and c["clau"] in ids):
+                # (en posar-les al dia soles no es tornen a buscar totes les d'abans: es fa a la pantalla)
+                c["dubte"] = memoria.get("dubte")
+                c["sp"] = "dubte" if c.get("dubte") else ("no" if recent else "pendent")
+            elif cercador.plegat:
+                c["sp"] = "pendent"
+            else:
                 try:
-                    c["id"] = _busca_id(sp, c) or ""
-                    ids[c["clau"]] = c["id"]
+                    m, grau, motiu = a_spotify.troba(cercador, c["artista"], c["titol"], c.get("dur") or 0, c["nom"],
+                                                     prefix_rmx, memoria.get("treu") or ())
                     cerques += 1
+                    if grau == a_spotify.SEGURA:
+                        c["id"] = ids[c["clau"]] = m["id"]
+                        no_trobades.pop(c["clau"], None)
+                    else:
+                        c["dubte"] = dict({k_: m.get(k_) for k_ in ("id", "title", "artists", "dur")}, motiu=motiu) \
+                            if m else None
+                        c["sp"] = "dubte" if m else "no"
+                        no_trobades[c["clau"]] = {"v": VERSIO_CERCA, "quan": time.time(), "dubte": c["dubte"],
+                                                  "treu": memoria.get("treu") or []}
                     if cerques % 25 == 0:
                         _desa_ids(ids)
+                        _desa_no(no_trobades, ids)
                 except ErrorSpotify as e:
-                    f.say("   [!] Spotify: %s. Les que falten les buscare la propera vegada." % e)
-                    sense_id_buscar = True
+                    # un error no vol dir que no hi sigui: no es desa, i nomes es plega si no hi ha res a fer
+                    c["sp"] = "pendent"
+                    fallades += 1
+                    if cercador.plegat:
+                        f.say("   [!] %s. Les que falten no les he pogut buscar: torna-hi mes tard." % cercador.plegat)
+                    elif fallades <= 5:
+                        f.say("   [!] %s - %s: %s" % (c["artista"], c["titol"], e))
             if c["id"]:
                 biblioteca.desa_sid(c["path"], c["id"])
         cancons.append(_publica(c))
     _desa_ids(ids)
+    _desa_no(no_trobades, ids)
     biblioteca.desa_cau()
     f.progres(len(locals_), len(locals_), "")
 
     per_gen = Counter(g for c in cancons if c["de"] in ("etiqueta", "llista") for g in c["generes"])
     sense = [c for c in cancons if c["de"] not in ("etiqueta", "llista")]
-    no_sp = [c for c in cancons if not c["id"]]
+    no_sp = [c for c in cancons if c["sp"] == "no"]
+    dubtes = [c for c in cancons if c["sp"] == "dubte"]
+    pendents = [c for c in cancons if c["sp"] == "pendent"]
+    res["plegat"] = cercador.plegat if pendents else ""
     f.say("")
     for g in res["generes"]:
         f.say("   %-24s %5d" % (pref + g, per_gen.get(g, 0)))
     f.say("   %d sense un genere de la teva llista a l'etiqueta (no hi van fins que l'hi posis)." % len(sense))
-    f.say("   %d no son a Spotify (o no les he trobat): nomes al rekordbox." % len(no_sp))
+    if dubtes:
+        f.say("   %d per confirmar: a Spotify hi ha una canco que s'hi assembla." % len(dubtes))
+    if pendents:
+        f.say("   %d sense buscar a Spotify%s." % (len(pendents), (": " + cercador.plegat) if cercador.plegat else ""))
+    f.say("   %d no trobades a Spotify: nomes al rekordbox." % len(no_sp))
     escriu_report(f, "Proposta de llistes DJ", [
-        ("Cancons", len(cancons)), ("Sense genere de la llista", len(sense)), ("No trobades a Spotify", len(no_sp))] +
+        ("Cancons", len(cancons)), ("Sense genere de la llista", len(sense)), ("No trobades a Spotify", len(no_sp)),
+        ("Per confirmar", len(dubtes)), ("Sense buscar a Spotify", len(pendents))] +
         [(pref + g, per_gen.get(g, 0)) for g in res["generes"]], [
         ("SENSE GENERE DE LA LLISTA", "", ["   %s - %s  (%s)" % (c["artista"], c["titol"], c["genere_etiqueta"] or "-")
                                           for c in sense]),
-        ("NO TROBADES A SPOTIFY", "", ["   %s - %s" % (c["artista"], c["titol"]) for c in no_sp])])
+        ("NO TROBADES A SPOTIFY", "", ["   %s - %s  [%s s]" % (c["artista"], c["titol"], c["dur"] or "?") for c in no_sp]),
+        ("PER CONFIRMAR", "", ["   %s - %s  [%s s]  ->  %s - %s  [%s s]  (%s)" % (
+            c["artista"], c["titol"], c["dur"] or "?", ", ".join(c["dubte"]["artists"] or []), c["dubte"]["title"],
+            c["dubte"]["dur"], c["dubte"]["motiu"]) for c in dubtes]),
+        ("SENSE BUSCAR A SPOTIFY", "", ["   %s - %s" % (c["artista"], c["titol"]) for c in pendents])])
     return res
 
 
@@ -281,27 +328,56 @@ def actualitza(f):
         return None
 
 
-def _busca_id(sp, c):
-    """L'id d'Spotify d'una canco que nomes tens en local (o None si no es segur)."""
-    from . import dades
-    res = sp.cerca("%s %s" % (artista_principal(c["artista"]), c["titol"]), 10)
-    if not res:
-        return None
-    m = dades._millor(res, c["artista"], c["titol"], c.get("dur") or 0, True)
-    return m.get("id") if m and punts_10(m.get("punts", 0)) >= PUNTS_ID else None
+def _dorm(f, segons):
+    fi = time.time() + segons
+    while time.time() < fi:
+        f.comprova()                      # Aturar ha de respondre tambe mentre s'espera
+        time.sleep(min(0.5, max(0.01, fi - time.time())))
+
+
+def confirma(path, sid, clau="", si=True):
+    """L'usuari diu si la canco d'Spotify dels dubtes es la seva. Si no ho es, no se li torna a oferir."""
+    if not sid or not (clau or path):
+        return False
+    clau = clau or clau_versio(*biblioteca.art_tit(path))
+    with config.canvia_json(_ruta_no(), {}) as d:
+        if si:
+            d.pop(clau, None)
+        else:
+            treu = [x for x in (d.get(clau) or {}).get("treu") or [] if x != sid] + [sid]
+            d[clau] = {"v": VERSIO_CERCA, "quan": time.time(), "dubte": None, "treu": treu}
+    if si:
+        with config.canvia_json(_ruta_ids(), {}) as ids:
+            ids[clau] = sid
+        if path:
+            biblioteca.desa_sid(path, sid)
+            biblioteca.desa_cau()
+    return True
 
 
 def _publica(c):
+    c["sp"] = "" if c.get("id") else c.get("sp") or "pendent"
     return {k: c.get(k) for k in ("clau", "artista", "titol", "path", "nom", "id", "generes", "de",
-                                  "punts", "alternatives", "genere_etiqueta", "llistes", "subgenere", "en_dj", "mou_de")}
+                                  "punts", "alternatives", "genere_etiqueta", "llistes", "subgenere", "en_dj", "mou_de",
+                                  "sp", "dubte", "dur")}
 
 
 def _desa_ids(ids):
     """Suma els trobats als que hi ha (una baixada en pot haver afegit mentrestant)."""
     with config.canvia_json(_ruta_ids(), {}) as d:
         for k, v in ids.items():
-            if v or k not in d:
+            if v:
                 d[k] = v
+
+
+def _desa_no(no, ids):
+    """El que s'ha buscat ara (sense trepitjar el que l'usuari hagi confirmat mentrestant)."""
+    with config.canvia_json(_ruta_no(), {}) as d:
+        for k, v in no.items():
+            if v.get("quan", 0) > (d.get(k) or {}).get("quan", 0):
+                d[k] = v
+        for k in [k for k in d if ids.get(k)]:
+            del d[k]
 
 
 def recorda_id(artista, titol, sid):
@@ -310,7 +386,7 @@ def recorda_id(artista, titol, sid):
     if not sid:
         return
     with config.canvia_json(_ruta_ids(), {}) as ids:
-        ids[clau_canco([artista], titol)] = sid
+        ids[clau_versio(artista, titol)] = sid
 
 
 # ---------------------------------------------------------------------------

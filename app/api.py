@@ -118,6 +118,10 @@ class Api:
         """Les llistes DJ que ja ha fet el programa a Spotify (per ensenyar-les)."""
         return {"fetes": llistes_dj.llistes_fetes(), "prefix": llistes_dj.prefix()}
 
+    def dj_confirma(self, path, sid, clau="", si=True):
+        """A les llistes DJ: "Es aquesta" (si) o "No" per a una canco d'Spotify que s'hi assembla."""
+        return llistes_dj.confirma(path, sid, clau, si)
+
     def busca_antic(self):
         return config.busca_sistema_antic()
 

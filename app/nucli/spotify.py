@@ -39,6 +39,7 @@ class ErrorSpotify(Exception):
     def __init__(self, codi, missatge=""):
         self.codi = codi
         self.missatge = missatge or ""
+        self.espera = 0            # els segons que demana Spotify en un 429
         Exception.__init__(self, "Spotify HTTP %s %s" % (codi, self.missatge))
 
 
@@ -238,12 +239,14 @@ class Spotify:
                     return json.loads(cru) if cru.strip() else {}
             except urllib.error.HTTPError as e:
                 if e.code == 429:
-                    if intent >= 1:
-                        raise ErrorSpotify(429, "Too Many Requests")
                     try:
                         espera = int(e.headers.get("Retry-After", "3"))
                     except Exception:
                         espera = 3
+                    if intent >= 1:
+                        err = ErrorSpotify(429, "Too Many Requests")
+                        err.espera = espera
+                        raise err
                     time.sleep(min(espera, 6) + 1)
                     continue
                 if e.code >= 500 and intent < 2 and metode in ("GET", "PUT"):   # un ensopec d'Spotify
@@ -389,12 +392,12 @@ class Spotify:
 
     def troba_id(self, artista, titol, durada=0):
         """L'id d'Spotify d'una canco que tens en local (per escoltar-la a Spotify)."""
-        from . import dades
-        res = self.cerca("%s %s" % (artista, titol), 10)
-        if not res:
-            return None
-        t = dades._millor(res, artista, titol, durada or 0, False) if artista else None
-        return (t or res[0]).get("id")
+        from . import a_spotify
+        if not artista:
+            return (self.cerca(titol, 10) or [{}])[0].get("id")
+        prefix = (config.carrega().get("etiquetes") or {}).get("prefix_remix", "")
+        t, _grau, _motiu = a_spotify.troba(lambda q: self.cerca(q, 10), artista, titol, durada or 0, prefix=prefix)
+        return t["id"] if t else None
 
     def cerca(self, q, limit=10):
         d = self.api("/search?type=track&limit=%d&q=%s" % (min(limit, 10), urllib.parse.quote(q)))
