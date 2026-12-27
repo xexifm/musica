@@ -571,11 +571,29 @@ def versio():
         return {"commit": "", "data": "", "missatge": "", "branca": "", "git": False}
 
 
+BRANCA_VELLA = "refs/heads/claude/wonderful-rubin-rrzc53"      # com es deia la principal fins al 27/12/2026
+
+
+def passa_a_main():
+    """La branca principal ara es diu main. Les instal.lacions d'abans segueixen el nom vell i es quedarien sense
+       actualitzacions: se'ls canvia la branca (els fitxers no es toquen). Actualitzar.bat fa el mateix."""
+    b = _git("symbolic-ref", "--short", "HEAD", timeout=15).stdout.strip()
+    if not b or _git("config", "--get", "branch.%s.merge" % b, timeout=15).stdout.strip() != BRANCA_VELLA:
+        return False
+    if _git("rev-parse", "-q", "--verify", "origin/main", timeout=15).returncode != 0:
+        return False
+    if _git("branch", "-q", "--set-upstream-to=origin/main", timeout=15).returncode != 0:
+        return False
+    _git("branch", "-m", "main", timeout=15)          # (si ja n'hi havia una, es queda amb el nom vell: no hi fa res)
+    return True
+
+
 def hi_ha_actualitzacio():
     """Quants canvis nous hi ha a GitHub (0 si cap, None si no ho se)."""
     try:
-        if _git("fetch", "--quiet", timeout=60).returncode != 0:
+        if _git("fetch", "--quiet", "origin", timeout=60).returncode != 0:
             return None
+        passa_a_main()
         r = _git("rev-list", "--count", "HEAD..@{u}", timeout=15)
         return int(r.stdout.strip()) if r.returncode == 0 else None
     except Exception:

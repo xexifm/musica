@@ -232,6 +232,13 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   dius el contrari, només es canvia l'etiqueta: si canviessis el nom del fitxer, el
   rekordbox no el trobaria i l'hauries de tornar a localitzar. Després, al
   rekordbox, fes *Reload Tag*. Es pot desfer des de Dades d'Spotify.
+  Les **versions llargues** porten «Extended» al comentari: al rekordbox les veus a la
+  columna *Comments* i, a Biblioteca, les trobes buscant `extended`.
+- **No m'agrada** (la paperera de cada fila, a Biblioteca i a Revisar les noves, o el
+  botó per a les marcades): el fitxer va a la paperera de Windows i la cançó no es torna
+  a baixar, encara que segueixi a les teves llistes d'Spotify. També surt de les llistes
+  DJ. Si l'esborres amb l'explorador, en canvi, es tornarà a baixar. Per recuperar-la:
+  Configuració › Ignorades.
 - **Gènere i energia**: primer et proposa **la teva llista de gèneres** (uns 10,
   tan diferents entre ells com es pugui, escoltant la teva música i mirant què
   diu internet dels teus artistes). Cada gènere té **1 a 3 subgèneres**: per
@@ -243,7 +250,8 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   poses un que no, l'editor t'avisa). Si una cançó no encaixa en cap subgènere,
   l'etiqueta és el gènere sol. La llista la reanomenes, ajuntes o treus i la
   deses. Després, per a cada cançó, et proposa el **subgènere** i l'**energia**
-  (+1 a +5, aprenent de les teves cançons que ja en tenen: com sonen). El programa es
+  (+2 a +5, aprenent de les teves cançons que ja en tenen: com sonen; el +1 és per a les de
+  tancar el set i el poses tu: ni se n'aprèn ni es proposa). El programa es
   posa a prova amb les teves cançons i et diu **quantes n'encerta**.
   Escolta-les (▶, Spotify, espectre) i aplica les que vulguis. El que desmarques
   o descartes no te'l torna a proposar, i el que apliques li serveix per encertar

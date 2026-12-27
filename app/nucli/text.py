@@ -470,5 +470,14 @@ def titols_canco(artista, titol, remix=False):
     return [net, "%s (%s)" % (net, versio or "Original")]
 
 
+_LLARGA = re.compile(r"[\(\[\-\u2013][^\(\)\[\]]*\bextended\b|\bextended (?:\w+ )?(?:re-?mix|mix|version|edit)\b|\bclub (?:mix|version|edit)\b|"
+                     r"\blong (?:mix|version)\b|\bfull[- ]length\b|\b12 ?(?:''|\"|\u2033|inch\b)", re.I)
+
+
+def es_llarga(nom, dur=0):
+    """El nom diu que es la versio llarga (amb entrada i sortida per barrejar)? Si dura menys de 4 minuts, no ho es."""
+    return bool(_LLARGA.search(nom or "")) and not re.search(r"\bradio\b", nom, re.I) and (not dur or dur >= 240)
+
+
 def nom_canco(artista, titol):
     return netexja(" - ".join(x for x in (artista, titol) if x))

@@ -145,7 +145,7 @@ VISTES.config = async (anar) => {
     ${sec("cerca", "Botigues", "Les que surten al botó de comprar de cada cançó de la Cerca.",
       grup("", fila("On es pot aconseguir", "Les de subscripció (DJcity, ZIPDJ, VOLUMO) obren la web: allà cal entrar amb el teu compte.", `<div class="pastilles" id="cf-botigues">${Object.entries(BOTIGUES).map(([kk, b]) => `<span class="pastilla ${(c.botigues || []).includes(kk) ? "on" : ""}" data-v="${kk}">${h(b.nom)}</span>`).join("")}</div>`)))}
 
-    ${sec("ignorades", `Cançons ignorades <span class="sec-n">${ign.length}</span>`, "A Llistes, el botó Ignorar fa que una cançó no te la torni a proposar. Aquí les pots recuperar.",
+    ${sec("ignorades", `Cançons ignorades <span class="sec-n">${ign.length}</span>`, "A Llistes, el botó Ignorar i, a Biblioteca o a Revisar les noves, «No m'agrada» (que també esborra el fitxer) fan que una cançó no es torni a baixar. Aquí les pots recuperar.",
       `<div class="targeta">${ign.length ? `<table class="taula"><tbody>${ign.slice(0, 200).map((x) => `<tr><td><b>${h(x.titol)}</b> <span class="suau">${h((x.artistes || []).join(", "))}</span></td><td class="apagat petit">${h(x.quan)}</td><td class="acc"><button class="btn petit" data-desig="${h(x.clau)}">Recuperar</button></td></tr>`).join("")}</tbody></table>` : `<p class="suau">Cap.</p>`}</div>`)}
 
     ${sec("programa", "Programa", "",

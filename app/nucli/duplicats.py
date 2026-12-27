@@ -291,7 +291,10 @@ def resol(f, conserva, treu):
         emplena = {c: nova[x] for c, x in (("titol", "t"), ("artista", "a"), ("genere", "g"), ("energia", "al"), ("any", "y"))
                    if nova.get(x) and not vella.get(x) and (c != "energia" or biblioteca.energia(nova[x]))}
         cap = etiquetes.any_i_caratula(conserva)[1] if etiquetes.es_mp3(conserva) and not vella.get("c") else None
+        from .noms import llarga_nova
+        llarga = llarga_nova(conserva, treu)
         etiquetes.copia_etiquetes(treu, conserva)
+        etiquetes.marca_llarga(conserva, llarga)
         if emplena:
             etiquetes.escriu_camps(conserva, emplena)          # el que a la teva li faltava
         if cap:
@@ -373,8 +376,10 @@ def _hereta(conserva, treu):
     a, b = biblioteca.info(conserva) or {}, biblioteca.info(treu) or {}
     camps = {c: b[x] for c, x in (("genere", "g"), ("energia", "al")) if b.get(x) and not a.get(x)
              and (x == "g" or re.fullmatch(r"\+?\d", b[x].strip()))}
+    from .noms import llarga_nova
     if camps:
         etiquetes.escriu_camps(conserva, camps)
+    if (llarga_nova(conserva, treu) and etiquetes.marca_llarga(conserva)) or camps:
         biblioteca.oblida(conserva)
     if b.get("sid") and not a.get("sid"):
         biblioteca.desa_sid(conserva, b["sid"])

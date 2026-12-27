@@ -14,7 +14,7 @@ def test_revisa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):  # noqa: F811
     col, nov = base / "2 Música", base / "1 Noves"
     for i in range(12):
         _mp3(str(col / ("fort%d.mp3" % i)), mp3_bo, "Fisher", "Fort %d" % i, "+5", "Tech House")
-        _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+1", "Català")
+        _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+2", "Català")
     a = _mp3(str(nov / "a.mp3"), mp3_bo, "Fisher", "Nova", genere="Deep House")   # genere bo, sense energia
     b = _mp3(str(nov / "b.mp3"), to_greu, "Txarango", "Tranquil·la")             # sense res
     config.actualitza({"carpetes": {"base": str(base)}, "moure": {"qualitat_ok": False}, "classificacio": {"generes": [
@@ -38,7 +38,7 @@ def test_revisa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):  # noqa: F811
     assert set(per) == {"a.mp3", "b.mp3"} and r["te_llista"]
     assert "p_genere" not in per["a.mp3"]                      # el genere ja es de la llista: no es toca
     assert per["a.mp3"]["p_energia"]["proposat"] == "+5"
-    assert per["b.mp3"]["p_genere"]["proposat"] == "Català" and per["b.mp3"]["p_energia"]["proposat"] == "+1"
+    assert per["b.mp3"]["p_genere"]["proposat"] == "Català" and per["b.mp3"]["p_energia"]["proposat"] == "+2"
     assert set(per["b.mp3"]["falta"]) == {"genere", "energia"}
 
     # aplicar i moure d'un cop (la que no queda llesta no es mou)

@@ -9,7 +9,7 @@ import re
 from . import biblioteca, config, etiquetes
 from .comu import _durada, mou_amb_paciencia
 from .feines import escriu_report
-from .text import (art_tit_de_nom, artista_canco, atoks, brut, nom_canco, parts_titol, remix_de, sa, sense_prefix, titols_canco,
+from .text import (art_tit_de_nom, artista_canco, atoks, brut, es_llarga, nom_canco, parts_titol, remix_de, sa, sense_prefix, titols_canco,
                    unic, versio_de)
 
 _COPIA = re.compile(r"\s\(\d\)$")
@@ -36,6 +36,25 @@ def on_va(carpeta, artista, titol, ext=".mp3", dur=0, remix=False, propi=None):
         if mateixa(p, artista, titol, dur):
             return p, t, True
     return unic(p), t, False
+
+
+def llarga_nova(nou, vell="", nom=""):
+    """El fitxer 'nou' es una versio llarga? Ho diu el seu nom original o la seva etiqueta; si no diu res, la que
+       substitueix, si dura el mateix. (S'ha de mirar ABANS de copiar-hi les etiquetes de l'altra.)"""
+    d = _durada(nou)
+    if es_llarga(nom or os.path.basename(nou), d) or etiquetes.es_marcada(etiquetes.comentari(nou)):
+        return True
+    dv = _durada(vell) if vell else 0
+    return bool(d and dv and abs(d - dv) <= 15 and etiquetes.es_marcada(etiquetes.comentari(vell)))
+
+
+def falta_marca(p, e):
+    """Una versio llarga (pel nom, l'etiqueta o el nom que tenia a Soulseek) que encara no porta la marca al Comentari."""
+    if not etiquetes.es_mp3(p):
+        return False
+    origen = re.split(r"[\\/]", (e.get("og") or {}).get("r") or "")[-1]
+    return any(es_llarga(x, e.get("d") or 0) for x in (os.path.splitext(os.path.basename(p))[0], e.get("t") or "", origen)) \
+        and not etiquetes.es_marcada(biblioteca.comentari_de(p))
 
 
 # ---------------------------------------------------------------------------
@@ -79,6 +98,15 @@ def proposta(p, e, pref="REMIX", es_remix=False):
     return None if out["nom_igual"] and not out["titol"] and not out["artista"] else out
 
 
+def _proposta(p, e, pref, es_remix):
+    """proposta() + la marca de les versions llargues ("llarga"), que s'ha de posar abans que el nom deixi de dir-ho."""
+    x, llarga = proposta(p, e, pref, es_remix), falta_marca(p, e)
+    if llarga and not x:
+        nom = os.path.basename(p)
+        x = {"nou": nom, "alternatiu": nom, "titol": None, "artista": None, "nom_igual": True}
+    return dict(x, llarga=llarga) if x else None
+
+
 def _fora(cfg, k):
     """Els que no es toquen: les copies de la festa (festa.json en te la ruta) i els que esperen una versio millor a Per triar."""
     from . import festa, opcions
@@ -98,7 +126,7 @@ def pendents(items, cfg=None):
     for p, e in items:
         if fora(p):
             continue
-        x = proposta(p, e, pref, os.path.normcase(p).startswith(rem))
+        x = _proposta(p, e, pref, os.path.normcase(p).startswith(rem))
         if x:
             x.pop("alternatiu")
             out.append(dict(x, path=p, nom=os.path.basename(p), abans_titol=e.get("t", ""), abans_artista=e.get("a", "")))
@@ -124,7 +152,7 @@ def aplica(f, canvis):
             f.progres(i - 1, len(canvis), os.path.basename(p))
             if not os.path.isfile(p) or fora(p):
                 continue
-            x = proposta(p, biblioteca.info(p) or {}, pref, os.path.normcase(p).startswith(rem))
+            x = _proposta(p, biblioteca.info(p) or {}, pref, os.path.normcase(p).startswith(rem))
             if not x:
                 continue
             try:
@@ -163,9 +191,11 @@ def _una(f, p, x, fitxer, fets, no, copia):
         else:
             no.append({"nom": os.path.basename(p), "motiu": "ja hi ha «%s»" % x["nou"]})
             return
-    if not camps and desti == p:
+    llarga = x.get("llarga")
+    if not camps and not llarga and desti == p:
         return
-    it = {"path": p, "abans": p, "canvis": ["titol"] if camps else [], "tag": etiquetes.copia_tag(p) if camps else b""}
+    it = {"path": p, "abans": p, "canvis": (["titol"] if camps else []) + (["comentari"] if llarga else []),
+          "tag": etiquetes.copia_tag(p) if camps or llarga else b""}
     if desti != p:
         mou_amb_paciencia(p, desti)
         biblioteca.mou_fitxer(p, desti)
@@ -173,7 +203,10 @@ def _una(f, p, x, fitxer, fets, no, copia):
     copia.append(it)
     if camps:
         etiquetes.escriu_camps(desti, camps)
+    if llarga:
+        etiquetes.marca_llarga(desti)
+    if camps or llarga:
         biblioteca.oblida(desti)
     fets.append({"path": desti, "abans": os.path.basename(p), "nom": os.path.basename(desti), "titol": camps.get("titol") or ""})
-    f.say("   %s  ->  %s%s" % (os.path.basename(p), os.path.basename(desti) if desti != p else "(etiqueta) " + (camps.get("titol") or ""),
-                               ""))
+    que = os.path.basename(desti) if desti != p else ("(etiqueta) " + (camps.get("titol") or camps.get("artista"))) if camps else ""
+    f.say("   %s  ->  %s%s" % (os.path.basename(p), que, "  [Comentari: %s]" % etiquetes.LLARGA if llarga else ""))

@@ -70,6 +70,15 @@ if errorlevel 1 (
   exit 1
 )
 
+REM --- la branca principal ara es diu main: les instal.lacions d'abans seguien el nom vell ---
+for /f "delims=" %%b in ('git symbolic-ref --short HEAD') do (
+  for /f "delims=" %%m in ('git config --get branch.%%b.merge') do (
+    if "%%m"=="refs/heads/claude/wonderful-rubin-rrzc53" (
+      git rev-parse -q --verify origin/main >nul 2>&1 && git branch -q --set-upstream-to=origin/main && git branch -m main
+    )
+  )
+)
+
 REM --- canvis locals al codi: copia de seguretat ---
 set "BRUT="
 for /f "delims=" %%f in ('git status --porcelain --untracked-files=no') do set "BRUT=1"

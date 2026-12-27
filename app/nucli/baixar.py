@@ -14,7 +14,7 @@ from . import biblioteca, config, dades, etiquetes, noms, opcions
 from . import opcions as opcions_mod      # dins de baixar(), 'opcions' es el parametre
 from .feines import escriu_report
 from .soulseek import SILENCI_REINTENT, SenseResposta, Sockseek, fitxers_mp3
-from .text import art_tit_de_nom, artista_canco, atoks_de, atoks_tot, brut, clau_canco, iguala, keys_from, keys_titol, mateixa_versio, remix_de, sa, titol_net, versio_de
+from .text import art_tit_de_nom, artista_canco, atoks_de, atoks_tot, brut, clau_canco, es_llarga, iguala, keys_from, keys_titol, mateixa_versio, remix_de, sa, titol_net, versio_de
 from .comu import (_bitrate, _carpetes, _durada, _espectre, _ffmpeg, _spotify_si_pot,
                    _tags_fitxer, mou, mou_amb_paciencia, posa_al_lloc, qualitat_tupla, track_publica)
 from .llistes import compara
@@ -212,6 +212,10 @@ class Baixada:
                 t["_ok"] = True               # i no cal tornar-la a buscar a les passades seguents
                 return self.rebutja(fitxer, "duplicat: ja hi ha una copia igual o millor")
         orig_gen, ruta = _genere_original(fitxer), self.rutes.get(os.path.basename(fitxer).lower(), "")
+        # la versio llarga es marca al Comentari (el nom ja no ho diu): regla 65
+        dur = _durada(fitxer)
+        llarga = any(es_llarga(x, dur) for x in (t["title"], re.split(r"[\\/]", ruta)[-1], t.get("_nom_original") or
+                                                 os.path.basename(fitxer)))
         try:
             if substitueix:
                 posa_al_lloc(fitxer, desti)          # la d'abans, a la paperera (regla 7)
@@ -227,6 +231,8 @@ class Baixada:
             etiquetes.escriu_nova(desti, artist, titol, t.get("year"), cover)
             if teu:
                 etiquetes.escriu_camps(desti, teu)
+            if llarga:
+                etiquetes.marca_llarga(desti)
             self.f.say("   OK  %s" % nom)
         except Exception as e:
             self.f.say("   ??  %s  (baixada be, pero no he pogut etiquetar-la: %s)" % (nom, e))

@@ -43,8 +43,10 @@ from .feines import Aturada, escriu_report
 from .text import artista_principal, sa, versio_de
 
 ENERGIES = ["+1", "+2", "+3", "+4", "+5"]
+# El +1 no diu com sona: l'usuari el posa a les de tancar el set (27/12/2026). No se n'apren ni es proposa mai.
+ENERGIES_SO = ENERGIES[1:]
 MINIM_DEFECTE = 7.5
-VERSIO = 2             # si canvia la manera de proposar, les propostes preparades (noves.py) es refan
+VERSIO = 3             # si canvia la manera de proposar, les propostes preparades (noves.py) es refan
 K_VEINS = 12
 
 # ---------------------------------------------------------------------------
@@ -1749,7 +1751,7 @@ def decideix_energia(vots):
     # l'energia mitjana dels veins (mes estable quan els vots es reparteixen)
     mitjana = sum(int(x[1]) * w for x, w in vots.items())
     if pes < 0.5:
-        en = "+%d" % max(1, min(5, int(round(mitjana))))
+        en = "+%d" % max(2, min(5, int(round(mitjana))))
         pes = vots.get(en, pes)
     n = int(en[1])
     return en, min(1.0, pes + 0.5 * sum(vots.get("+%d" % k, 0.0) for k in (n - 1, n + 1))), mitjana
@@ -1879,7 +1881,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
     X_em, y_em, y_em_sub = [], [], []
     totes = fitxers_de(base)
     teus = _generes_teus(totes, mapa, cfg)
-    mostra_ = [p for p in totes if p in teus or biblioteca.energia((biblioteca.info(p) or {}).get("al")) in ENERGIES]
+    mostra_ = [p for p in totes if p in teus or biblioteca.energia((biblioteca.info(p) or {}).get("al")) in ENERGIES_SO]
     per_artista = PerArtista()
     for p in teus:
         per_artista.afegeix(p, biblioteca.art_tit(p)[0], mapa[biblioteca.info(p)["g"].strip().lower()])
@@ -1901,7 +1903,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                 continue
             e = biblioteca.info(p) or {}
             en = biblioteca.energia(e.get("al"))
-            if en in ENERGIES:
+            if en in ENERGIES_SO:
                 idx.setdefault(os.path.normcase(p), {})["en"] = len(y_en)
                 X_en.append(ft)
                 y_en.append(en)
@@ -1937,7 +1939,7 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
             f.say("   De les que tenen %.1f punts o mes (%d): %d%% exactes, %d%% amb un grau de marge." % (
                 minim, x["segures"], x["segures_exacte"], x["segures_un"]))
     if vol_en and v_en is None:
-        f.say("   Per proposar l'energia em calen almenys 20 cancons teves que ja en tinguin.")
+        f.say("   Per proposar l'energia em calen almenys 20 cancons teves amb energia de +2 a +5.")
 
     # --- les propostes ---
     cat = genere_catala(generes)
@@ -1994,7 +1996,8 @@ def _proposa_2(f, cfg, cl, generes, mapa, per_nom, minim, vol_gen, vol_en, arrel
                         hi_ha = True
                 elif 10 * pes >= minim:
                     biblioteca.desa_genere_teu(p, sub)       # ja el tenia i hi estem d'acord: tambe ensenya
-        if vol_en and v_en is not None and ft is not None and (totes_energia or not fila["energia_actual"]):
+        if vol_en and v_en is not None and ft is not None and (totes_energia and
+                fila["energia_actual"] != "+1" or not fila["energia_actual"]):
             vots = v_en.vota(ft, estils.vector(p) if model else None, jo.get("en"))
             if vots:
                 en, pes, mitjana = decideix_energia(vots)

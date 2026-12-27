@@ -79,6 +79,44 @@ def _escriu_no_mp3(path, camps):
     a.save()
 
 
+LLARGA = "Extended"      # al davant del Comentari de les versions llargues (el rekordbox l'ensenya a la columna Comments)
+
+
+def comentari(path):
+    """El camp Comentari del fitxer ("" si no en te)."""
+    try:
+        if es_mp3(path):
+            from mutagen.id3 import ID3
+            return next((str(c.text[0]).strip() for c in ID3(path).getall("COMM") if not c.desc and c.text), "")
+        from mutagen import File as MFile
+        return str(((MFile(path, easy=True) or {}).get("comment") or [""])[0]).strip()
+    except Exception:
+        return ""
+
+
+def es_marcada(comentari_):
+    return (comentari_ or "").lower().startswith(LLARGA.lower())
+
+
+def marca_llarga(path, si=True):
+    """Posa (o treu) "Extended" al davant del Comentari; el que ja hi havia es conserva. Torna si ha canviat res."""
+    ara = comentari(path)
+    if es_marcada(ara) == si or not es_mp3(path):
+        return False
+    nou = (LLARGA + (" - " + ara if ara else "")) if si else ara[len(LLARGA):].lstrip(" -")
+    from mutagen import id3
+    try:
+        tags = id3.ID3(path)
+    except id3.ID3NoHeaderError:
+        tags = id3.ID3()
+    for c in [c for c in tags.getall("COMM") if not c.desc]:
+        tags.pop(c.HashKey, None)
+    if nou:
+        tags.add(id3.COMM(encoding=3, lang="eng", desc="", text=nou))
+    desa(tags, path)
+    return True
+
+
 def escriu_nova(path, artist, title, year, cover_bytes, conserva_bpm=False):
     """Deixa nomes titol, artista, any i caratula."""
     from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TDRC, APIC
@@ -128,12 +166,15 @@ def any_i_caratula(path):
 def brossa(path):
     from mutagen.id3 import ID3
     try:
-        return sorted(set(k.split(":")[0] for k in ID3(path).keys()) - CONSERVAR)
+        tags = ID3(path)
+        # (el "Extended" que hi posa el programa no es brossa)
+        return sorted(set(k.split(":")[0] for k in tags.keys() if k.split(":")[0] != "COMM" or
+                          any(str(x) != LLARGA for x in tags[k].text)) - CONSERVAR)
     except Exception:
         return []
 
 
-FRAMES = {"titol": ("TIT2", "TPE1"), "any": ("TDRC", "TYER", "TDAT"), "caratula": ("APIC",)}   # (brossa: la resta)
+FRAMES = {"titol": ("TIT2", "TPE1"), "any": ("TDRC", "TYER", "TDAT"), "caratula": ("APIC",), "comentari": ("COMM",)}   # (brossa: la resta)
 
 
 def copia_tag(path, amb_caratula=False):
@@ -151,16 +192,19 @@ def copia_tag(path, amb_caratula=False):
 
 
 def aplica(path, nou_titol=None, nou_artista=None, nou_any=None, nova_caratula=None, treu_brossa=False):
-    from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TDRC, APIC
+    from mutagen.id3 import ID3, ID3NoHeaderError, TIT2, TPE1, TDRC, APIC, COMM
     try:
         tags = ID3(path)
     except ID3NoHeaderError:
         tags = ID3()
     fets = []
     if treu_brossa:
+        llarga = es_marcada(comentari(path))
         for k in list(tags.keys()):
             if k.split(":")[0] not in CONSERVAR:
                 del tags[k]
+        if llarga:
+            tags.add(COMM(encoding=3, lang="eng", desc="", text=LLARGA))
         fets.append("treta brossa")
     if nou_titol is not None:
         tags.delall("TIT2")

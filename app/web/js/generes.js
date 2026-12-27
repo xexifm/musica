@@ -10,7 +10,7 @@ S.genLim = 300;
 
 VISTES.generes = async () => {
   const cl = S.ini.config.classificacio || {};
-  vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, de gèneres ben diferents) i l'<b>energia</b> (+1 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "biblioteca") + `
+  vista().innerHTML = capEina("Gènere i energia", "Et proposo el <b>gènere</b> (d'una llista teva, de gèneres ben diferents) i l'<b>energia</b> (+2 a +5) de cada cançó. Escolta-la i decideix: no es toca res fins que no ho apliques.", "biblioteca") + `
     <div class="targeta mb" id="g-llista"></div>
     <div class="targeta mb" id="g-dj"></div>
     <div class="targeta mb"><div class="barra-carpetes mb"><span class="suau">Carpetes:</span>${triaCarpetes("generes", ["noves", "coleccio"])}</div>
@@ -253,7 +253,7 @@ function marcaPerDefecte(props) {
     }
   }
 }
-const EXPLICA_GEN = `És com de segur n'estic. Per al <b>gènere</b> miro com sona la cançó i què en diu internet (junts, tres quartes parts), les 12 cançons teves que sonen més semblant (una quarta part) i, si en tens, el gènere que has posat a altres cançons del mateix artista (fins a la meitat). El que no encaixa amb cap gènere de la teva llista resta punts. Si un artista canta en <b>català</b> ho miro pels títols dels seus discos. Provat amb gairebé 3.800 cançons d'artistes coneguts: de les que passen de 7,5 n'encerto 9 de cada 10. Per a l'<b>energia</b>, les cançons teves que sonen més semblant (les d'un grau més o menys compten la meitat). <b>10</b> = totes les pistes diuen el mateix · <b>7,5</b> = gairebé segur · <b>5</b> = la meitat: hi ha una altra opció gairebé igual de probable · <b>menys de 5</b> = molt dubtós. El <b>subgènere</b> té la seva pròpia puntuació, dins del gènere (la petita, després de ›): si és baixa et proposo el gènere sol.`;
+const EXPLICA_GEN = `És com de segur n'estic. Per al <b>gènere</b> miro com sona la cançó i què en diu internet (junts, tres quartes parts), les 12 cançons teves que sonen més semblant (una quarta part) i, si en tens, el gènere que has posat a altres cançons del mateix artista (fins a la meitat). El que no encaixa amb cap gènere de la teva llista resta punts. Si un artista canta en <b>català</b> ho miro pels títols dels seus discos. Provat amb gairebé 3.800 cançons d'artistes coneguts: de les que passen de 7,5 n'encerto 9 de cada 10. Per a l'<b>energia</b>, les cançons teves que sonen més semblant (les d'un grau més o menys compten la meitat). El <b>+1</b> no el proposo mai ni n'aprenc: és per a les de tancar el set i el poses tu. <b>10</b> = totes les pistes diuen el mateix · <b>7,5</b> = gairebé segur · <b>5</b> = la meitat: hi ha una altra opció gairebé igual de probable · <b>menys de 5</b> = molt dubtós. El <b>subgènere</b> té la seva pròpia puntuació, dins del gènere (la petita, després de ›): si és baixa et proposo el gènere sol.`;
 // el desplegable del gènere: cada gènere amb els seus subgèneres (el que es posa a l'etiqueta)
 function opcionsGenere(actual) {
   const arbre = generesDesats().map((g) => ({ nom: g.nom, subs: [...new Set([g.nom, ...g.subgeneres.map((x) => x.nom)])] }));
@@ -282,7 +282,7 @@ function pintaPropostesGen() {
   const nMarcats = props.reduce((s, p) => s + ["genere", "energia"].filter((k) => p[k] && G.dec[p.path][k].on).length, 0);
   const ap = G.apresos;
   c.innerHTML = `<div class="fila mb"><h2 style="margin:0">${G.buscant ? `<span class="vinil petit gira" style="display:inline-block;vertical-align:middle"><span></span></span> ` : ""}${num(props.length)} propostes</h2>
-      ${ap ? `<span class="suau petit">Aprenc de ${num(ap.energia)} cançons teves amb energia i ${num(ap.genere)} amb un dels teus gèneres.${G.encert_energia ? ` <span title="Amago l'energia de ${num(G.encert_energia.n)} cançons teves i miro si la torno a endevinar (comparant ${h(G.encert_energia.com)}).">Energia: n'encerto el <b>${G.encert_energia.exacte}%</b> exactes i el <b>${G.encert_energia.un}%</b> amb un grau de marge.</span>` : ""}</span>` : ""}
+      ${ap ? `<span class="suau petit">Aprenc de ${num(ap.energia)} cançons teves amb energia (de +2 a +5) i ${num(ap.genere)} amb un dels teus gèneres.${G.encert_energia ? ` <span title="Amago l'energia de ${num(G.encert_energia.n)} cançons teves i miro si la torno a endevinar (comparant ${h(G.encert_energia.com)}).">Energia: n'encerto el <b>${G.encert_energia.exacte}%</b> exactes i el <b>${G.encert_energia.un}%</b> amb un grau de marge.</span>` : ""}</span>` : ""}
 </div>
     <div class="targeta"><div class="mb">${filtrePunts("gen", m, S.genAmaga, EXPLICA_GEN)}</div>
     ${props.length ? `<table class="taula g-taula"><thead><tr><th>Cançó</th><th>Gènere</th><th>Energia</th><th></th></tr></thead><tbody>

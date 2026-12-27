@@ -68,7 +68,7 @@ function pregunta(titol, text, botons) {
 const confirma = (titol, text, ok = "D'acord") => pregunta(titol, text, [{ text: "Cancel·lar", valor: false, cls: "fantasma" }, { text: ok, valor: true, cls: "prim" }]);
 
 /* ------------------------------------------------------------------ feines */
-const LLEUGERES = ["noves", "noves_dup", "festa_fitxers", "etiquetar_aplica", "classifica_aplica", "generes_reanomena", "generes_al_dia", "substitueix", "tria_opcio", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
+const LLEUGERES = ["no_magrada", "noves", "noves_dup", "festa_fitxers", "etiquetar_aplica", "classifica_aplica", "generes_reanomena", "generes_al_dia", "substitueix", "tria_opcio", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
 
 // Una feina que ha acabat, o que s'ha aturat o ha fallat pero porta el que havia fet fins aleshores
 const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].includes(e.estat));
@@ -292,6 +292,28 @@ function aturaReproductor() {
 function deixaAnar(paths) {
   if (S.sonant && (paths || []).includes(S.sonant)) aturaReproductor();
 }
+/* "No m'agrada": el fitxer a la paperera i la cançó no es torna a baixar, encara que segueixi a les llistes d'Spotify */
+async function noMagrada(paths) {
+  if (!paths.length) return toast("Marca alguna cançó.", "avis");
+  const nom = (p) => p.split(/[\\/]/).pop().replace(/\.\w+$/, "");
+  if (!(await confirma(paths.length === 1 ? "Eliminar la cançó" : `Eliminar ${num(paths.length)} cançons`, `${paths.length === 1 ? `<b>${h(nom(paths[0]))}</b> anirà` : `${paths.slice(0, 8).map((p) => `<b>${h(nom(p))}</b>`).join("<br>")}${paths.length > 8 ? `<br>i ${num(paths.length - 8)} més` : ""}<br><br>Aniran`} a la paperera de Windows i no ${paths.length === 1 ? "la" : "les"} tornaré a baixar, encara que segueixi${paths.length === 1 ? "" : "n"} a les teves llistes d'Spotify. Si canvies d'idea: Configuració › Ignorades.`, "Eliminar"))) return;
+  deixaAnar(paths);
+  const e = await feina("no_magrada", { paths, _titol: `Eliminant ${paths.length === 1 ? nom(paths[0]) : paths.length + " cançons"}` });
+  if (!teResultat(e)) return;
+  const fora = new Set(e.resultat.fets), no = e.resultat.no;
+  S.tauler = null; S.comparacio = null;
+  if (S.moure) {
+    S.moure.files = S.moure.files.filter((f) => !fora.has(f.path)); S.moure.noms = (S.moure.noms || []).filter((x) => !fora.has(x.path));
+    S.moure.repetits = (S.moure.repetits || []).filter((x) => !fora.has(x.path));
+    fora.forEach((p) => { S.moureTriades.delete(p); delete S.moureEdits[p]; });
+  }
+  if (S.nov) { S.nov.files = S.nov.files.filter((f) => !fora.has(f.path)); S.nov.files.forEach((f) => { if (f.dup) f.dup = f.dup.filter((x) => !fora.has(x.path)); }); }
+  if (fora.size) toast(`${fora.size === 1 ? "Eliminada: és" : `${num(fora.size)} eliminades: són`} a la paperera i no ${fora.size === 1 ? "la" : "les"} tornaré a baixar.`, "ok");
+  if (no.length) toast(`No he pogut eliminar ${h(no[0].nom)}: ${h(no[0].motiu)}`, "err");
+  actualitzaXips();
+  if (S.vista === "moure" && S.moure) pintaMoure();
+  if (S.vista === "noves" && S.nov) pintaNoves();
+}
 function lligaReproductor() {
   const a = audio(), pos = $("#rp-pos"), vol = $("#rp-vol");
   const pinta = (el) => el.style.setProperty("--p", (100 * el.value) / el.max + "%");
@@ -385,14 +407,15 @@ function botoSpotify(t, path = "") {
   const dades = { id: t.id || "", a: (t.artists || [t.artista || ""]).join(" "), t: t.title || t.titol || "", p: path };
   return `<button class="ico spotify" title="Escoltar a Spotify" data-spotify='${q(dades)}'>${ico("spotify")}</button>`;
 }
-function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusca = true, mp3tag = true, carpeta = true } = {}) {
+function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusca = true, mp3tag = true, carpeta = true, treu = false } = {}) {
   const actual = S.sonant === p, sona = actual && !audio().paused;
   return `<button class="ico ${actual ? "actual" : ""} ${sona ? "sona" : ""}" title="Escoltar" data-play='${q(p)}'>${sona ? ONES + ico("pausa") : ico("play")}</button>` +
     (spotify ? botoSpotify(track || {}, p) : "") +
     (espectre ? `<button class="ico" title="Veure l'espectre (qualitat)" data-espectre='${q(p)}'>${ico("espectre")}</button>` : "") +
     (rebusca ? `<button class="ico" title="Tornar-la a buscar (si és dolenta)" data-rebusca='${q(p)}'>${ico("refresca")}</button>` : "") +
     (mp3tag && S.ini.programes.mp3tag ? `<button class="ico" title="Obrir amb Mp3tag (només aquesta)" data-mp3tag='${q(p)}'>${ico("tag")}</button>` : "") +
-    (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "");
+    (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "") +
+    (treu ? `<button class="ico" title="No m'agrada: eliminar-la i no tornar-la a baixar" data-nomagrada='${q(p)}'>${ico("paperera")}</button>` : "");
 }
 function capEina(titol, desc, seccio, accions = "") {
   return `<div class="cap"><div><h1>${titol}</h1><p>${desc}</p></div><div class="accions">${accions}
@@ -506,11 +529,12 @@ function barres(dades, max) {
 }
 
 document.addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-play],[data-spotify],[data-espectre],[data-rebusca],[data-mp3tag],[data-mostra],[data-url],[data-copia],[data-cfg],[data-carpeta]");
+  const b = e.target.closest("[data-play],[data-spotify],[data-espectre],[data-rebusca],[data-mp3tag],[data-mostra],[data-url],[data-copia],[data-cfg],[data-carpeta],[data-nomagrada]");
   if (!b) return;
   e.stopPropagation();
   if (b.dataset.play) reprodueix(JSON.parse(b.dataset.play), b);
   else if (b.dataset.spotify) obreSpotify(JSON.parse(b.dataset.spotify));
+  else if (b.dataset.nomagrada) noMagrada([JSON.parse(b.dataset.nomagrada)]);
   else if (b.dataset.rebusca) tornaABuscar([JSON.parse(b.dataset.rebusca)]);
   else if (b.dataset.espectre) mostraEspectre(JSON.parse(b.dataset.espectre));
   else if (b.dataset.mostra) api().mostra(JSON.parse(b.dataset.mostra));

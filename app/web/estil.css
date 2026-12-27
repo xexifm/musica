@@ -743,6 +743,9 @@ th.ordena.on { color: var(--cia); }
 .punts-escala .etiqueta:not(:first-child) { margin-left: 8px; }
 .etiqueta.punts { font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
 .nv-taula .khz { grid-template-columns: 70px 40px; }
+.taula.moure .khz { grid-template-columns: 64px 40px; }
+/* 6 o 7 botons per fila: mes junts, que no tapin la columna del costat */
+.taula.moure td.acc .ico, .nv-taula td.acc .ico { width: 27px; }
 .nv-taula td.acc { white-space: nowrap; }
 .nv-dades { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
 .nv-dada { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -769,7 +772,14 @@ th.ordena.on { color: var(--cia); }
   .targeta > .taula td.acc { position: sticky; right: -10px; background: var(--fons2); z-index: 1; }
   .taula td:has(> .canco) .canco { min-width: 0; width: 170px; }
   .taula td:has(> .canco) { max-width: none; width: auto; }
+  .taula .khz { grid-template-columns: 44px; }
   .taula .khz .pista { display: none; }
+  .taula.moure td, .taula.moure th { padding-left: 3px; padding-right: 3px; }
+  .taula.moure th { letter-spacing: 0; }
+  .taula.moure .ed[data-c="titol"] { min-width: 104px !important; }
+  .taula.moure .ed[data-c="artista"], .taula.moure .ed[data-c="genere"] { min-width: 88px !important; }
+  .taula.moure .ed { padding-left: 6px; padding-right: 4px; }
+  .taula.moure td.acc .ico { width: 25px; }
 }
 .avis-disc { border-color: var(--avis); }
 .avis-disc .suau { margin-top: 6px; overflow-wrap: anywhere; }

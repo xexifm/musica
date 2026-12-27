@@ -120,6 +120,8 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
     idx = biblioteca.Index([(c["path"], biblioteca.info(c["path"]) or {}) for c in locals_]) if locals_ else None
     per_path = {c["path"]: c for c in locals_}
 
+    from .llistes import Ignorades
+    ign = Ignorades()
     # --- 2. Spotify: l'id exacte de cada una i el que has posat a ma a les llistes DJ ---
     sp = Spotify(f, cfg)
     if sp.te_credencials() and (de_spotify or gen_de_llista):
@@ -148,6 +150,7 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                     no_tocar.append(dj)
                 continue
             esperant = 0
+            posades = set((fetes.get(dj) or {}).get("teves") or [])
             for t in tr:
                 if not t.get("id") or not t.get("title"):
                     continue
@@ -160,6 +163,11 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                 if c is None:
                     if not dj:
                         continue          # no es a 2 Musica: encara no va a cap llista DJ
+                    # la hi va posar el programa perque la tenies, i ja no hi es (l'has eliminada): fora. Abans es
+                    # prenia per una de posada a ma i no se n'anava mai de la llista d'Spotify
+                    if t["id"] in posades or ign.te(t):
+                        f.say("   %s - %s: ja no la tens -> fora de %s" % (", ".join(t["artists"]), t["title"], l["nom"]))
+                        continue
                     # l'has posada a ma en una llista DJ i encara no es a 2 Musica:
                     # es queda on l'has posada fins que hi arribi
                     c = {"clau": kc, "artista": ", ".join(t["artists"]), "titol": t["title"], "path": "",
@@ -406,6 +414,8 @@ def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True, no_tocar
     for g in no_tocar or []:
         f.say("   [!] %s: no l'he pogut llegir sencera i no la toco. Torna-ho a provar mes tard." % (pref + g))
     llistes = [l for l in llistes if (l.get("ids") or l["genere"] in fetes) and l["genere"] not in (no_tocar or [])]
+    k = config.carpetes(cfg)
+    meus = {biblioteca.sid_de(p) for p in (fitxers_de([k["coleccio"]]) if os.path.isdir(k.get("coleccio") or "") else [])}
     if llistes:
         f.say("== Fent les llistes a Spotify ==")
         sp.connecta(permet_login=permet_login, scopes_necessaris=SCOPES_LLISTES)
@@ -417,7 +427,8 @@ def crea(f, llistes, etiquetes=None, rekordbox=True, permet_login=True, no_tocar
         f.progres(i - 1, len(llistes), nom)
         pid, nova = _llista(sp, None if g in (esborrades or []) else fetes.get(g, {}).get("id"), nom, len(uris))
         _omple(sp, pid, uris)
-        fetes[g] = {"id": pid, "nom": nom, "n": len(uris), "quan": time.time()}
+        fetes[g] = {"id": pid, "nom": nom, "n": len(uris), "quan": time.time(),
+                    "teves": [x for x in dict.fromkeys(l["ids"]) if x and x in meus]}      # hi son perque les tens
         config.escriu_json(_ruta_fetes(), fetes)
         f.say("   %s %-24s %4d cancons" % ("NOVA " if nova else "AL DIA", nom, len(uris)))
         resum.append({"genere": g, "nom": nom, "id": pid, "n": len(uris), "nova": nova,

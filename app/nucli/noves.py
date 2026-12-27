@@ -164,7 +164,16 @@ def _llista(cfg=None):
     return hashlib.md5(json.dumps(g, sort_keys=True).encode("utf-8")).hexdigest()[:12]
 
 
-def _valida(entrada, e, llista):
+def _apres():
+    """De quantes cancons classificades per l'usuari s'apren ara mateix."""
+    x = classifica.estat()
+    return x["teus"] + x["energia"]
+
+
+def _valida(entrada, e, llista, apres=None):
+    # n'ha classificat unes quantes mes des d'aleshores: ara es pot proposar millor
+    if entrada and apres is not None and apres > 1.15 * entrada.get("ap", 0) + 10:
+        return False
     if not entrada or entrada.get("m") != e.get("m") or entrada.get("s") != e.get("s") or entrada.get("ll") != llista:
         return False
     if entrada.get("genere") or entrada.get("energia"):
@@ -179,11 +188,11 @@ def _calcula(f, paths, cau):
         return
     r = classifica.proposa(f, paths=paths, parcial=False, report=False)
     per = {_clau(x["path"]): x for x in r["propostes"]}
-    llista = _llista()
+    llista, apres = _llista(), _apres()
     for p in paths:
         e = biblioteca.info(p) or {}
         x = per.get(_clau(p))
-        cau[_clau(p)] = {"m": e.get("m"), "s": e.get("s"), "ll": llista, "quan": time.time(),
+        cau[_clau(p)] = {"m": e.get("m"), "s": e.get("s"), "ll": llista, "quan": time.time(), "ap": apres,
                          "genere": (x or {}).get("genere"), "energia": (x or {}).get("energia")}
     # nomes el que encara existeix
     for c in [c for c in cau if not os.path.isfile(c)]:
@@ -215,10 +224,10 @@ def revisa(f):
         f.say("   (No he pogut mirar si ja en tens alguna: %s)" % e)
     res["avisos"] += _dades(f, files)
     cau = config.llegeix_json(_ruta(), {}) or {}
-    falten, llista = [], _llista(cfg)
+    falten, llista, apres = [], _llista(cfg), _apres()
     for x in files:
         vg, ve = _necessita(x, gok)
-        if (vg or ve) and not _valida(cau.get(_clau(x["path"])), biblioteca.info(x["path"]) or {}, llista):
+        if (vg or ve) and not _valida(cau.get(_clau(x["path"])), biblioteca.info(x["path"]) or {}, llista, apres):
             falten.append(x["path"])
     if falten:
         f.say("== Proposant genere i energia per a %d cancons noves ==" % len(falten))

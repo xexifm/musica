@@ -652,6 +652,22 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - Arreglar els que ja te: Biblioteca > "Arreglar els noms". A 2 Musica, per defecte NOMES l'etiqueta: en reanomenar el fitxer,
      el rekordbox el perd (Relocate). No toca les copies de la festa ni les que esperen a Per triar.
 
+65. **Versions llargues, "No m'agrada", energia +1 i la branca main** (demanat per l'usuari, 27/12/2026; proves a `test_ronda17.py`):
+   - **Extended**: el nom ja no ho diu (regla 64), i es marca al Comentari (COMM, "Extended" al davant; el que hi hagi es conserva):
+     `etiquetes.marca_llarga`, `text.es_llarga` (ho ha de dir el nom o la ruta de Soulseek i durar 4 min o mes). Es posa en baixar, en
+     arreglar els noms (`noms.falta_marca`) i, en substituir un fitxer, la marca es la del NOU (`noms.llarga_nova`, abans de copiar
+     les etiquetes). No es brossa. Surt al rekordbox.xml (Comments) i a Biblioteca (cercar "extended"). `biblioteca.comentari_de` = memoria.
+   - **No m'agrada** (`llistes.no_magrada`, paperera a Biblioteca i Revisar les noves; `noMagrada` a base.js): el fitxer a la paperera i la
+     canco a `ignorades.json` amb `eliminada` i l'id. `llistes.Ignorades.te` la reconeix com es reconeix "ja la tens" (el nom del
+     fitxer no es el d'Spotify). Esborrar-la amb l'explorador NO la ignora: es torna a baixar.
+   - **Llistes DJ**: una canco eliminada no se n'anava mai d'Spotify (es prenia per "posada a ma, esperant"). `llistes_dj.json` desa
+     `teves` = els ids que hi son perque la tens; si ja no hi es, fora. Les posades a ma es queden.
+   - **Energia +1 = "per tancar el set"**, no diu com sona: `ENERGIES_SO` (+2..+5) es l'unic que s'apren i es proposa, i una de +1 no
+     es discuteix mai. Les propostes de Revisar les noves es refan si n'ha classificat un 15% (i 10) mes (`noves._apres`).
+   - **La branca principal es `main`** (abans `claude/wonderful-rubin-rrzc53`). Les instal.lacions velles segueixen aquell nom:
+     `sistema.passa_a_main` i `Actualitzar.bat` les canvien. El nom vell s'ha de quedar a GitHub (amb aquest codi o un de mes nou)
+     fins que tots els ordinadors, tambe el de l'amic, s'hagin actualitzat un cop: si no, es queden sense actualitzacions sense dir res.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

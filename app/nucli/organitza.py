@@ -26,7 +26,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 
-from . import biblioteca, config, sistema
+from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .text import EXT_AUDIO, sa, unic
 
@@ -211,6 +211,7 @@ def _fila(p, e, cfg, k, gok=None):
         "titol": e.get("t", ""), "artista": e.get("a", ""), "album": e.get("al", ""),
         "energia": biblioteca.energia(e.get("al")), "genere": e.get("g", ""), "any": e.get("y", ""),
         "khz": e.get("khz"), "br": e.get("br", 0), "caratula": bool(e.get("c")),
+        "llarga": etiquetes.es_marcada(biblioteca.comentari_de(p)),
         "falta": biblioteca.camps_que_falten(e, m["obligatoris"], minim, gok),
     }
 
@@ -506,7 +507,7 @@ def exporta_rekordbox(f):
         ET.SubElement(col, "TRACK", TrackID=str(i), Name=e.get("t") or os.path.splitext(os.path.basename(p))[0],
                       Artist=e.get("a", ""), Album=e.get("al", ""), Genre=e.get("g", ""),
                       Kind=_kind(p), Size=str(e.get("s", 0)), TotalTime=str(e.get("d", 0)),
-                      Year=(e.get("y") or "")[:4], BitRate=str(e.get("br", 0)), SampleRate="44100",
+                      Comments=biblioteca.comentari_de(p), Year=(e.get("y") or "")[:4], BitRate=str(e.get("br", 0)), SampleRate="44100",
                       Location=location(p))
     pls = ET.SubElement(arrel, "PLAYLISTS")
     root = ET.SubElement(pls, "NODE", Type="0", Name="ROOT", Count="1")

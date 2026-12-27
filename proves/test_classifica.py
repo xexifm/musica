@@ -96,7 +96,7 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     col, noves = base / "2 Música", base / "1 Noves"
     for i in range(12):
         _mp3(str(col / ("fort%d.mp3" % i)), mp3_bo, "Fisher", "Fort %d" % i, "+5", "Tech House")
-        _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+1", "Català")
+        _mp3(str(col / ("suau%d.mp3" % i)), to_greu, "Txarango", "Suau %d" % i, "+2", "Català")
     for p in col.iterdir():                     # els ha posat l'usuari (dels que ja venien no se n'apren)
         biblioteca.desa_genere_teu(str(p), "Tech House" if p.name.startswith("fort") else "Català")
     a = _mp3(str(noves / "a.mp3"), mp3_bo, "Fisher", "Nova", genere="Deep House")
@@ -119,7 +119,7 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     assert per["a.mp3"]["genere"]["proposat"] == "Tech House" and per["a.mp3"]["genere"]["genere"] == "House"
     assert per["a.mp3"]["genere"]["punts_sub"] >= 7 and per["a.mp3"]["energia"]["proposat"] == "+5"
     assert r["arbre"][0] == {"nom": "House", "subs": ["Tech House", "Deep House", "House"]}
-    assert per["b.mp3"]["genere"]["proposat"] == "Català" and per["b.mp3"]["energia"]["proposat"] == "+1"
+    assert per["b.mp3"]["genere"]["proposat"] == "Català" and per["b.mp3"]["energia"]["proposat"] == "+2"
     assert per["a.mp3"]["energia"]["punts"] >= 9 and per["b.mp3"]["genere"]["punts"] >= 7.5
     assert biblioteca.info(a).get("ft")                               # com sona, a la memoria
     # aplicar nomes el marcat; el descartat no es torna a proposar
@@ -129,7 +129,7 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     assert biblioteca.info(a).get("ft")                               # no es perd en reescriure
     r2 = classifica.proposa(Feina("classifica", "prova"), ["noves"])
     per2 = {os.path.basename(x["path"]): x for x in r2["propostes"]}
-    assert "a.mp3" not in per2 and "genere" not in per2["b.mp3"] and per2["b.mp3"]["energia"]["proposat"] == "+1"
+    assert "a.mp3" not in per2 and "genere" not in per2["b.mp3"] and per2["b.mp3"]["energia"]["proposat"] == "+2"
 
 
 def test_proposa_generes(tmp_path, monkeypatch, mp3_bo):

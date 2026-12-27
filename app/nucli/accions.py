@@ -30,6 +30,7 @@ from .llistes import (
     compara,
     ignora,
     ignorades,
+    no_magrada,
     llistes_disponibles)
 from .baixar import (
     Baixada,
@@ -81,6 +82,7 @@ __all__ = [
     "compara",
     "ignora",
     "ignorades",
+    "no_magrada",
     "llistes_disponibles",
     "Baixada",
     "automatic",

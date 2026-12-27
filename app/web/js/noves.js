@@ -162,12 +162,12 @@ function pintaNoves() {
     <table class="taula g-taula nv-taula"><thead><tr><th>Cançó</th><th>Qualitat</th><th>Gènere</th><th>Energia</th><th>Li falta</th><th title="Moure-la a ${h(n.coleccio)}">Moure</th><th></th></tr></thead><tbody>
     ${vis.map((f) => {
       const falta = faltaNova(f), d = N.dec[f.path];
-      return `<tr class="${falta.length ? "" : "nv-llesta"}"><td><div class="canco"><div class="txt"><div class="t">${h(f.titol || f.nom)}</div><div class="a">${h(f.artista)}${f.carpeta && f.carpeta !== "." ? ` <span class="etiqueta lila">${h(f.carpeta)}</span>` : ""}</div></div></div>${dadesNova(f)}</td>
+      return `<tr class="${falta.length ? "" : "nv-llesta"}"><td><div class="canco"><div class="txt"><div class="t">${h(f.titol || f.nom)}${f.llarga ? ` <span class="etiqueta" title="Versió llarga, amb entrada i sortida per barrejar">extended</span>` : ""}</div><div class="a">${h(f.artista)}${f.carpeta && f.carpeta !== "." ? ` <span class="etiqueta lila">${h(f.carpeta)}</span>` : ""}</div></div></div>${dadesNova(f)}</td>
         <td>${khzBarra(f.khz, N.khz_minim, f.path)}</td>
         ${cellaNova(f, "g")}${cellaNova(f, "e")}
         <td>${falta.length ? falta.map((x) => `<span class="etiqueta ${x === "qualitat" ? "err" : "avis"}">${CAMP_NOM[x] || x}</span>`).join(" ") : `<span class="etiqueta ok">llesta</span>`}</td>
         <td><input type="checkbox" data-nm='${q(f.path)}' ${!falta.length && d.mou ? "checked" : ""} ${falta.length ? `disabled title="Encara li falta: ${h(falta.map((x) => CAMP_NOM[x] || x).join(", "))}"` : ""}></td>
-        <td class="acc">${botonsFitxer(f.path, { track: { artista: f.artista, titol: f.titol }, mp3tag: false, carpeta: false })}</td></tr>${dupNova(f)}`;
+        <td class="acc">${botonsFitxer(f.path, { track: { artista: f.artista, titol: f.titol }, mp3tag: false, carpeta: false, treu: true })}</td></tr>${dupNova(f)}`;
     }).join("")}</tbody></table>
     ${llista.length > vis.length ? `<div class="fila mt"><span class="apagat petit">Mostrant ${num(vis.length)} de ${num(llista.length)}.</span><button class="btn petit" id="nv-mes">Mostra'n més</button></div>` : ""}
     <p class="suau petit mt">Per canviar un títol o un any que ja hi és, ves a <a data-v-anar="moure">Biblioteca</a>. Si la qualitat és dolenta, el botó «Tornar a buscar» de la fila en baixa unes altres per triar.</p></div>

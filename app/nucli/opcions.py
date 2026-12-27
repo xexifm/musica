@@ -372,12 +372,12 @@ def tria(f, path):
     if g["tipus"] == "remix":
         op = next(o for o in g["opcions"] if o["path"] == path)
         ra, rt = nom_remix(path, op.get("nom_original") or path, g["objectiu"])
-        t = {"artists": [ra], "title": rt, "year": "", "cover": op.get("cover") or "", "dur": _durada(path)}
+        t = {"artists": [ra], "title": rt, "year": "", "cover": op.get("cover") or "", "dur": _durada(path), "_nom_original": op.get("nom_original")}
         desti = b.a_nou(path, t, b.k["remixos"], remix=True, khz=op.get("khz"))
         if desti:
             biblioteca.desa_remix_de(desti, clau_canco(g["objectiu"].get("artista", ""), g["objectiu"].get("titol", "")))
     else:
-        t = dict(g["objectiu"])
+        t = dict(g["objectiu"], _nom_original=next((o.get("nom_original") for o in g["opcions"] if o["path"] == path), None))
         b.a_nou(path, t, khz=next((o.get("khz") for o in g["opcions"] if o["path"] == path), None))
         desti = t.get("_path")
     altres = [o["path"] for o in g["opcions"] if o["path"] != path]
@@ -411,8 +411,11 @@ def _substitueix(f, g, path):
     o = next((o for o in g["opcions"] if o["path"] == path), {})
     if not os.path.isfile(orig):
         raise RuntimeError("La teva canco ja no hi es (%s): potser l'has moguda." % os.path.basename(orig))
+    from .noms import llarga_nova
+    llarga = llarga_nova(path, orig, o.get("nom_original") or "")
     try:
         etiquetes.copia_etiquetes(orig, path)
+        etiquetes.marca_llarga(path, llarga)          # la nova pot ser una altra versio
     except Exception as e:
         f.say("   (no he pogut copiar totes les etiquetes: %s)" % e)
     desti = os.path.splitext(orig)[0] + os.path.splitext(path)[1].lower()

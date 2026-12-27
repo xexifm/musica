@@ -17,7 +17,7 @@ import threading
 import time
 from collections import Counter, defaultdict
 
-from . import config
+from . import config, etiquetes
 from .text import EXT_AUDIO, atoks_de, atoks_tot, art_tit_de_nom, keys_from, keys_titol, mateixa_versio
 
 EXCLOU = {"_rebutjats", "_alternatives", "_per_confirmar"}
@@ -216,6 +216,16 @@ def desa_origen(p, genere="", ruta=""):
     e = info(p)
     if e is not None and (genere or ruta):
         e["og"] = {"g": (genere or "")[:120], "r": (ruta or "")[:400]}
+
+
+def comentari_de(p):
+    """El Comentari de l'etiqueta (es llegeix el primer cop que cal i es recorda)."""
+    e = info(p)
+    if e is None:
+        return ""
+    if "co" not in e:
+        e["co"] = etiquetes.comentari(p)
+    return e["co"]
 
 
 def origen_de(p):

@@ -27,14 +27,74 @@ def ignorades():
     return d
 
 
+class Ignorades:
+    """Les que no s'han de proposar: les ignorades i les que has eliminat amb "No m'agrada" (aquestes es reconeixen per
+       l'id d'Spotify i com es reconeix "ja la tens": el nom del fitxer no sempre es el d'Spotify)."""
+
+    def __init__(self):
+        self.d = ignorades()
+        self.ids = {v["id"] for v in self.d.values() if v.get("id")}
+        self.fora = biblioteca.Index([("%s - %s.mp3" % (", ".join(v["artistes"]), v["titol"].replace("/", " ").replace("\\", " ")),
+                                       {"a": ", ".join(v["artistes"]), "t": v["titol"], "sid": k})
+                                      for k, v in self.d.items() if v.get("eliminada")])
+
+    def te(self, t):
+        return clau_canco(t["artists"], t["title"]) in self.d or bool(t.get("id") and t["id"] in self.ids) or \
+            self.fora.busca(t["artists"], t["title"])[1]
+
+
+def no_magrada(f, paths):
+    """El fitxer, a la paperera de Windows, i la canco no es torna a baixar encara que segueixi a les llistes d'Spotify.
+       Es pot recuperar: el fitxer, de la paperera; la canco, a Configuracio > Ignorades."""
+    from . import opcions, sistema
+    from .classifica import posa_al_dia
+    fets, no = [], []
+    f.parcial = {"fets": fets, "no": no}
+    f.say("== Eliminant %d cancons que no t'agraden ==" % len(paths or []))
+    for i, p in enumerate(paths or []):
+        if f.aturant:
+            break
+        nom = os.path.basename(p or "")
+        f.progres(i, len(paths), nom)
+        if not os.path.isfile(p or ""):
+            continue
+        art, tit = biblioteca.art_tit(p)
+        sid = biblioteca.sid_de(p)
+        try:
+            sistema.a_la_paperera(p)
+        except Exception as e:      # noqa: BLE001 - la resta s'han de poder treure
+            f.say("   !! %s: %s" % (nom, e))
+            no.append({"nom": nom, "motiu": str(e)})
+            continue
+        if tit:
+            artistes = [a.strip() for a in art.split(",") if a.strip()]
+            with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
+                d[clau_canco(artistes, tit)] = {"artistes": artistes, "titol": tit, "id": sid, "eliminada": True,
+                                                "quan": time.strftime("%d/%m/%Y")}
+        biblioteca.oblida(p)
+        opcions.descarta([o["path"] for g in opcions.per_triar() if g["tipus"] == "millor" and
+                          os.path.normcase((g["objectiu"] or {}).get("path") or "") == os.path.normcase(p) for o in g["opcions"]])
+        fets.append(p)
+        f.say("   %s  -> paperera, i no la tornare a baixar" % nom)
+    biblioteca.desa_cau()
+    n = posa_al_dia(f, fets) if fets else 0
+    escriu_report(f, "No m'agraden", [("Eliminades", len(fets)), ("No s'han pogut", len(no))],
+                  [("A LA PAPERERA DE WINDOWS  (i no es tornaran a baixar)", "", ["   " + os.path.basename(p) for p in fets]),
+                   ("NO S'HAN POGUT", "", ["   %s: %s" % (x["nom"], x["motiu"]) for x in no])])
+    return {"fets": fets, "no": no, "llistes_dj": n}
+
+
 def ignora(tracks, si=True):
     with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
         for t in tracks:
             k = t.get("clau") or clau_canco(t["artists"], t["title"])
             if si:
                 d[k] = {"artistes": t["artists"], "titol": t["title"], "quan": time.strftime("%d/%m/%Y")}
-            else:
-                d.pop(k, None)
+            else:                    # (una d'eliminada amb "No m'agrada" pot tenir una altra clau)
+                for x in [x for x, v in d.items() if x == k or (t.get("id") and v.get("id") == t["id"]) or
+                          (v.get("eliminada") and biblioteca.Index([("x", {"a": ", ".join(v["artistes"]), "t": v["titol"]})])
+                           .busca(t["artists"], t["title"])[1])]:
+                    d.pop(x)
         return d
 
 
@@ -80,7 +140,7 @@ def compara(f, ids):
                                        os.path.basename(k["noves"] or "")))
     f.say("")
     f.say("== Llegint les llistes d'Spotify ==")
-    ign = ignorades()
+    ign = Ignorades()
     from . import opcions
     espera = opcions.grups_pendents()       # ja tenen opcions per triar: no es tornen a baixar
     # quin fitxer es cada canco d'Spotify (l'id desat en baixar-la): encara que li hagis
@@ -114,7 +174,7 @@ def compara(f, ids):
                 les_tens.append(track_publica(t) | {"path": path, "nom": os.path.basename(path)})
                 continue
             t["llista"] = nom
-            t["ignorada"] = t["clau"] in ign
+            t["ignorada"] = ign.te(t)
             t["repetida"] = t["clau"] in vistos
             vistos.add(t["clau"])
             # altra_versio: nomes en tens un remix (o tens l'original i la llista en porta el remix).
