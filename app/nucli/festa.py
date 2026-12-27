@@ -151,6 +151,7 @@ class _BaixadaFesta(Baixada):
         super().__init__(f, cfg)
         self.esp, self.festa = None, festa_
         self.min_br = festa_.minim
+        self.viu = False           # el minim de la festa es un altre
 
     def processa(self, fitxer, pendents, final=True, simple=False):
         nom = os.path.basename(fitxer).lower()
@@ -495,7 +496,7 @@ def passa(f, paths):
            "demanades": []}
     f.parcial = res
     f.say("== Passant %d cancons de la festa a %s ==" % (len(paths), config.NOMS["noves"]))
-    f.say("   Les que tenen prou qualitat (%d kbps i %.0f kHz) hi van tal com son; les altres les torno a buscar." % (
+    f.say("   Les que tenen prou qualitat (%d kbps i %g kHz) hi van tal com son; les altres les torno a buscar." % (
         min_br, min_khz))
     idx = _index_sense_festes(k, arrel)
     mirar = []

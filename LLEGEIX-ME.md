@@ -187,7 +187,9 @@ l'artista (al nom o a les carpetes) o que duren el mateix.
 
 **Descartades pel control de qualitat**: fitxers que s'havien baixat però no
 eren bons (tallats, de menys kbps, trencats, una altra versió, duplicats o que no se sap de quina cançó
-són). S'esborren i, si era per qualitat, es busca una altra font.
+són). Si era per qualitat, es busca una altra font; i si cap font no hi arriba, les
+millors còpies surten a *Per triar* amb l'etiqueta **menys qualitat**, per si la
+vols igualment. Més endavant la pots millorar amb *Tornar a buscar*.
 
 **Per triar** (la manera de fer quan el programa no pot estar segur): baixa fins
 a **3 opcions diferents** de cada cançó (o de cada remix) i te les ensenya juntes
@@ -203,6 +205,9 @@ i les altres s'esborren. Si no n'hi ha cap de bona, *Cap*.
   les marcades). Funciona com les baixades: cerques cada cop més simples i fins
   a 3 versions, no pitjors que la teva, per triar. La que tries va al lloc de la
   teva amb les teves etiquetes, i la teva va a la paperera de Windows.
+  **Si és un remix**, busca *un altre* remix de la mateixa cançó, mai el mateix:
+  amb *Aquesta* el canvies (el d'abans va a la paperera i no es torna a baixar) i
+  amb *Tots dos* te'ls quedes.
 
 ### 3 · Ordenar
 - **Revisar les noves** (el camí curt): totes les cançons de `1 Noves` en una

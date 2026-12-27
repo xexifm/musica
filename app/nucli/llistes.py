@@ -43,10 +43,24 @@ class Ignorades:
             self.fora.busca(t["artists"], t["title"])[1]
 
 
+def elimina(p):
+    """El fitxer a la paperera i la canco apuntada perque no es torni a baixar. (Llanca l'error si no es pot treure.)"""
+    from . import sistema
+    art, tit = biblioteca.art_tit(p)
+    sid = biblioteca.sid_de(p)
+    sistema.a_la_paperera(p)
+    if tit:
+        artistes = [a.strip() for a in art.split(",") if a.strip()]
+        with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
+            d[clau_canco(artistes, tit)] = {"artistes": artistes, "titol": tit, "id": sid, "eliminada": True,
+                                            "quan": time.strftime("%d/%m/%Y")}
+    biblioteca.oblida(p)
+
+
 def no_magrada(f, paths):
     """El fitxer, a la paperera de Windows, i la canco no es torna a baixar encara que segueixi a les llistes d'Spotify.
        Es pot recuperar: el fitxer, de la paperera; la canco, a Configuracio > Ignorades."""
-    from . import opcions, sistema
+    from . import opcions
     from .classifica import posa_al_dia
     fets, no = [], []
     f.parcial = {"fets": fets, "no": no}
@@ -58,20 +72,12 @@ def no_magrada(f, paths):
         f.progres(i, len(paths), nom)
         if not os.path.isfile(p or ""):
             continue
-        art, tit = biblioteca.art_tit(p)
-        sid = biblioteca.sid_de(p)
         try:
-            sistema.a_la_paperera(p)
+            elimina(p)
         except Exception as e:      # noqa: BLE001 - la resta s'han de poder treure
             f.say("   !! %s: %s" % (nom, e))
             no.append({"nom": nom, "motiu": str(e)})
             continue
-        if tit:
-            artistes = [a.strip() for a in art.split(",") if a.strip()]
-            with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
-                d[clau_canco(artistes, tit)] = {"artistes": artistes, "titol": tit, "id": sid, "eliminada": True,
-                                                "quan": time.strftime("%d/%m/%Y")}
-        biblioteca.oblida(p)
         opcions.descarta([o["path"] for g in opcions.per_triar() if g["tipus"] == "millor" and
                           os.path.normcase((g["objectiu"] or {}).get("path") or "") == os.path.normcase(p) for o in g["opcions"]])
         fets.append(p)

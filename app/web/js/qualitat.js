@@ -62,7 +62,7 @@ function pintaQualitat() {
 async function pintaTriarQualitat() {
   const c = $("#q-tg");
   if (!c) return;
-  const G = ((await api().per_triar()) || []).filter((g) => g.tipus === "millor");
+  const G = ((await api().per_triar()) || []).filter((g) => g.tipus === "millor" || (g.objectiu || {}).canvia);
   if (!$("#q-tg")) return;
   c.hidden = !G.filter((g) => !S.tgFets.has(g.grup)).length;
   if (!c.hidden) pintaPerTriar(c, G, { enTriar: () => { pintaTriarQualitat(); if (S.qualitat) pintaQualitat(); } });

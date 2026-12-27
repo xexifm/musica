@@ -52,18 +52,24 @@ def dir_opcions(cfg=None):
     return d
 
 
-def control(f, b, p, nom):
-    """(passa, kbps, kHz) d'una opcio acabada de baixar: la que no arriba a la qualitat s'esborra."""
+def control(f, b, p, nom, guarda=False):
+    """(passa, kbps, kHz) d'una opcio acabada de baixar: la que no arriba a la qualitat s'esborra (amb guarda, no:
+       si no surt res de millor, l'usuari la pot voler igualment)."""
+    if hasattr(b, "refresca"):
+        b.refresca()                 # potser ha canviat el minim a mitja feina
     br, tall = _bitrate(p), None
     if br and br < b.min_br - 5:
+        if guarda:
+            return False, br, b.esp.talla_khz(p) if b.esp is not None else None
         _fora(p)
         return False, br, None
     if b.esp is not None:
         ok, tall = b.esp.es_bona(p, b.min_khz)
         if not ok:
-            f.say("        (%s: %s, no l'ofereixo)" % (nom, "tallada a %.1f kHz" % tall if tall
-                                                      else "el fitxer no es pot sentir"))
-            _fora(p)
+            f.say("        (%s: %s)" % (nom, "tallada a %.1f kHz, per sota de %g" % (tall, b.min_khz) if tall
+                                        else "el fitxer no es pot sentir"))
+            if not guarda or not tall:
+                _fora(p)
             return False, br, tall
     return True, br, tall
 
@@ -128,7 +134,7 @@ def busca(f, ss, consultes, b, **k):
 
 
 def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None, clau=None, sense=(),
-           populars=False):
+           populars=False, fluixes=None, mides=()):
     """(Generador: vegeu en_grup.) Busca (per tandes) sense baixar, tria fins a 'n' fitxers diferents que passin
        'filtre(resultat)' i els baixa a la carpeta d'opcions, amb el control de
        qualitat de la baixada 'b' (bitrate i kHz). Torna la llista d'opcions.
@@ -137,7 +143,10 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
        aquella, amb "certa": True.
        clau(resultat): que vol dir "diferents" (per defecte, el nom; als remixos, de qui es el
        remix: el mateix amb tres noms sortia com a tres opcions). sense: claus que no es volen.
-       populars: primer les que comparteix mes gent (les mes conegudes), no les del mes rapid."""
+       populars: primer les que comparteix mes gent (les mes conegudes), no les del mes rapid.
+       fluixes(khz): si no hi ha prou opcions bones, quines de les que no arriben a la qualitat es donen igualment, al
+       final i amb "fluixa": True (demanat per l'usuari: "potser m'agrada molt i la vull"). mides: la d'uns fitxers
+       que ja s'han baixat i no passen: no es tornen a baixar (report del 27/12: el mateix, 4 vegades)."""
     desti = dir_opcions(b.cfg)
     if not desti:
         return []
@@ -152,7 +161,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
         res.sort(key=ordre or (lambda r: (not r.get("lliure"), -(r.get("velocitat") or 0))))
         for r in res:
             net = nom_net(r.get("nom"))
-            if not net or net in ja_vistes or (filtre and not filtre(r)):
+            if not net or net in ja_vistes or r.get("mida") in mides or (filtre and not filtre(r)):
                 continue
             k = clau(r)
             if not k or k in ja_vistes or k in sense:
@@ -168,7 +177,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
     ordenades = sorted(cands.items(), key=(lambda x: -len(gent[x[0]])) if populars else (lambda x: 0))
     cua = [(i, k, list(fonts)) for i, (k, fonts) in enumerate(ordenades)]
     b.vist = {"trobades": len(gent), "no_enviades": 0, "tall": None}       # per dir per que no n'hi ha cap
-    out, dolents, talls, baixades = [], {}, [], 0      # dolents: la mida dels que no han passat (el mateix fitxer)
+    out, reserva, dolents, talls, baixades = [], {}, {}, [], 0      # dolents: la mida dels que no han passat (el mateix fitxer)
     while cua and len(out) < n and baixades < MAX_BAIXADES:
         ronda, despres = [], []
         for i, k, fonts in cua:
@@ -184,7 +193,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
         try:
             baixats = yield "baixa", [r["link"] for _i, _k, _f, r in ronda]
         except GeneratorExit:              # aturada: el que encara no s'ha desat no es queda pel mig
-            for o in out:
+            for o in out + list(reserva.values()):
                 _fora(o["path"])
             raise
         for i, k, fonts, r in ronda:
@@ -193,8 +202,18 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
             b.vist["no_enviades"] += not p
             if p:
                 baixades += 1
-                ok, br, tall = control(f, b, p, r["nom"])
+                ok, br, tall = control(f, b, p, r["nom"], guarda=bool(fluixes))
             if not ok:
+                if p and fluixes and os.path.isfile(p):
+                    vell = reserva.get(k)
+                    if fluixes(tall or 0) and (vell is None or (tall or 0) > (vell["khz"] or 0)):
+                        reserva[k] = {"path": p, "nom_original": r["nom"], "cerca": r["cerca"], "usuari": r.get("usuari", ""),
+                                      "khz": tall, "durada": _durada(p), "br": br, "versio": k, "fluixa": True}
+                        p_fora = vell and vell["path"]
+                    else:
+                        p_fora = p
+                    if p_fora:
+                        _fora(p_fora)
                 if p:
                     dolents.setdefault(k, set()).add(r.get("mida"))
                     if tall:
@@ -208,7 +227,7 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
         out.sort(key=lambda o: o["_i"])
         for o in out if certa else ():
             if certa(o["path"]):
-                for x in out:
+                for x in out + list(reserva.values()):
                     if x is not o:
                         _fora(x["path"])
                 o.pop("_i")
@@ -222,6 +241,13 @@ def passos(f, consultes, b, n=N, filtre=None, ordre=None, grup=None, certa=None,
         cua = sorted(despres, key=lambda x: x[0])
     for o in out:
         o.pop("_i", None)
+        if o["versio"] in reserva:
+            _fora(reserva.pop(o["versio"])["path"])
+    for o in sorted(reserva.values(), key=lambda o: (-(o["khz"] or 0), -(o["br"] or 0))):
+        if len(out) < n:
+            out.append(o)
+        else:
+            _fora(o["path"])
     return out
 
 
@@ -357,8 +383,28 @@ def nom_remix(path, nom_original, objectiu):
                                   " ".join(list(dict.fromkeys(paraules)) + ["Remix"]))
 
 
-def tria(f, path):
-    """Aquesta es la bona: al seu lloc amb les etiquetes que toquen; les altres del grup, fora."""
+def _canvia_remix(f, g, desti):
+    """Has demanat un altre remix en lloc d'un que tens: el d'abans, a la paperera, i no es torna a baixar ni a oferir."""
+    from . import llistes
+    from .classifica import posa_al_dia
+    from .remixos import clau_remix
+    vell = g["objectiu"].get("canvia") or ""
+    if not os.path.isfile(vell) or os.path.normcase(vell) == os.path.normcase(desti):
+        return False
+    art, tit = biblioteca.art_tit(vell)
+    qui = remix_de(tit) or remix_de(os.path.basename(vell))
+    llistes.elimina(vell)
+    with config.canvia_json(_ruta_vistes(), {}) as d:
+        ja = d.setdefault(g["grup"], [])
+        ja += [k for k in (nom_net(vell), clau_remix(qui, vell) if qui else "") if k and k not in ja]
+    f.say("   %s  -> paperera (era el que canviaves)" % os.path.basename(vell))
+    posa_al_dia(f, [vell])
+    return True
+
+
+def tria(f, path, conserva=False):
+    """Aquesta es la bona: al seu lloc amb les etiquetes que toquen; les altres del grup, fora.
+       conserva: si era un altre remix en lloc d'un que tens, et quedes tots dos."""
     from .baixar import Baixada
     cfg = config.carrega()
     grups = {o["path"]: g for g in per_triar() for o in g["opcions"]}
@@ -398,6 +444,8 @@ def tria(f, path):
         f.say("   %s" % os.path.basename(desti))
     o = next((o for o in g["opcions"] if o["path"] == path), {})
     fet = {"path": desti, "nom": os.path.basename(desti), "khz": o.get("khz"), "grup": g["grup"], "ja_hi_era": ja}
+    if g["tipus"] == "remix" and g["objectiu"].get("canvia") and not conserva:
+        fet["de"], fet["canviat"] = g["objectiu"]["canvia"], _canvia_remix(f, g, desti)
     if g["tipus"] != "remix":
         fet.update({k: v for k, v in g["objectiu"].items() if k in ("title", "artists", "cover", "cover_petita", "clau", "dur", "id")})
     return {"fets": [fet], "descartades": len(altres)}

@@ -412,7 +412,7 @@ function botonsFitxer(p, { track = null, spotify = true, espectre = true, rebusc
   return `<button class="ico ${actual ? "actual" : ""} ${sona ? "sona" : ""}" title="Escoltar" data-play='${q(p)}'>${sona ? ONES + ico("pausa") : ico("play")}</button>` +
     (spotify ? botoSpotify(track || {}, p) : "") +
     (espectre ? `<button class="ico" title="Veure l'espectre (qualitat)" data-espectre='${q(p)}'>${ico("espectre")}</button>` : "") +
-    (rebusca ? `<button class="ico" title="Tornar-la a buscar (si és dolenta)" data-rebusca='${q(p)}'>${ico("refresca")}</button>` : "") +
+    (rebusca ? `<button class="ico" title="Tornar-la a buscar: una còpia millor o, si és un remix, un altre remix" data-rebusca='${q(p)}'>${ico("refresca")}</button>` : "") +
     (mp3tag && S.ini.programes.mp3tag ? `<button class="ico" title="Obrir amb Mp3tag (només aquesta)" data-mp3tag='${q(p)}'>${ico("tag")}</button>` : "") +
     (carpeta ? `<button class="ico" title="Mostrar a la carpeta" data-mostra='${q(p)}'>${ico("carpeta")}</button>` : "") +
     (treu ? `<button class="ico" title="No m'agrada: eliminar-la i no tornar-la a baixar" data-nomagrada='${q(p)}'>${ico("paperera")}</button>` : "");
@@ -622,6 +622,23 @@ async function tornaABuscar(paths) {
   toast(n ? `${n === 1 ? "1 cançó" : `${n} cançons`} amb opcions per triar. <small>Clica per veure-les</small>` : "No n'he trobat cap de millor ara mateix. Prova-ho al vespre: hi ha més gent connectada.",
     n ? "ok" : "avis", n ? obrePerTriar : null);
 }
+
+/* ------------------------------------------------------------------ noms tallats */
+// Qualsevol text que no hi cap sencer ("..." o una casella massa curta) l'ensenya en passar-hi el ratoli
+const esTallat = (x) => x.scrollWidth > x.clientWidth + 1 &&
+  (x.matches("input:not([type]), input[type=text], input[type=search]") || getComputedStyle(x).textOverflow === "ellipsis");
+document.addEventListener("mouseover", (ev) => {
+  for (let x = ev.target, i = 0; x && x.matches && i < 4; x = x.parentElement, i++) {
+    const tallat = esTallat(x);
+    if (!tallat && x.dataset.sencer == null) continue;
+    const dalt = x.parentElement && x.parentElement.closest("[title]");          // ja ho diu el de fora ("titol · artista")
+    if (dalt && x.value == null && dalt.title.includes(x.innerText.trim())) return;
+    if (x.dataset.sencer == null) x.dataset.sencer = x.getAttribute("title") || "";     // el que ja explicava, a sota
+    const text = (x.value != null ? x.value : x.innerText).trim(), abans = x.dataset.sencer;
+    x.title = !tallat || abans.includes(text) ? abans : text + (abans ? "\n" + abans : "");
+    return;
+  }
+});
 
 /* ------------------------------------------------------------------ navegacio */
 const VISTES = {};

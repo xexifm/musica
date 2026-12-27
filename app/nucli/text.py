@@ -143,7 +143,8 @@ def atoks_de(artistes):
 
 
 # --- quina versio es ("Levels" i "Levels - Skrillex Remix" no son la mateixa per punxar) ---
-_VERSIO_DE = re.compile(r'(?:[\(\[]|\s-\s|\s[–—]\s)\s*([^\(\)\[\]]*?)\b(remix|rmx|bootleg|rework|flip|mashup|'
+# (sense passar d'un " - " a l'altre: "Fisher - Losing It - Radio Edit" no es la versio de "Losing It")
+_VERSIO_DE = re.compile(r'(?:[\(\[]|\s-\s|\s[–—]\s)\s*((?:(?!\s[-–—]\s)[^\(\)\[\]])*?)\b(remix|rmx|bootleg|rework|flip|mashup|'
                         r'edit|mix|dub|version)\b', re.I)
 _GENERIQUES = {'original', 'extended', 'club', 'radio', 'single', 'album', 'dirty', 'clean', 'full', 'main', 'short',
                'long', 'video', 'uk', 'us', 'mono', 'stereo', 'the', 'and', 'inch', 'explicit', 'official', 'remaster',

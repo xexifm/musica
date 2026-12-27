@@ -9,7 +9,7 @@ from . import biblioteca, config
 from . import opcions as op
 from .feines import Aturada, escriu_report
 from .soulseek import Sockseek
-from .text import atoks_de, atoks_tot, clau_canco, es_de_la_canco, keys_from, keys_titol, remix_de, sa, sense_prefix
+from .text import artista_canco, atoks_de, atoks_tot, clau_canco, es_de_la_canco, keys_from, keys_titol, parts_titol, remix_de, sa, sense_prefix
 from .baixar import Baixada, tandes, titol_simple
 from .comu import _carpetes, _durada, _ffmpeg
 
@@ -113,6 +113,47 @@ def _de_soundcloud(f, b, c, ja, ffmpeg, sense, quants):
     return out
 
 
+def es_remix(p, k, pref):
+    """(artista, titol de l'original, de qui es) si aquest fitxer es un remix; None si no."""
+    art, tit = biblioteca.art_tit(p)
+    stem = os.path.splitext(os.path.basename(p))[0]
+    tit = tit or stem
+    qui = remix_de(tit) or remix_de(stem)
+    if not qui and (os.path.normcase(p).startswith(os.path.normcase(k.get("remixos") or "\0") + os.sep) or
+                    sense_prefix(art, pref) != (art or "") or biblioteca.info(p) and biblioteca.info(p).get("rd")):
+        qui = frozenset({"remix"})
+    if not qui:
+        return None
+    a = artista_canco(art, tit, pref)
+    return a, parts_titol(tit, a)[0], qui
+
+
+def busca_remixos(f, b, art, tit, grups, ja, sc):
+    """(Generador: vegeu opcions.en_grup.) Fins a 3 remixos d'aquesta canco, de remixadors diferents i que no siguin
+       els de 'ja'. sc: {"ffmpeg", "si"}: SoundCloud, si en falten (si no respon, es deixa estar)."""
+    net = titol_simple(tit)
+    consultes = [q + " remix" for q in tandes({"artists": [art], "title": tit}) if q.lower() != net.lower()]
+    if len(net.split()) >= 2 or len(net) >= 6:
+        consultes.append(net + " remix")
+
+    def es_un_remix(r):
+        nom = r.get("nom") or ""
+        return bool(remix_de(nom, tit) and es_de_la_canco(nom, r.get("fitxer") or nom, art, tit))
+    trobades = yield from op.passos(f, consultes, b, filtre=es_un_remix, grup=grups, sense=ja, populars=True,
+                                    clau=lambda r: clau_remix(remix_de(r.get("nom"), tit), r.get("nom")),
+                                    fluixes=lambda khz: True)
+    if sc["si"] and len(trobades) < op.N:
+        try:
+            trobades += _de_soundcloud(f, b, {"artista": art, "titol": tit}, trobades, sc["ffmpeg"],
+                                       ja | op.vistes(grups), op.N - len(trobades))
+        except Aturada:
+            raise
+        except Exception as e:      # noqa: BLE001
+            f.say("        SoundCloud no respon (%s): segueixo nomes amb Soulseek." % e)
+            sc["si"] = False
+    return trobades
+
+
 def remixos(f, cancons, opcions=None):
     """De cada canco, fins a 3 remixos DIFERENTS per triar (opcions.py): no es busca amb
        el nom exacte sino per tandes, i el que tries va a 1 Noves/Remixos amb el prefix."""
@@ -120,8 +161,8 @@ def remixos(f, cancons, opcions=None):
     cfg = config.carrega()
     b = Baixada(f, cfg)
     k = b.k
-    usar_sc = opcs.get("soundcloud", cfg["fonts"].get("soundcloud", True))
-    ffmpeg = _ffmpeg() if usar_sc else None
+    sc = {"si": opcs.get("soundcloud", cfg["fonts"].get("soundcloud", True))}
+    sc["ffmpeg"] = _ffmpeg() if sc["si"] else None
     sense, per_triar, esperant = [], [], []
     f.parcial = lambda: {"fets": [], "per_triar": per_triar, "sense": list(sense) if f.aturant else [],
                          "gates": b.gates, "rebutjats": b.rebutjats}
@@ -132,7 +173,6 @@ def remixos(f, cancons, opcions=None):
         tinc = Tinc(biblioteca.escaneja([k["coleccio"], k["noves"]], None), k, _pref(cfg))
 
         def una(i, c):
-            nonlocal usar_sc
             art, tit = c["artista"], c["titol"]
             grup, vell = op.grup_remix(art, tit), "r:" + c["path"]
             if grup in espera or vell in espera:
@@ -140,26 +180,9 @@ def remixos(f, cancons, opcions=None):
                 esperant.append(c)
                 return
             espera.add(grup)                # la mateixa canco en dos fitxers: un sol cop
-            net = titol_simple(tit)
-            consultes = [q + " remix" for q in tandes({"artists": [art], "title": tit}) if q.lower() != net.lower()]
-            if len(net.split()) >= 2 or len(net) >= 6:
-                consultes.append(net + " remix")
             ja = tinc.de(art, tit)
             f.say("   [%d/%d] %s - %s%s" % (i, len(cancons), art, tit, "  (ja tens: %s)" % ", ".join(sorted(ja)) if ja else ""))
-
-            def es_un_remix(r, art=art, tit=tit):
-                nom = r.get("nom") or ""
-                return bool(remix_de(nom, tit) and es_de_la_canco(nom, r.get("fitxer") or nom, art, tit))
-            trobades = yield from op.passos(f, consultes, b, filtre=es_un_remix, grup=(grup, vell), sense=ja, populars=True,
-                                clau=lambda r, tit=tit: clau_remix(remix_de(r.get("nom"), tit), r.get("nom")))
-            if usar_sc and len(trobades) < op.N:
-                try:
-                    trobades += _de_soundcloud(f, b, c, trobades, ffmpeg, ja | op.vistes((grup, vell)), op.N - len(trobades))
-                except Aturada:
-                    raise
-                except Exception as e:      # noqa: BLE001
-                    f.say("        SoundCloud no respon (%s): segueixo nomes amb Soulseek." % e)
-                    usar_sc = False
+            trobades = yield from busca_remixos(f, b, art, tit, (grup, vell), ja, sc)
             if trobades:
                 g = {"grup": grup, "tipus": "remix",
                      "objectiu": {"de": "%s - %s" % (art, tit), "artista": art, "titol": tit, "path": c["path"]},

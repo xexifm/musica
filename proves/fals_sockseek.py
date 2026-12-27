@@ -67,15 +67,23 @@ if "--input-type=list" in a:                # uns quants resultats concrets, en 
     if os.environ.get("FALS_SENSE_LLISTES"):
         print("Unknown input type: list")
         sys.exit(1)
+    cua = False
     for l in open(entrada, encoding="utf-8"):
         assert l.startswith('"slsk://') and l.rstrip().endswith('"'), l
         nom = unquote(l.strip().strip('"').split("/")[-1])
         print("[002] SongJob: downloading: " + nom)
+        if "cuaplena" in l:                     # a la cua d'algu: ni arriba ni falla
+            cua = True
+            continue
         if "noarriba" in l:
             print("[002] SongJob: failed [All downloads failed]: " + nom)
             continue
-        shutil.copy(tallat if "tallada" in nom else bo, os.path.join(out, nom))
+        shutil.copy(tallat if "tallada" in nom.lower() else bo, os.path.join(out, nom))
         print("[002] SongJob: succeeded: " + nom)
+    if cua:
+        import time
+        sys.stdout.flush()
+        time.sleep(3600)
     sys.exit(0)
 
 if entrada.startswith("slsk://"):           # un resultat concret: el fitxer amb el seu nom
@@ -102,6 +110,8 @@ if entrada.lower().endswith(".csv"):
                 time.sleep(3600)
             bandejats = a[a.index("--banned-users") + 1].split(",") if "--banned-users" in a else []
             orig = tallat if "fake" in r["Title"].lower() and "usuari_dolent" not in bandejats else bo
+            if "tallada" in r["Title"].lower():            # tothom la te tallada
+                orig = tallat
             print("Downloading: %s - %s from 'usuari_%s'" % (r["Artist"], r["Title"], "dolent" if orig == tallat else "bo"))
             # 'nomestrany': el fitxer es diu d'una altra manera (com "03.-Amante bandido.mp3");
             # nomes el "succeeded" del sockseek diu de quina canco es

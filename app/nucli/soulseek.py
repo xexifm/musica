@@ -142,6 +142,7 @@ TEMPS_CANCO = 420        # s: com a molt per canco, sumant tots els intents
 # i el sockseek va estar 59 min sense dir res fins que l'usuari ho va aturar. Les esperes
 # normals (limit de cerques de Soulseek) son de 2-3 min.
 SILENCI_LOT = 8 * 60     # s sense cap linia del sockseek en un lot: encallat, el paro
+SENSE_ARRIBAR = 90        # s: baixant fitxers concrets, si no en creix cap (son a la cua d'algu), prou
 SILENCI_REINTENT = 4 * 60     # en els lots curts de despres (reintents, noms simples)
 
 # Report del 27/12: el servidor no responia a l'entrada i el sockseek ho anava reintentant cada
@@ -331,22 +332,24 @@ class Sockseek:
                            "No cal que facis res." % quan)
         self._dorm(espera, lambda q: "Soulseek no contesta: ho torno a provar sol a les %s" % quan)
 
-    def corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None, repeteix=True):
+    def corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None, repeteix=True, arriba=None):
         """Executa sockseek amb 'args'. Torna (codi, sortida_sencera). repeteix: si el servidor no contesta i
            hi ha paciencia, espera i ho torna a fer (un lot no: hi ha cancons que ja s'han baixat)."""
         while True:
             self._orfes()
             self._torn()
             try:
-                return self._corre(args, en_linia, silenci, timeout, quiet_max)
+                return self._corre(args, en_linia, silenci, timeout, quiet_max, arriba)
             except SenseResposta as ex:
                 if not repeteix:
                     raise
                 self.espera_porta(ex)
 
-    def _corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None):
+    def _corre(self, args, en_linia=None, silenci=False, timeout=None, quiet_max=None, arriba=None):
         """Executa sockseek amb 'args'. Torna (codi, sortida_sencera).
-           quiet_max: si en tants segons no diu res, s'ha encallat: el paro."""
+           quiet_max: si en tants segons no diu res, s'ha encallat: el paro.
+           arriba: la carpeta on van els fitxers. Si callat i SENSE no hi ha arribat res (reports del 27/12: 4 min
+           perduts cada cop per un que era a la cua d'algu), no cal esperar tant."""
         exe, base = self._base()
         cmd = [exe] + args + base
         try:
@@ -373,9 +376,18 @@ class Sockseek:
         fora, entrades, baixat, dins = False, 0, False, False
         if quiet_max:
             def vigila():
+                mides, canvi = None, time.time()
                 while p.poll() is None:
-                    if time.time() - darrera[0] > quiet_max:
-                        encallat.append(1)
+                    prou = False
+                    if arriba:
+                        ara = _mides(arriba)
+                        if ara != mides:
+                            mides, canvi = ara, time.time()
+                        # (un .incomplete amb dades que no canvia de mida: potser hi reserva el lloc sencer; el limit de sempre)
+                        prou = time.time() - max(canvi, darrera[0]) > SENSE_ARRIBAR and not any(
+                            n for x, n in ara.items() if x.endswith(".incomplete"))
+                    if prou or time.time() - darrera[0] > quiet_max:
+                        encallat.append(time.time() - darrera[0])
                         p.kill()
                         return
                     time.sleep(min(5, quiet_max / 4))
@@ -425,8 +437,9 @@ class Sockseek:
         if mal:
             raise mal
         if encallat and self.feina:
-            self.feina.say("   !! El sockseek s'ha quedat encallat %d min sense dir res (una baixada que no "
-                           "acaba mai): l'he parat i continuo amb les que falten." % (quiet_max // 60))
+            self.feina.say("   !! El sockseek s'ha quedat encallat %s sense dir res (una baixada que no "
+                           "acaba mai): l'he parat i continuo amb les que falten." % (
+                               "%d min" % round(encallat[0] / 60) if encallat[0] >= 120 else "%d s" % encallat[0]))
         return p.returncode, "\n".join(linies)
 
     def _per_que(self, mut):
@@ -556,7 +569,7 @@ class Sockseek:
                 with os.fdopen(fd, "w", encoding="utf-8") as fh:
                     fh.write("".join('"%s"\n' % x for x in lot))
                 _codi, sortida = self.corre([llista, "--input-type=list", "-o", tmp], timeout=timeout,
-                                           quiet_max=SILENCI_REINTENT)
+                                           quiet_max=SILENCI_REINTENT, arriba=tmp)
                 trobats = {_net(os.path.basename(p)): p for p in _tots_audio(tmp)}
                 if not trobats and not re.search(r'downloading|download failed|downloads failed', sortida, re.I):
                     Sockseek._llistes = False              # aquest sockseek no enten les llistes
@@ -660,6 +673,18 @@ class Sockseek:
                 break
             banned.append(u)
         return out
+
+
+def _mides(carpeta):
+    """{fitxer: mida} del que hi ha ara mateix (amb getsize: el llistat de Windows no la posa al dia mentre s'escriu)."""
+    out = {}
+    for dp, _dn, fn in os.walk(carpeta):
+        for f in fn:
+            try:
+                out[os.path.join(dp, f)] = os.path.getsize(os.path.join(dp, f))
+            except OSError:
+                pass
+    return out
 
 
 def _net(nom):

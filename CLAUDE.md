@@ -668,6 +668,23 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
      `sistema.passa_a_main` i `Actualitzar.bat` les canvien. El nom vell s'ha de quedar a GitHub (amb aquest codi o un de mes nou)
      fins que tots els ordinadors, tambe el de l'amic, s'hagin actualitzat un cop: si no, es queden sense actualitzacions sense dir res.
 
+66. **Triar entre les de menys qualitat, un altre remix i noms sencers** (demanat per l'usuari, 27/12/2026; proves a
+   `test_ronda18.py`):
+   - **"Tornar a buscar" un REMIX = un ALTRE remix** (`qualitat.millors` -> `remixos.es_remix` / `busca_remixos`, la mateixa
+     cerca que Remixos): mai el mateix (ni pel nom ni pel so: `empremta`). Grup "r:" amb `objectiu.canvia` = el que tens.
+     "Aquesta" el posa a Remixos i el d'abans va a la paperera i a `ignorades.json` (`llistes.elimina`); "Tots dos" el conserva.
+   - **Les descartades per qualitat no es perden**: `Baixada.guarda_fluixa` (i `opcions.passos(fluixes=)`) guarda les 3
+     millors (`t["_reserva"]`), i si al final no n'hi ha cap de bona surten a Per triar amb `fluixa` ("menys qualitat"), mai
+     triades soles. Nomes per kHz o kbps: les trencades i les d'una altra versio s'esborren. A Tornar a buscar,
+     nomes si milloren la teva. `mides`: un fitxer que ja no ha passat no es torna a baixar.
+   - El minim es llegeix a cada fitxer (`refresca`): es pot canviar a mitja feina. Els minims s'escriuen amb `%g` (19,5 sortia "20").
+   - Baixant fitxers concrets, si no n'arriba cap en `SENSE_ARRIBAR` s, prou (abans 4 min). `d_un_altre`: titol i
+     durada iguals pero el nom diu un altre artista.
+   - `versio_de`/`remix_de` llegien "Fisher - Losing It - Radio Edit" com la versio de "Losing It" (i un remix escrit aixi
+     passava per l'original).
+   - **Noms sencers**: un sol lloc (`esTallat`, base.js) posa el text sencer al `title` de tot el que surti tallat, tambe a
+     les caselles. No cal fer-ho a cada pantalla.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

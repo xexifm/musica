@@ -10,7 +10,7 @@ from . import biblioteca, config, etiquetes, sistema
 from .feines import escriu_report
 from .soulseek import Sockseek
 from .text import art_tit_de_nom, titol_net, unic
-from .comu import _arrels, _bitrate, _carpetes, _espectre, fitxers_de, mesura_khz, posa_al_lloc
+from .comu import _arrels, _bitrate, _carpetes, _espectre, _ffmpeg, fitxers_de, mesura_khz, posa_al_lloc
 
 
 def qualitat(f, quina, totes=False):
@@ -55,9 +55,9 @@ def qualitat(f, quina, totes=False):
     dol = [x for x in out if x["dubtosa"]]
     f.progres(len(fitxers), len(fitxers), "")
     f.say("")
-    f.say("   Sospitoses (< %.0f kHz): %d de %d" % (minim, len(dol), mirades))
+    f.say("   Sospitoses (< %g kHz): %d de %d" % (minim, len(dol), mirades))
     escriu_report(f, "Qualitat real", [("Mirades", mirades), ("Sospitoses", len(dol))],
-                  [("CANCONS TALLADES  (per sota de %.0f kHz)" % minim,
+                  [("CANCONS TALLADES  (per sota de %g kHz)" % minim,
                     "Poden ser recodificacions d'un mp3 pitjor. Mira'n l'espectre al programa per veure-ho\n"
                     "i, si vols, busca'n una versio millor.",
                     ["   %5.1f kHz   %s" % (x["khz"], x["path"]) for x in dol])])
@@ -110,10 +110,13 @@ def millors(f, paths, opcions=None):
        Per a cada canco: cerques de mes concreta a mes simple (baixar.tandes), fins a
        3 fitxers diferents que siguin la mateixa canco i no pitjors que la teva (kHz),
        baixats a la carpeta amagada d'opcions. Es desen a per_triar.json (tipus
-       'millor'): en tries una i va al lloc de la teva amb les teves etiquetes."""
+       'millor'): en tries una i va al lloc de la teva amb les teves etiquetes.
+       Un REMIX es diferent (demanat per l'usuari, 27/12/2026): es busca UN ALTRE remix de la mateixa canco, mai el
+       mateix; el que tries va a 1 Noves/Remixos i el d'abans, a la paperera (o et quedes tots dos)."""
     import types
     from . import opcions as op
-    from .baixar import _semblanca, tandes, titol_simple
+    from . import empremta, remixos
+    from .baixar import _semblanca, d_un_altre, tandes, titol_simple
     from .comu import _durada
     from .text import atoks_de, atoks_tot, keys_from, keys_titol, remix_de, sa
     cfg = config.carrega()
@@ -131,9 +134,50 @@ def millors(f, paths, opcions=None):
         f.say("== Tornant a buscar %d cancons ==" % len(paths))
         f.say("   Cerques de mes concreta a mes simple; fins a %d opcions per triar. La teva no es toca." % op.N)
         espera = op.grups_pendents()
+        k, pref = _carpetes(cfg), remixos._pref(cfg)
+        sc = {"si": cfg["fonts"].get("soundcloud", True)}
+        sc["ffmpeg"] = _ffmpeg() if sc["si"] else None
+        tinc = []                      # els remixos que ja tens (nomes es mira si n'hi ha algun per canviar)
+
+        def un_altre_remix(i, p, art, tit, qui):
+            nom, grup = os.path.splitext(os.path.basename(p))[0], op.grup_remix(art, tit)
+            if grup in espera:
+                f.say("   [%d/%d] %s: ja te remixos esperant que en triis un (Per triar)" % (i, len(paths), nom))
+                return
+            espera.add(grup)
+            if not tinc:
+                tinc.append(remixos.Tinc(biblioteca.escaneja([k["coleccio"], k["noves"]], None), k, pref))
+            ja = tinc[0].de(art, tit) | {remixos.clau_remix(qui, nom)}
+            f.say("   [%d/%d] %s: es un remix, en busco un altre" % (i, len(paths), nom))
+            b = types.SimpleNamespace(cfg=cfg, esp=esp, min_br=int(cfg["qualitat"]["kbps_minim"]), min_khz=min_khz,
+                                      sostre=None, gates=[])
+            trobades = yield from remixos.busca_remixos(f, b, art, tit, (grup,), ja, sc)
+            # el mateix amb un altre nom ("Oakenfold" i "Paul Oakenfold", o que no diu de qui es): es nota pel so
+            meu, bones = empremta.calcula(p) if trobades else None, []
+            for o in trobades:
+                so = empremta.compara(meu, empremta.calcula(o["path"]))
+                if so is not None and so <= empremta.IGUAL:
+                    f.say("        (%s: es el mateix que ja tens)" % o["nom_original"])
+                    op._fora(o["path"])
+                else:
+                    bones.append(o)
+            mirades.append(p)
+            if not bones:
+                sense.append({"path": p, "nom": os.path.basename(p), "motiu": "cap altre remix ara mateix"})
+                f.say("        cap altre remix de %s - %s" % (art, tit))
+                return
+            objectiu = {"de": "%s - %s" % (art, tit), "artista": art, "titol": tit, "path": p, "canvia": p, "nom": nom,
+                        "khz": biblioteca.khz_de(p), "dur": _durada(p), "br": _bitrate(p)}
+            op.registra(grup, "remix", objectiu, bones)
+            per_triar.append({"grup": grup, "tipus": "remix", "objectiu": objectiu, "opcions": bones})
+            f.say("        %d remixos per triar: %s" % (len(bones), ", ".join(o["nom_original"] for o in bones)))
 
         def una(i, p):
             if not os.path.isfile(p):
+                return
+            r = remixos.es_remix(p, k, pref)
+            if r:
+                yield from un_altre_remix(i, p, *r)
                 return
             if "m:" + os.path.normcase(os.path.abspath(p)) in espera:
                 f.say("   [%d/%d] %s: ja te opcions esperant que en triis una (Per triar)" % (
@@ -165,11 +209,13 @@ def millors(f, paths, opcions=None):
                     return False
                 if atoks_de(t["artists"]) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
                     return True
-                return bool(dur and dt and abs(dur - dt) <= 3)
+                return bool(dur and dt and abs(dur - dt) <= 3) and not d_un_altre(r.get("nom"), claus)
             # el control de la baixada, pero no pitjor que la teva
             b = types.SimpleNamespace(cfg=cfg, esp=esp, min_br=int(cfg["qualitat"]["kbps_minim"]),
                                       min_khz=max(min_khz, t_vell), sostre=None)
-            trobades = yield from op.passos(f, tandes(t), b, filtre=sembla, grup="m:" + p_norm)
+            # si cap no arriba al minim, una que almenys millori la teva
+            trobades = yield from op.passos(f, tandes(t), b, filtre=sembla, grup="m:" + p_norm,
+                                            fluixes=lambda khz: khz >= t_vell + marge)
             mirades.append(p)
             if not trobades:
                 sense.append({"path": p, "nom": os.path.basename(p),
@@ -181,7 +227,7 @@ def millors(f, paths, opcions=None):
                 o["millor"] = (o.get("khz") or 0) >= t_vell + marge
                 o["mb"] = round(os.path.getsize(o["path"]) / 1048576, 1)
             ordre = {"alta": 0, "mitjana": 1, "baixa": 2}
-            trobades.sort(key=lambda o: (ordre.get(o["semblanca"], 3), -(o.get("khz") or 0)))
+            trobades.sort(key=lambda o: (bool(o.get("fluixa")), ordre.get(o["semblanca"], 3), -(o.get("khz") or 0)))
             objectiu = {"path": p, "nom": nom, "artista": art, "titol": tit, "khz": t_vell,
                         "dur": t["dur"], "br": _bitrate(p)}
             g = {"grup": "m:" + p_norm, "tipus": "millor", "objectiu": objectiu, "opcions": trobades}
@@ -198,7 +244,7 @@ def millors(f, paths, opcions=None):
                   [("PER TRIAR  (Activitat o Inici > Per triar: escolta-les i tria)", "",
                     ["   %s\n%s" % (os.path.basename(g["objectiu"]["path"]), "\n".join(
                         "        %.1f kHz  %s kbps  %s%s" % (o.get("khz") or 0, o.get("br") or "?", o["nom_original"],
-                                                         "  MILLOR" if o["millor"] else "") for o in g["opcions"]))
+                                                         "  MILLOR" if o.get("millor") else "") for o in g["opcions"]))
                      for g in per_triar]),
                    ("SENSE OPCIONS", "Prova-ho mes tard: al vespre i el cap de setmana hi ha mes gent connectada.",
                     ["   %s  (%s)" % (x["nom"], x["motiu"]) for x in sense])])

@@ -524,5 +524,8 @@ def llista_reports():
     for f in sorted(os.listdir(d), reverse=True):
         if f.endswith(".txt"):
             p = os.path.join(d, f)
-            out.append({"nom": f[:-4], "path": p, "mida": os.path.getsize(p)})
+            try:
+                out.append({"nom": f[:-4], "path": p, "mida": os.path.getsize(p)})
+            except OSError:          # s'ha esborrat mentre els llegia (errors.log del 27/12)
+                pass
     return out

@@ -77,6 +77,7 @@ class Baixada:
         q = cfg["qualitat"]
         self.min_br = int(q["kbps_minim"])
         self.min_khz = float(q["khz_minim"])
+        self.viu = True         # els minims es poden canviar a Configuracio a mitja feina
         self.fets, self.rebutjats, self.reintentar, self.gates = [], [], [], []
         self.mapa = {}          # nom del fitxer -> canco (el que diu el sockseek en baixar-la)
         self.rutes = {}         # nom del fitxer -> d'on ve a Soulseek ("usuari\\...\\Afro House\\x.mp3")
@@ -85,14 +86,44 @@ class Baixada:
         ruta = self.rutes.get(os.path.basename(fitxer).lower(), "")
         return ruta.replace("/", "\\").split("\\")[0].strip() if ruta else ""
 
-    def rebutja(self, fitxer, motiu, t=None, tall=None):
+    def refresca(self):
+        """L'usuari va baixar el minim de 19,5 a 19 a mitja baixada i no en va fer cas (27/12/2026)."""
+        if self.viu:
+            q = config.carrega()["qualitat"]
+            self.min_br, self.min_khz = int(q["kbps_minim"]), float(q["khz_minim"])
+
+    def guarda_fluixa(self, t, path, nom, br, tall, cerca="", usuari=""):
+        """Una que no passa la qualitat no s'esborra encara: si no en surt cap de bona, l'usuari la pot triar igualment
+           (demanat, 27/12/2026). Se'n guarden les millors, fins a N."""
+        t.setdefault("_mides", set()).add(os.path.getsize(path))
+        net, ja = opcions.nom_net(nom), t.setdefault("_reserva", [])
+        if t.get("festa") or net in opcions.vistes("b:" + t["clau"]) or \
+                revisa_versio(path, t, self.rutes.get(nom.lower(), nom))[0] or _semblanca(path, t) == "baixa":
+            return opcions._fora(path)
+        if os.path.dirname(path) != opcions.dir_opcions(self.cfg):
+            path = mou(path, opcions.dir_opcions(self.cfg))
+        ja.append({"path": path, "nom_original": nom, "cerca": cerca, "usuari": usuari, "khz": tall, "durada": _durada(path),
+                   "br": br, "versio": net, "fluixa": True, "_mida": os.path.getsize(path)})
+        ja.sort(key=lambda o: (-(o["khz"] or 0), -(o["br"] or 0)))
+        vistes, queden = set(), []
+        for o in ja:                   # el mateix fitxer de dos usuaris, un sol cop
+            if len(queden) < opcions.N and not {o["versio"], o["_mida"]} & vistes:
+                queden.append(o)
+                vistes |= {o["versio"], o["_mida"]}
+            else:
+                opcions._fora(o["path"])
+        t["_reserva"] = queden
+
+    def rebutja(self, fitxer, motiu, t=None, tall=None, guarda=False):
         """Una baixada que no passa el control: s'esborra (nomes en queda el motiu). Si se sap
            de quina canco es, es torna a provar d'altres fonts (i, si cap no arriba, amb noms mes
-           simples): `despres` diu com ha acabat (es veu a Activitat)."""
-        try:
-            os.remove(fitxer)
-        except Exception:
-            pass
+           simples): `despres` diu com ha acabat (es veu a Activitat). guarda: nomes falla la qualitat."""
+        if guarda and t is not None:
+            nom = os.path.basename(fitxer)
+            self.guarda_fluixa(t, fitxer, nom, _bitrate(fitxer), tall or (self.esp.talla_khz(fitxer) if self.esp else None),
+                               "%s %s" % (t.get("_ca") or "", t.get("_ct") or ""), self.usuari_de(fitxer))
+        else:
+            opcions._fora(fitxer)
         x = {"nom": os.path.basename(fitxer), "motiu": motiu}
         if t is not None:
             x["canco"] = "%s - %s" % (", ".join(t["artists"]), t["title"])
@@ -123,11 +154,14 @@ class Baixada:
             elif t.get("_ok"):
                 x["despres"] = "baixada d'una altra font" + (" (%.1f kHz)" % t["_khz"] if t.get("_khz") else "")
                 x["ok"] = True
+            elif t.get("_fluixa"):
+                x["despres"] = "cap font arriba a %g kHz: la tens a Per triar, per si la vols igualment" % self.min_khz
+                x["ok"] = True
             elif t["clau"] in triar or t.get("_confirmar"):
                 x["despres"] = "trobada amb un nom mes simple: la tens a Per triar"
                 x["ok"] = True
             elif t.get("_millor_tall"):
-                x["despres"] = "cap font arriba a %.0f kHz (la millor: %.1f kHz)" % (self.min_khz, t["_millor_tall"])
+                x["despres"] = "cap font arriba a %g kHz (la millor: %.1f kHz)" % (self.min_khz, t["_millor_tall"])
             else:
                 x["despres"] = "no s'ha trobat en cap altra font"
 
@@ -148,6 +182,7 @@ class Baixada:
     def processa(self, fitxer, pendents, final=True, simple=False):
         """Un fitxer acabat de baixar: filtres, a quina canco correspon, etiquetes, a _NOU.
            Torna False si encara no se sap de quina canco es (i no es final): es torna a mirar."""
+        self.refresca()
         br = _bitrate(fitxer)
         # el sockseek diu per a quina canco ha baixat cada fitxer; si no, pel nom i les etiquetes
         t = self.mapa.get(os.path.basename(fitxer).lower())
@@ -156,7 +191,7 @@ class Baixada:
         if t is None and not final:
             return False
         if br and br < self.min_br - 5:
-            return self.rebutja(fitxer, "%d kbps, per sota de %d" % (br, self.min_br), t)
+            return self.rebutja(fitxer, "%d kbps, per sota de %d" % (br, self.min_br), t, guarda=True)
         if t is None:
             return self.rebutja(fitxer, "no se a quina canco de la llista correspon")
         motiu, avis = revisa_versio(fitxer, t, self.rutes.get(os.path.basename(fitxer).lower(), ""))
@@ -166,8 +201,8 @@ class Baixada:
         if self.esp is not None:
             ok, tall = self.esp.es_bona(fitxer, self.min_khz)
             if not ok:
-                return self.rebutja(fitxer, "tallada a %.1f kHz (per sota de %.0f): possible fake" % (tall, self.min_khz)
-                                    if tall else "el fitxer no es pot sentir (trencat o a mitges)", t, tall)
+                return self.rebutja(fitxer, "tallada a %.1f kHz (per sota de %g): possible fake" % (tall, self.min_khz)
+                                    if tall else "el fitxer no es pot sentir (trencat o a mitges)", t, tall, guarda=bool(tall))
         if simple and _semblanca(fitxer, t) != "alta":        # buscada amb un nom simple: nomes si es clar
             self.f.say("   ..  %s: potser no es %s - %s; te'n buscare opcions per triar" % (
                 os.path.basename(fitxer), ", ".join(t["artists"]), t["title"]))
@@ -391,7 +426,7 @@ def baixar(f, tracks, opcions=None):
             f.say("== Baixant %d cancons de Soulseek (nomes mp3 %d kbps) ==" % (len(pendents), b.min_br))
             f.say("   Cada canco s'etiqueta i va a 1 Noves tan bon punt acaba de baixar-se.")
             if b.esp is not None:
-                f.say("   Filtre de qualitat actiu: si una surt tallada per sota de %.0f kHz," % b.min_khz)
+                f.say("   Filtre de qualitat actiu: si una surt tallada per sota de %g kHz," % b.min_khz)
                 f.say("   la rebutjo i despres en provo una altra font.")
             f.say("")
             f.progres(0, len(pendents), "Buscant a Soulseek")
@@ -415,7 +450,7 @@ def baixar(f, tracks, opcions=None):
                 f.say("== Reintentant %d cancons descartades, amb altres fonts (ronda %d) ==" % (len(feina), ronda))
                 _lot(f, b, ss, feina, tmp, len(pendents), bandejats=dolents)
             for t in _sense_repetir(t for t in pendents if t.get("_millor_tall") and not t.get("_ok")):
-                f.say("   ..  %s - %s: cap font arriba a %.0f kHz (la millor: %.1f kHz)" % (
+                f.say("   ..  %s - %s: cap font arriba a %g kHz (la millor: %.1f kHz)" % (
                     ", ".join(t["artists"]), t["title"], b.min_khz, t["_millor_tall"]))
 
             # --- una segona passada amb el nom mes simple, tambe en lot: el que surt i es clarament
@@ -447,7 +482,11 @@ def baixar(f, tracks, opcions=None):
                 f.say("")
                 f.say("== Buscant a SoundCloud les %d que no han sortit (nomes descarregues obertes) ==" % len(falten))
                 _soundcloud(f, b, falten, tmp)
+        ofereix_fluixes(f, b, pendents, per_triar)
     finally:
+        for t in pendents:                  # (les d'una que al final ha sortit, o si s'ha aturat)
+            for o in t.pop("_reserva", None) or []:
+                opcions_mod._fora(o["path"])
         shutil.rmtree(tmp, ignore_errors=True)
         biblioteca.desa_cau()
 
@@ -456,7 +495,8 @@ def baixar(f, tracks, opcions=None):
     f.say("")
     f.say("   Baixades i etiquetades: %d" % len(b.fets))
     if per_triar:
-        f.say("   Per triar:              %d  (trobades amb un nom mes simple)" % len(per_triar))
+        n = sum(1 for g in per_triar if g["opcions"][0].get("fluixa"))
+        f.say("   Per triar:              %d%s" % (len(per_triar), "  (%d nomes amb menys qualitat de la que demanes)" % n if n else ""))
     f.say("   No trobades:            %d" % len(fallats))
     f.say("   Rebutjades:             %d" % len(b.rebutjats))
     if b.fets and not (opcions or {}).get("festa"):
@@ -475,9 +515,10 @@ def baixar(f, tracks, opcions=None):
          ("DESCARREGA GRATUITA A SOUNDCLOUD (a ma)",
           "Aquestes es poden baixar gratis pero l'artista demana seguir-lo abans:",
           ["   %s - %s\n        %s" % (", ".join(g["artists"]), g["title"], g["gate"]) for g in b.gates] or None),
-         ("PER TRIAR  (trobades amb un nom mes simple: tria la bona a Activitat)", "",
+         ("PER TRIAR  (trobades amb un nom mes simple, o amb menys qualitat: tria la bona a Activitat)", "",
           ["   %s - %s\n%s" % (", ".join(g["objectiu"]["artists"]), g["objectiu"]["title"],
-                            "\n".join("        - %s  (cerca: %s)" % (o["nom_original"], o["cerca"]) for o in g["opcions"]))
+                            "\n".join("        - %s  (cerca: %s)%s" % (o["nom_original"], o["cerca"], "  %.1f kHz, %s kbps" % (
+                                o.get("khz") or 0, o.get("br") or "?") if o.get("fluixa") else "") for o in g["opcions"]))
            for g in per_triar] or None),
          ("REBUTJADES  (esborrades)", "",
           ["   %s\n        motiu: %s%s" % (r["nom"], r["motiu"], ("\n        despres: " + r["despres"]) if r.get("despres") else "")
@@ -604,6 +645,57 @@ def _ordre_candidat(r, t):
     return (fora, not amb, not r.get("lliure"), -(r.get("velocitat") or 0))
 
 
+def d_un_altre(nom, claus):
+    """"Tierra Santa - 03 - Solo se vive una vez": el nom diu ben clar que es d'un altre artista (report del 27/12: sortia
+       com a opcio d'una d'Afro Nation). Per a quan l'artista no surt enlloc i nomes quadren el titol i la durada."""
+    a, tit = art_tit_de_nom(nom or "")
+    paraules = [w for w in brut(a).split() if not w.isdigit()]
+    return bool(paraules and set(paraules) - {"unknown", "artist", "track", "va", "various", "artists", "desconegut", "pista"}
+                and claus & keys_from(re.sub(r"^[\d\s.\-_]+", "", tit)))
+
+
+def ofereix_fluixes(f, b, tracks, per_triar):
+    """Les que nomes han sortit amb menys qualitat de la que demanes: tries si la vols igualment (i ja la milloraras
+       amb Tornar a buscar)."""
+    dites = False
+    for t in tracks:
+        ops = t.get("_reserva") or []
+        if not ops or t.get("_ok") or t.get("_confirmar"):
+            continue
+        b.refresca()
+        # has baixat el minim mentre baixava: ara potser ja val
+        bona = next((o for o in ops if b.esp is not None and (o["khz"] or 0) >= b.min_khz and (not o["br"] or o["br"] >= b.min_br - 5)
+                     and _semblanca(o["path"], t) == "alta" and revisa_versio(o["path"], t) == ("", "")), None)
+        if bona and b.a_nou(bona["path"], t, khz=bona["khz"]):
+            continue
+        ops = t["_reserva"] = [o for o in ops if os.path.isfile(o["path"])]
+        if not ops:
+            continue
+        if not dites:
+            f.say("")
+            f.say("== No arriben a la qualitat que demanes, pero les pots triar igualment ==")
+            dites = True
+        _registra_opcions(t, ops, per_triar)
+        t["_fluixa"] = True
+        f.say("   ??  %s - %s: %s" % (", ".join(t["artists"]), t["title"],
+                                     ", ".join("%.1f kHz" % o["khz"] if o["khz"] else "%s kbps" % o["br"] for o in ops)))
+
+
+def _registra_opcions(t, ops, per_triar):
+    for o in ops:
+        o.pop("_mida", None)
+        o["semblanca"] = _semblanca(o["path"], t)
+        altra = revisa_versio(o["path"], t, o["nom_original"])[0]
+        if altra:                 # un remix o un directe de la mateixa canco no pot sortir el primer
+            o["semblanca"], o["altra"] = "baixa", altra
+    ordre = {"alta": 0, "mitjana": 1, "baixa": 2}
+    ops.sort(key=lambda o: (bool(o.get("fluixa")), ordre.get(o["semblanca"], 3)))
+    g = {"grup": "b:" + t["clau"], "tipus": "baixar", "objectiu": track_publica(t), "opcions": ops}
+    opcions.registra(g["grup"], "baixar", g["objectiu"], ops)
+    per_triar.append(g)
+    t["_confirmar"], t["_reserva"] = True, []
+
+
 def cerca_simple(f, b, ss, falten, per_triar):
     """Les que no han sortit amb el nom exacte: per tandes amb noms mes simples, fins a
        3 opcions diferents de cadascuna perque l'usuari tri la bona (opcions.py)."""
@@ -625,13 +717,18 @@ def cerca_simple(f, b, ss, falten, per_triar):
             # si no hi es (cerca nomes pel titol: "La jungla" de qualsevol), nomes si dura el mateix
             if atoks_de(t["artists"]) & atoks_tot(r.get("fitxer") or r.get("nom") or ""):
                 return True
-            return bool(dur and dt and abs(dur - dt) <= 3)
+            return bool(dur and dt and abs(dur - dt) <= 3) and not d_un_altre(r.get("nom"), claus)
 
         def certa(p, t=t):
             return _semblanca(p, t) == "alta" and revisa_versio(p, t) == ("", "")
         trobades = yield from opcions.passos(f, tandes(t), b, filtre=sembla, grup="b:" + t["clau"], certa=certa,
-                                 ordre=lambda r, t=t: _ordre_candidat(r, t))
-        if not trobades:
+                                 ordre=lambda r, t=t: _ordre_candidat(r, t), mides=t.get("_mides") or (),
+                                 fluixes=lambda khz: True)
+        for o in trobades:
+            if o.get("fluixa"):
+                b.guarda_fluixa(t, o["path"], o["nom_original"], o["br"], o["khz"], o["cerca"], o["usuari"])
+        trobades = [o for o in trobades if not o.get("fluixa")]
+        if not trobades:                      # si tampoc es a SoundCloud, ja s'oferiran (ofereix_fluixes)
             return
         if trobades[0].get("certa"):          # no cal que la triis: artista, titol, durada i qualitat quadren
             if b.a_nou(trobades[0]["path"], t, khz=trobades[0].get("khz")):
@@ -639,17 +736,12 @@ def cerca_simple(f, b, ss, falten, per_triar):
             trobades = [o for o in trobades if os.path.isfile(o["path"])]
             if not trobades:
                 return
-        for o in trobades:
-            o["semblanca"] = _semblanca(o["path"], t)
-            altra = revisa_versio(o["path"], t, o["nom_original"])[0]
-            if altra:                 # un remix o un directe de la mateixa canco no pot sortir el primer
-                o["semblanca"], o["altra"] = "baixa", altra
-        ordre = {"alta": 0, "mitjana": 1, "baixa": 2}
-        trobades.sort(key=lambda o: ordre.get(o["semblanca"], 3))
-        g = {"grup": "b:" + t["clau"], "tipus": "baixar", "objectiu": track_publica(t), "opcions": trobades}
-        opcions.registra(g["grup"], "baixar", g["objectiu"], trobades)
-        per_triar.append(g)
-        t["_confirmar"] = True
+        fluixes = t.get("_reserva") or []
+        lloc = opcions.N - len(trobades)
+        for o in fluixes[lloc:]:
+            opcions._fora(o["path"])
+        trobades += fluixes[:lloc]
+        _registra_opcions(t, trobades, per_triar)
         f.say("   ??  %s - %s: %d opcions (%s)" % (", ".join(t["artists"]), t["title"], len(trobades),
                                                  ", ".join(o["nom_original"] for o in trobades)))
     opcions.en_grup(f, ss, falten, una)
@@ -680,7 +772,8 @@ def _soundcloud(f, b, tracks, tmp):
             if b.esp is not None:
                 ok, tall = b.esp.es_bona(path, b.min_khz)
                 if not ok:
-                    b.rebutja(path, "SoundCloud: " + ("tallada a %.1f kHz" % tall if tall else "el fitxer no es pot sentir"))
+                    b.rebutja(path, "SoundCloud: " + ("tallada a %.1f kHz" % tall if tall else "el fitxer no es pot sentir"),
+                              t, tall, guarda=bool(tall))
                     continue
             b.a_nou(path, t)
         else:
