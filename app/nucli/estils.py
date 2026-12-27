@@ -36,6 +36,7 @@ _bloq = threading.Lock()
 _ses = [None]
 _classes = [None]
 _fb = [None]
+_tr = [None]
 
 
 def carpeta():
@@ -267,6 +268,28 @@ def vector(p):
         return None
     np = espectre._numpy()
     return np.frombuffer(base64.b64decode(e["em"]), dtype=np.float16).astype(np.float32)
+
+
+def families(p):
+    """{familia de classifica.FAMILIES: probabilitat} (suma 1) segons com sona la canco, o {}.
+       El TRADUCTOR (families_so.npz) passa del vector del model als estils de DJ. Es una regressio
+       logistica entrenada el 27/12/2026 amb 3.588 fragments de 940 artistes coneguts de cada estil
+       (eines/entrena_traductor.py). Per que: els noms de Discogs no son els dels DJ (el tech house
+       d'ara el model en diu "House", "Bassline" o "Electro House"). Amb artistes que no havia
+       sentit mai: subgenere 66% (pels noms de Discogs, 52%), i les notes altes son de fiar."""
+    v = vector(p)
+    if v is None:
+        return {}
+    np = espectre._numpy()
+    if _tr[0] is None:
+        with np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "families_so.npz")) as d:
+            _tr[0] = (d["W"].astype(np.float32), d["b"], [str(x) for x in d["families"]])
+    W, b, noms = _tr[0]
+    if v.size != W.shape[1]:
+        return {}
+    z = W @ v + b
+    z = np.exp(z - z.max())
+    return {k: float(x) for k, x in zip(noms, z / z.sum()) if x > 1e-4}
 
 
 # El mateix nom vol dir coses diferents segons el genere de Discogs que porta al davant

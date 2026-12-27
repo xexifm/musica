@@ -83,10 +83,31 @@ def test_proposa_generes_escolta_les_cancons(tmp_path, model, mp3_bo):
 
 
 def test_pes_de_les_fonts():
-    reps = {"model": {"afro_house": 1.0}, "canco": {"tech_house": 1.0}, "artista": {"techno": 1.0}}
-    b = classifica.barreja(reps)
-    assert max(b, key=b.get) == "afro_house" and abs(sum(b.values()) - 1) < 1e-9
-    assert classifica.barreja({"artista": {"techno": 1.0}}) == {"techno": 1.0}
+    """Les fonts es multipliquen: internet descarta i el model afina (abans, mitjana: tot quedava a mig)."""
+    model = {"tech_house": 0.45, "hiphop": 0.35, "house": 0.20}
+    ll = classifica.llegeix_tags({"Dance": 2.0, "Electronic": 1.0})
+    assert ll["hiphop"] < 0.02 < ll["tech_house"]                       # "Dance" no diu quin: diu quin no
+    b = classifica.barreja({"model": model, "artista": ll})
+    assert b["tech_house"] > 0.6 and b.get("hiphop", 0) < 0.05 and abs(sum(b.values()) - 1) < 0.02
+    # el catala es una llengua, no un so: es queda la seva part i la resta segueix com sona
+    b = classifica.barreja({"model": {"reggaeton": 1.0}, "catala": {"catala": 0.9}})
+    assert b["catala"] == 0.9 and max((k for k in b if k != "catala"), key=b.get) == "reggaeton"
+    assert classifica.llegeix_tags({"qualsevol cosa": 1}) == {} == classifica.barreja({})
+
+
+def test_traductor(tmp_path, monkeypatch):
+    """families_so.npz: del vector del model a les families de DJ."""
+    import base64
+    import numpy as np
+    with np.load(os.path.join(os.path.dirname(estils.__file__), "families_so.npz")) as d:
+        W, noms = d["W"].astype(np.float32), [str(x) for x in d["families"]]
+    assert set(noms) == set(classifica.ESTILS) and W.shape == (20, 1280)
+    v = W[noms.index("reggaeton")]                     # un vector que estira cap al reggaeton
+    em = base64.b64encode((v / np.abs(v).max()).astype(np.float16).tobytes()).decode()
+    monkeypatch.setattr(estils.biblioteca, "info", lambda p: {"em": em} if p == "x" else {})
+    f = estils.families("x")
+    assert max(f, key=f.get) == "reggaeton" and abs(sum(f.values()) - 1) < 0.01
+    assert estils.families("y") == {}
 
 
 def test_les_fonts_no_s_esperen_entre_elles(tmp_path, monkeypatch):
@@ -129,7 +150,7 @@ def test_una_font_que_falla_no_es_torna_a_preguntar_a_la_mateixa_passada(tmp_pat
     def mb(nom):
         crides.append(nom)
         raise OSError("503")
-    with um.patch.dict(classifica.FONTS, {"musicbrainz": mb, "deezer_artista": lambda *a: {}}):
+    with um.patch.dict(classifica.FONTS, {"musicbrainz": mb, "deezer_discos": lambda *a: {}}):
         f = Feina("g", "prova")
         et = classifica.Etiquetes(f, {"classificacio": {}}, None)
         pre = et.precarrega(["A", "B"])

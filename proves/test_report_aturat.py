@@ -27,7 +27,7 @@ def test_proposa_generes_aturada_deixa_report(tmp_path, monkeypatch, mp3_bo):
     def lent(*a):
         time.sleep(2)
         return {"techno": 2}
-    for k in ("spotify", "musicbrainz", "lastfm", "deezer", "deezer_artista"):
+    for k in ("spotify", "musicbrainz", "lastfm", "deezer", "deezer_discos"):
         monkeypatch.setitem(classifica.FONTS, k, lent)
     g = feines.Gestor()
     f = g.comenca("generes_proposa", "Proposant la teva llista de gèneres",

@@ -43,8 +43,9 @@ def test_agrupa_8_a_10_ben_diferents():
     noms = [x["nom"] for x in g]
     assert len(set(noms)) == len(noms)
     tot = [k for x in g for k in x["families"]]
-    # cap familia es perd, i les que ara no te van amb la que mes s'hi assembla
-    assert sorted(tot) == sorted(classifica.NOM_FAMILIA)
+    # cap familia es perd, i les que ara no te van amb la que mes s'hi assembla ("Altres" no es
+    # barreja mai amb un genere de debo: amb 8 cancons de 3.000 no surt)
+    assert sorted(tot + ["other"]) == sorted(classifica.NOM_FAMILIA)
     assert "afro_house" in next(x for x in g if "tech_house" in x["families"])["families"]
     # els que es trepitgen van junts, encara que un sigui molt mes gran
     house = next(x for x in g if "tech_house" in x["families"])
@@ -53,8 +54,20 @@ def test_agrupa_8_a_10_ben_diferents():
     for i, a in enumerate(g):
         for b in g[i + 1:]:
             assert classifica._dist_grups(a, b) > 1, (a["nom"], b["nom"])
-    # el nombre de cancons no decideix: un genere petit pero diferent es queda sol
-    assert any(x["families"] == ["chill"] for x in g)
+    # el nombre de cancons no decideix: el catala i els generes ben diferents, sols
+    assert any(x["families"] == ["catala"] and x["nom"] == "Català" for x in g)
+
+
+def test_agrupa_com_les_llistes_de_l_usuari():
+    """Una col.leccio com la seva (27/12): Techno i Rock han de ser generes; un de 15 cancons, no.
+       "Altres" (jazz, country) va a part i no gasta lloc."""
+    g = classifica.agrupa({"reggaeton": 106, "latin": 44, "catala": 67, "chill": 74, "pop": 112, "rock": 68, "disco": 58,
+                           "techno": 23, "tech_house": 23, "house": 33, "deep_house": 24, "afro_house": 18,
+                           "melodic": 23, "edm": 40, "trance": 18, "bass": 12, "hiphop": 32, "rnb": 19, "afro": 12,
+                           "reggae": 17, "other": 15})
+    assert sorted(x["nom"] for x in g) == ["Altres", "Català", "Chill", "Disco", "EDM", "House", "Llatí", "Pop",
+                                           "Rock", "Techno", "Urbà"]
+    assert not classifica.avisos_noms(g)
 
 
 def _mp3(path, origen, art, tit, energia="", genere=""):
@@ -104,7 +117,7 @@ def test_proposa_i_aplica(tmp_path, monkeypatch, mp3_bo, to_greu):
     assert r["apresos"] == {"energia": 24, "genere": 24}, "\n".join(f.log)   # a.mp3 ja venia amb Deep House
     # dos nivells: genere House (llistes) > subgenere Tech House (etiqueta)
     assert per["a.mp3"]["genere"]["proposat"] == "Tech House" and per["a.mp3"]["genere"]["genere"] == "House"
-    assert per["a.mp3"]["genere"]["punts_sub"] >= 7.5 and per["a.mp3"]["energia"]["proposat"] == "+5"
+    assert per["a.mp3"]["genere"]["punts_sub"] >= 7 and per["a.mp3"]["energia"]["proposat"] == "+5"
     assert r["arbre"][0] == {"nom": "House", "subs": ["Tech House", "Deep House", "House"]}
     assert per["b.mp3"]["genere"]["proposat"] == "Català" and per["b.mp3"]["energia"]["proposat"] == "+1"
     assert per["a.mp3"]["energia"]["punts"] >= 9 and per["b.mp3"]["genere"]["punts"] >= 7.5
@@ -168,7 +181,7 @@ def test_font_que_falla_no_es_desa(monkeypatch):
     monkeypatch.setitem(classifica.FONTS, "spotify", lambda sp, art: {})
     monkeypatch.setitem(classifica.FONTS, "musicbrainz", cau)
     monkeypatch.setitem(classifica.FONTS, "lastfm", lambda *a: {})
-    monkeypatch.setitem(classifica.FONTS, "deezer_artista", lambda art: {"Dance": 1.0} if art == "Snap!" else {})
+    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art: {"Dance": 1.0} if art == "Snap!" else {})
     f = Feina("generes_proposa", "prova")
     et = classifica.Etiquetes(f, config.carrega())
     assert et.artista("Snap!") == {"Dance": 1.0}             # Deezer de reserva
@@ -176,11 +189,11 @@ def test_font_que_falla_no_es_desa(monkeypatch):
         assert et.artista(a) == {}
     assert et.artista("Un") == {} and crides["mb"] == classifica.SEGUITS_PER_PLEGAR   # deixa estar MB
     assert et.no_mirats == 5
-    assert "snap!" in et.cau["fa"]["deezer_artista"] and "un" not in et.cau["fa"].get("musicbrainz", {})
+    assert "snap!" in et.cau["fa"]["deezer_discos"] and "un" not in et.cau["fa"].get("musicbrainz", {})
     et.desa(forca=True)
     # la propera vegada nomes es torna a preguntar el que havia fallat
     monkeypatch.setitem(classifica.FONTS, "musicbrainz", lambda art: {"house": 1.0})
-    monkeypatch.setitem(classifica.FONTS, "deezer_artista", lambda art: 1 / 0)
+    monkeypatch.setitem(classifica.FONTS, "deezer_discos", lambda art: 1 / 0)
     et2 = classifica.Etiquetes(None, config.carrega())
     assert et2.artista("Snap!") == {"Dance": 1.0, "house": 1.0} and et2.artista("Un") == {"house": 1.0}
 
@@ -192,8 +205,13 @@ def test_memoria_vella():
     config.escriu_json(ruta, {"v": 2, "a": {"vell": {}, "bo": {"house": 1}, "manel": {"Pop Rock": 2.5}},
                               "c": {"bo|x": {"house": 1}}, "dg": {"manel": 1}})
     et = classifica.Etiquetes(None, config.carrega())
-    assert et.cau["fa"]["antic"] == {"bo": {"house": 1}} and et.cau["fc"]["antic"] == {"bo|x": {"house": 1}}
+    assert et.cau["fa"] == {} and et.cau["fc"]["antic"] == {"bo|x": {"house": 1}}
     assert et.cau["v"] == classifica.Etiquetes.V
+    # v3 -> v4: MusicBrainz (podia ser un altre artista amb el mateix nom) i Deezer es tornen a mirar
+    config.escriu_json(ruta, {"v": 3, "fa": {"musicbrainz": {"fisher": {"traditional pop": 2}}, "deezer_artista": {"fisher": {}},
+                              "discogs": {"fisher": {"Tech House": 2}}}, "fc": {"itunes": {"fisher|x": {"House": 3}}}})
+    et = classifica.Etiquetes(None, config.carrega())
+    assert et.cau["fa"] == {"discogs": {"fisher": {"Tech House": 2}}} and et.cau["fc"]["itunes"]
 
 
 def test_discogs(monkeypatch):

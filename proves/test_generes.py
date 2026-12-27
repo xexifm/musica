@@ -51,7 +51,7 @@ def test_noms_dels_generes():
     g = {x["nom"]: x for x in classifica.agrupa({
         "melodic": 70, "techno": 45, "trance": 14, "house": 90, "reggaeton": 95, "latin": 45, "reggae": 22,
         "pop": 150, "rock": 80, "disco": 80, "hiphop": 35, "edm": 60, "chill": 40, "other": 20, "bass": 12})}
-    assert [x["nom"] for x in g["Techno"]["subgeneres"]] == ["Melodic Techno", "Techno", "Trance Techno"]
+    assert "Melodic House" in [x["nom"] for x in g["House"]["subgeneres"]] and "Techno" in g
     assert not classifica.avisos_noms(list(g.values()))                  # "Reggaeton" conte "Reggae"
 
 
