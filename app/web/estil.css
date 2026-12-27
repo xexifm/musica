@@ -608,6 +608,14 @@ th.ordena.on { color: var(--cia); }
 .tg-nom b { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 .tg-nom small { color: var(--suau); font-size: 12.5px; }
 .tg-ctl { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }
+/* durada, kHz, kbps i mida: en columna, per comparar-les d'un cop d'ull */
+.tg-grup { container-type: inline-size; }
+.tg-dades { flex: none; display: grid; grid-template-columns: 62px 82px 48px 78px; gap: 10px; font-variant-numeric: tabular-nums; }
+.tg-dades span { display: grid; align-content: center; } .tg-dades b { font-size: 15px; font-weight: 650; } .tg-dades small { font-size: 12px; color: var(--suau); white-space: nowrap; } .tg-dades i { font-style: normal; } .tg-dades i.avis { color: var(--avis); }
+.tg-dades .ok b { color: var(--ok); } .tg-dades .avis b { color: var(--avis); } .tg-dades .err b { color: var(--err); }
+.tg-op > .tg-ctl { width: 218px; justify-content: flex-end; gap: 4px; margin-left: 0; } .tg-op > .tg-ctl .btn { margin-left: 6px; }
+.tg-op.dos > .tg-ctl { width: 290px; }
+@container (max-width: 860px) { .tg-op { flex-wrap: wrap; row-gap: 4px; } .tg-op > .tg-nom { flex-basis: 100%; } .tg-op > .tg-ctl { margin-left: auto; } }
 .tg-peu { padding: 4px 8px; border-top: 1px solid var(--vora); }
 #nv-tg { margin-bottom: 26px; }
 .tg-nom .ok, .taula .ok { color: var(--ok); } .tg-nom .avis { color: var(--avis); }

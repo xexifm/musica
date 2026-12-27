@@ -145,7 +145,7 @@ def atoks_de(artistes):
 # --- quina versio es ("Levels" i "Levels - Skrillex Remix" no son la mateixa per punxar) ---
 # (sense passar d'un " - " a l'altre: "Fisher - Losing It - Radio Edit" no es la versio de "Losing It")
 _VERSIO_DE = re.compile(r'(?:[\(\[]|\s-\s|\s[–—]\s)\s*((?:(?!\s[-–—]\s)[^\(\)\[\]])*?)\b(remix|rmx|bootleg|rework|flip|mashup|'
-                        r'edit|mix|dub|version)\b', re.I)
+                        r're-?drum|edit|mix|dub|version)\b', re.I)
 _GENERIQUES = {'original', 'extended', 'club', 'radio', 'single', 'album', 'dirty', 'clean', 'full', 'main', 'short',
                'long', 'video', 'uk', 'us', 'mono', 'stereo', 'the', 'and', 'inch', 'explicit', 'official', 'remaster',
                'remastered', 'digital', 'new', 'dj', 'vocal', 'master', 'edit', 'mix', 'version', 'remix', 'feat', 'with'}
@@ -230,6 +230,7 @@ def clau_canco(artistes, titol, versio=True):
 # ---------------------------------------------------------------------------
 _EXT = re.compile(r'\.(mp3|wav|flac|m4a|aac|ogg|aiff?|opus)$', re.I)
 _ES_REMIX = re.compile(r"\b(?:remix(?:ed|es)?|rmx|bootleg|rework(?:ed)?|re-?edit|flip|mash-?up|dub mix)\b|"
+                       r"(?:(?<=\w )|(?<=[\(\[]))re-?drum\b|"          # "(X Redrum)"; "21 Savage - redrum" es un titol
                        r"\bvip\b(?=\s*(?:mix|edit|remix|[\)\]]|$))", re.I)
 _NO_REMIX = {'acoustic', 'live', 'instrumental', 'karaoke', 'acapella', 'cappella', 'piano', 'unplugged', 'demo',
              'orchestral', 'symphonic', 'lyric', 'lyrics', 'cover', 'backing', 'tribute', 'nightcore', 'slowed'}

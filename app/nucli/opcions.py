@@ -276,7 +276,28 @@ def _llegeix():
     return d
 
 
+def _completa(tipus, objectiu, opcions):
+    """El que cal veure per triar (regla 72): durada, kbps, mida i format, de cada opcio i de la teva. I si a "Tornar a
+       buscar" una es un remix i la teva no (tambe les que es van desar abans de reconeixer-ho), que ho digui."""
+    o = objectiu or {}
+    for x in list(opcions) + ([o] if o.get("path") else []):
+        p = x.get("path", "")
+        try:
+            x["mb"] = round(os.path.getsize(p) / 1048576, 1)
+        except OSError:
+            continue
+        x["format"] = os.path.splitext(p)[1].lstrip(".").lower()
+        x["br"] = x.get("br") or _bitrate(p)
+        dur = "dur" if x is o else "durada"
+        x[dur] = x.get(dur) or _durada(p)
+    if tipus == "millor" and not remix_de(o.get("nom") or "", o.get("titol") or ""):
+        for x in opcions:
+            if not x.get("altra") and remix_de(x.get("nom_original") or "", o.get("titol") or ""):
+                x["altra"], x["millor"] = "és un remix", False
+
+
 def registra(grup, tipus, objectiu, opcions):
+    _completa(tipus, objectiu, opcions)
     _llegeix()                              # (si encara hi ha les de la versio d'abans, les passa)
     nous = {o["path"] for o in opcions}
     with config.canvia_json(_ruta(), []) as d:
@@ -285,8 +306,8 @@ def registra(grup, tipus, objectiu, opcions):
             d.append({"grup": grup, "tipus": tipus, "objectiu": objectiu, "opcio": o, "quan": time.time()})
 
 
-def per_triar():
-    """Els grups d'opcions que esperen que en triis una."""
+def per_triar(dades=False):
+    """Els grups d'opcions que esperen que en triis una. dades: amb tot el que es veu a la finestra."""
     grups = {}
     for x in _llegeix():
         o = x.get("opcio") or {}
@@ -295,6 +316,9 @@ def per_triar():
         g = grups.setdefault(x["grup"], {"grup": x["grup"], "tipus": x["tipus"], "objectiu": x["objectiu"],
                                          "quan": x.get("quan", 0), "opcions": []})
         g["opcions"].append(o)
+    for g in grups.values() if dades else ():
+        _completa(g["tipus"], g["objectiu"], g["opcions"])
+        g["opcions"].sort(key=lambda o: bool(o.get("altra")))       # la que no es la mateixa versio, mai la primera
     return sorted(grups.values(), key=lambda g: -g["quan"])
 
 

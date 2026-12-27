@@ -427,7 +427,7 @@ class Api:
         """Les opcions (fins a 3 per canco o remix) que esperen que en triis una, amb
            el titol, l'artista i la caratula de les etiquetes de cada fitxer (per poder
            triar sense haver-les de fer sonar una a una)."""
-        grups = accions.per_triar()
+        grups = accions.per_triar(dades=True)
         for g in grups:
             for o in g["opcions"]:
                 e = biblioteca.info(o.get("path", "")) or {}

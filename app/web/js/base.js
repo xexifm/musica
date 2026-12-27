@@ -588,7 +588,7 @@ async function mesuraPendents() {
   let k = null;
   try { k = await api().khz(path); } catch (e) { /* res */ }
   const minim = S.ini.config.qualitat.khz_minim;
-  const nou = (punt) => k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">${punt === "num" ? "–" : "sense mirar"}</span>` : punt === "num" ? khzNum(k, minim) : punt ? khzPunt(k, minim) : khzBarra(k, minim);
+  const nou = (punt) => k == null ? `<span class="apagat petit" title="No s'ha pogut mesurar (sense ffmpeg, o el fitxer no hi és)">${punt === "num" || punt === "dada" ? "–" : "sense mirar"}</span>` : punt === "num" ? khzNum(k, minim) : punt === "dada" ? khzDada(k, minim) : punt ? khzPunt(k, minim) : khzBarra(k, minim);
   $$(`[data-khz-mira]`).forEach((x) => { if (x.dataset.khzMira === el.dataset.khzMira) x.outerHTML = nou(x.dataset.punt); });
 }
 setInterval(mesuraPendents, 700);
@@ -608,6 +608,12 @@ function khzPunt(k, minim, path = "") {
   if (k == null) return `<span class="q-punt apagat petit" ${path ? `data-punt="1" data-khz-mira='${q(path)}'` : ""}>${path ? "mirant..." : "sense mirar"}</span>`;
   const [cls, nom] = k >= minim ? ["ok", "Bona"] : k >= minim - 2 ? ["avis", "Justa"] : ["err", "Baixa"];
   return `<span class="q-punt ${cls}" title="El so arriba a ${k.toFixed(1).replace(".", ",")} kHz (el teu mínim és ${String(minim).replace(".", ",")})">${nom}</span>`;
+}
+// el numero i, a sota, la paraula (a Per triar)
+function khzDada(k, minim, path = "") {
+  if (k == null) return `<span class="apagat" ${path ? `data-punt="dada" data-khz-mira='${q(path)}'` : ""}><b>${path ? "···" : "–"}</b><small>kHz</small></span>`;
+  const [cls, nom] = k >= minim ? ["ok", "bona"] : k >= minim - 2 ? ["avis", "justa"] : ["err", "baixa"];
+  return `<span class="${cls}" title="Fins on arriba el so. El teu mínim és ${String(minim).replace(".", ",")} kHz"><b>${k.toFixed(1).replace(".", ",")}</b><small>kHz · ${nom}</small></span>`;
 }
 function barres(dades, max) {
   return `<div class="barres-h">${dades.map(([g, v]) => `<div class="b"><span title="${h(g)}">${h(g)}</span><div class="pista"><i style="width:${(v / max) * 100}%"></i></div><span>${num(v)}</span></div>`).join("")}</div>`;

@@ -219,8 +219,8 @@ vols igualment. Més endavant la pots millorar amb *Tornar a buscar*.
 
 **Per triar** (la manera de fer quan el programa no pot estar segur): baixa fins
 a **3 opcions diferents** de cada cançó (o de cada remix) i te les ensenya juntes
-a dalt de *Revisar*. Les escoltes, les compares amb
-Spotify i en tries una amb *Aquesta*: va al seu lloc amb les etiquetes que toquen
+a dalt de *Revisar*, amb la **durada** (i quant més llarga o curta és), els **kHz**, els
+**kbps** i la **mida** de cadascuna. Les escoltes, les compares amb Spotify i en tries una amb *Aquesta*: va al seu lloc amb les etiquetes que toquen
 i les altres s'esborren. Si no n'hi ha cap de bona, *Cap d'aquestes*; i si ja en tens
 una, *Em quedo la meva*.
 

@@ -129,7 +129,7 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    `exit`; l'app el llanca amb `cmd /c` en una consola nova. Aixi no queda cap
    finestra negra oberta.
 
-20. **Botons** (estandard; a Per triar, `botoMes` "···"): a la DRETA de cada fila (tambe el de reproduir), nomes icones i sempre
+20. **Botons** (estandard): a la DRETA de cada fila (tambe el de reproduir), nomes icones i sempre
    `botonsFitxer` (base.js) en aquest ordre: Escoltar, Spotify, Espectre, Tornar
    a buscar, Remixos, Mp3tag, Carpeta, No m'agrada (els dos nous, a Revisar i Biblioteca: `botonsFila`). Accio principal: `.btn.prim.gran` a la
    `barra-accio`; secundaries `.btn`; `.btn.fantasma` nomes Marca/Desmarca i
@@ -748,6 +748,12 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - **"En tens una altra versio"** (Llistes): `altra_path`/`altra_dur`; una linia a sota amb "La teva" i "La de la llista" per escoltar-les i
      "Ja em va be la meva" (= ignorar-la). `botoText` = boto amb text que fa sonar una canco.
    - **L'estrella de "Preferides" es va treure**: nomes filtrava la vista i es confonia amb marcar-les, que es el que fa baixar. Es diu "Les que baixo" (no "Segueixo").
+
+72. **Per triar: les dades, a simple vista** (demanat per l'usuari, 27/12/2026; proves a `test_ronda23.py`): cada opcio, i la teva, porten en
+   columna la durada (amb la diferencia), els kHz (amb la paraula), els kbps i la mida (`pintaPerTriar` > `dades`, `khzDada`); la d'Spotify, la durada.
+   Els botons, tots a la fila (escoltar, espectre, carpeta), sense "···". Aqui NO valen nomes les paraules (regla 67): son per comparar.
+   - `opcions._completa` hi posa el que falta (tambe a les que es van desar abans), en registrar-les i a `per_triar(dades=True)`.
+   - Un **"Redrum"** es un remix (`remix_de`): sortia com a "millor que la teva". "21 Savage - redrum" (el titol) no ho es.
 
 ## Coses externes que canvien
 
