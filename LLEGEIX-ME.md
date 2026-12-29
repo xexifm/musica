@@ -279,6 +279,10 @@ una, *Em quedo la meva*.
   a baixar, encara que segueixi a les teves llistes d'Spotify. També surt de les llistes
   DJ. Si l'esborres amb l'explorador, en canvi, es tornarà a baixar. Per recuperar-la:
   Configuració › Ignorades.
+- **Si treus una cançó d'Spotify** (d'una llista que baixes o d'una «DJ + gènere»), el programa
+  t'avisa a *Inici* i a *Llistes*, i tries: **Eliminar-les del PC** o **Me les quedo**. No
+  esborra mai res sol. Passar-la d'una llista marcada a una altra no compta com a treure-la. Es
+  mira cada cop que fas *Posa'm al dia* o *Mirar què em falta*.
 - **Gènere i energia** (la llista de gèneres és a *Llistes › Les meves «DJ + gènere»*; les
   propostes, a la *Posada a punt*): primer et proposa **la teva llista de gèneres** (uns 10,
   tan diferents entre ells com es pugui, escoltant la teva música i mirant què

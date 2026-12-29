@@ -314,10 +314,10 @@ function deixaAnar(paths) {
   if (S.sonant && (paths || []).includes(S.sonant)) aturaReproductor();
 }
 /* "No m'agrada": el fitxer a la paperera i la cançó no es torna a baixar, encara que segueixi a les llistes d'Spotify */
-async function noMagrada(paths) {
+async function noMagrada(paths, tretes = false) {        // tretes: les que ja has tret tu d'Spotify
   if (!paths.length) return toast("Marca alguna cançó.", "avis");
   const nom = (p) => p.split(/[\\/]/).pop().replace(/\.\w+$/, "");
-  if (!(await confirma(paths.length === 1 ? "Eliminar la cançó" : `Eliminar ${num(paths.length)} cançons`, `${paths.length === 1 ? `<b>${h(nom(paths[0]))}</b> anirà` : `${paths.slice(0, 8).map((p) => `<b>${h(nom(p))}</b>`).join("<br>")}${paths.length > 8 ? `<br>i ${num(paths.length - 8)} més` : ""}<br><br>Aniran`} a la paperera de Windows i no ${paths.length === 1 ? "la" : "les"} tornaré a baixar, encara que segueixi${paths.length === 1 ? "" : "n"} a les teves llistes d'Spotify. Si canvies d'idea: Configuració › Ignorades.`, "Eliminar"))) return;
+  if (!(await confirma(paths.length === 1 ? "Eliminar la cançó" : `Eliminar ${num(paths.length)} cançons`, `${paths.length === 1 ? `<b>${h(nom(paths[0]))}</b> anirà` : `${paths.slice(0, 8).map((p) => `<b>${h(nom(p))}</b>`).join("<br>")}${paths.length > 8 ? `<br>i ${num(paths.length - 8)} més` : ""}<br><br>Aniran`} a la paperera de Windows i ${tretes ? `${paths.length === 1 ? "sortirà" : "sortiran"} també del rekordbox.xml i de les llistes «DJ». Si ${paths.length === 1 ? "" : "alguna "}encara és a una llista que baixes, no la tornaré a baixar.` : `no ${paths.length === 1 ? "la" : "les"} tornaré a baixar, encara que segueixi${paths.length === 1 ? "" : "n"} a les teves llistes d'Spotify. Si canvies d'idea: Configuració › Ignorades.`}`, "Eliminar"))) return;
   deixaAnar(paths);
   const e = await feina("no_magrada", { paths, _titol: `Eliminant ${paths.length === 1 ? nom(paths[0]) : paths.length + " cançons"}` });
   if (!teResultat(e)) return;
@@ -329,9 +329,9 @@ async function noMagrada(paths) {
     fora.forEach((p) => { S.moureTriades.delete(p); delete S.moureEdits[p]; });
   }
   if (S.nov) { S.nov.files = S.nov.files.filter((f) => !fora.has(f.path)); S.nov.files.forEach((f) => { if (f.dup) f.dup = f.dup.filter((x) => !fora.has(x.path)); }); }
-  if (fora.size) toast(`${fora.size === 1 ? "Eliminada: és" : `${num(fora.size)} eliminades: són`} a la paperera i no ${fora.size === 1 ? "la" : "les"} tornaré a baixar.`, "ok");
+  if (fora.size) toast(`${fora.size === 1 ? "Eliminada: és" : `${num(fora.size)} eliminades: són`} a la paperera${tretes ? "" : ` i no ${fora.size === 1 ? "la" : "les"} tornaré a baixar`}.`, "ok");
   if (no.length) toast(`No he pogut eliminar ${h(no[0].nom)}: ${h(no[0].motiu)}`, "err");
-  actualitzaXips();
+  miraTretes();
   if (S.vista === "moure" && S.moure) pintaMoure();
   if (S.vista === "noves" && S.nov) pintaNoves();
   if (S.qualitat) S.qualitat.cancons = S.qualitat.cancons.filter((x) => !fora.has(x.path));

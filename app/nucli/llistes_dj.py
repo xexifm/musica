@@ -20,7 +20,7 @@ import re
 import time
 from collections import Counter
 
-from . import a_spotify, biblioteca, classifica, config
+from . import a_spotify, biblioteca, classifica, config, tretes
 from .comu import _arrels, fitxers_de
 from .feines import escriu_report
 from .spotify import LIKED, SCOPES_LLISTES, ErrorSpotify, Spotify, pausa_cerca
@@ -190,6 +190,10 @@ def proposa(f, quina=None, de_spotify=True, amb_internet=True):
                                              ("  [llista del programa; %d encara no son a 2 Musica]" % esperant)
                                              if dj else ""))
         f.progres(len(llistes), len(llistes), "")
+        # el que has tret tu d'una llista DJ (ara es tornara a omplir): queda apuntat perque decideixis que en fas
+        if not no_tocar and not esborrades:
+            tretes.de_les_dj(f, fetes, {g: [] for g in gen_de_llista.values()}, lambda sid: (
+                per_sid[sid]["path"] if sid in per_sid and not per_sid[sid].get("en_dj") else ""))
 
     # --- 3. el genere de cada una (l'etiqueta) i l'id de les que encara no en tenen ---
     f.say("")

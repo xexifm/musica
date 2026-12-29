@@ -10,12 +10,12 @@ VISTES.llistes = async (quina) => {
   const dj = quina === "dj";
   vista().innerHTML = `<div class="cap"><div><p>${dj ? "La teva col·lecció repartida per gèneres, a Spotify i al rekordbox." : "Marca les llistes d'Spotify d'on vols baixar: «Posa'm al dia» en baixa sempre el que hi falta."}</p></div>
       <div class="accions">${dj ? "" : `<button class="btn" id="b-afegeix">${ico("link")}Afegir per enllaç</button>`}<button class="ico" id="ll-menu" data-menu-b title="Més coses" aria-haspopup="menu"><b class="punts3">···</b></button></div></div>
-    ${dj ? `<div class="targeta mb" id="g-dj"></div><div class="targeta" id="g-llista"></div>` : `<div id="portades"></div><div id="comparacio"></div>`}`;
+    ${dj ? `<div class="targeta mb" id="g-dj"></div><div class="targeta" id="g-llista"></div>` : `<div id="tretes"></div><div id="portades"></div><div id="comparacio"></div>`}`;
   $("#ll-menu").onclick = (ev) => obreMenu(ev.currentTarget, [
     !dj && ["refresca", "Tornar a llegir les llistes", () => carregaLlistes(true)],
     ["spotify", "Connexió amb Spotify", () => mostra("config", "spotify")],
   ]);
-  if (!dj) { $("#b-afegeix").onclick = afegeixLlista; return carregaLlistes(false); }
+  if (!dj) { $("#b-afegeix").onclick = afegeixLlista; pintaTretes(); miraTretes(); return carregaLlistes(false); }
   if (!S.genFam) S.genFam = await api().families_generes();
   // sense llista de generes, primer s'ha de fer
   if (!teLlista() && $("#g-llista")) $("#g-dj").before($("#g-llista"));
@@ -45,7 +45,7 @@ async function carregaLlistes(forca) {
 // que es veu: les marcades (si n'hi ha) o totes. Una que desmarques no desapareix de cop. (L'estrella de
 // "preferides" es va treure: nomes filtrava i es confonia amb marcar-les, que es el que fa baixar)
 const veuLlistes = () => S.veuLlistes || (S.seleccio.size ? "seg" : "totes");
-const llistesVisibles = () => { const v = veuLlistes(); return S.llistes.filter((l) => v === "totes" || S.seleccio.has(l.id) || (S.tretes || new Set()).has(l.id)); };
+const llistesVisibles = () => { const v = veuLlistes(); return S.llistes.filter((l) => v === "totes" || S.seleccio.has(l.id) || (S.desmarcades || new Set()).has(l.id)); };
 async function desaSeleccio() { await api().desa_seleccio([...S.seleccio]); }
 
 function pintaPortades() {
@@ -70,12 +70,12 @@ function pintaPortades() {
     }).join("")}</div>
     <div class="barra-accio ${S.comparacio ? "estatica" : ""}"><span class="suau"><b style="color:var(--text)" id="n-sel">${S.seleccio.size}</b> llistes marcades</span><span class="espai"></span>
       <button class="btn prim gran" id="b-compara" ${S.seleccio.size ? "" : "disabled"}>${ico("cerca")}Mirar què em falta</button></div>`;
-  $$("[data-veull]").forEach((b) => (b.onclick = () => { S.veuLlistes = b.dataset.veull; S.tretes = null; pintaPortades(); }));
+  $$("[data-veull]").forEach((b) => (b.onclick = () => { S.veuLlistes = b.dataset.veull; S.desmarcades = null; pintaPortades(); }));
   lligaMarca("llistes", () => llistesVisibles().map((l) => l.id), S.seleccio, async () => { await desaSeleccio(); pintaPortades(); pintaComparacio(); });
   $$(".portada").forEach((p) => (p.onclick = async () => {
     const id = p.dataset.id;
     S.veuLlistes = veuLlistes();          // que la pantalla no salti en marcar la primera o treure l'ultima
-    if (S.seleccio.has(id)) { S.seleccio.delete(id); (S.tretes = S.tretes || new Set()).add(id); } else S.seleccio.add(id);
+    if (S.seleccio.has(id)) { S.seleccio.delete(id); (S.desmarcades = S.desmarcades || new Set()).add(id); } else S.seleccio.add(id);
     if ($('[data-veull="seg"]')) $('[data-veull="seg"]').textContent = `Les que baixo (${S.seleccio.size})`;
     p.classList.toggle("on");
     $("#n-sel").textContent = S.seleccio.size;
@@ -117,8 +117,33 @@ async function compara() {
   });
   if (!teResultat(e)) { if (!S.comparacio) $("#comparacio").innerHTML = ""; return; }
   posa(e.resultat);
+  if (await miraTretes()) return;         // el que has tret surt a dalt: la pantalla no salta a sota
   const c = $("#comparacio");
   if (c) c.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* Les que has tret d'Spotify i encara tens (regla 74). Cap de marcada: res s'esborra sense que ho triïs */
+function pintaTretes() {
+  const on = $("#tretes"), ll = S.tretes || [];
+  if (!on) return;
+  if (!ll.length) { on.innerHTML = ""; return; }
+  const M = S.tretesTriades = new Set([...(S.tretesTriades || [])].filter((k) => ll.some((t) => t.clau === k)));
+  on.innerHTML = `<div class="targeta mb">
+    <div class="fila mb"><div class="ara-txt"><h2>Les has tret d'Spotify i encara les tens (${num(ll.length)})</h2>
+      <p class="suau">Ja no són a cap de les llistes que baixes, o les has tret d'una llista «DJ». Marca-les i digues què en faig.${ll.length > 15 ? " <b>Si les has passat a una altra llista</b>, marca aquella llista aquí sota i torna a «Mirar què em falta»: desapareixeran d'aquí." : ""}</p></div>${botonsMarca("tretes")}</div>
+    <div class="tretes-t"><table class="taula fixa"><colgroup><col style="width:40px"><col><col style="width:26%"><col style="width:84px"><col style="width:130px"></colgroup>
+    <thead><tr><th></th><th>Cançó</th><th>Treta de</th><th class="num">Durada</th><th></th></tr></thead><tbody>${ll.map((t) => `<tr><td><input type="checkbox" data-treta="${h(t.clau)}" ${M.has(t.clau) ? "checked" : ""}></td>
+      <td>${canco(t, [t.genere, t.energia].filter(Boolean).map((x) => " · " + h(x)).join(""))}</td><td><div class="canco"><div class="txt"><div class="t treta-de">${h(t.llistes.join(", "))}</div><div class="a">la tens a ${h(t.lloc)}</div></div></div></td><td class="num apagat">${mmss(t.dur)}</td>
+      <td class="acc">${botonsFitxer(t.path, { track: t, espectre: false, rebusca: false, mp3tag: false })}</td></tr>`).join("")}</tbody></table></div>
+    <div class="fila mt"><span class="suau"><b style="color:var(--text)" id="n-tretes">${M.size}</b> marcades</span><span class="espai"></span>
+      <button class="btn" id="tr-queda">${ico("check")}Me les quedo</button><button class="btn perill" id="tr-fora">${ico("paperera")}Eliminar-les del PC</button></div></div>`;
+  marcaSonant();
+  const botons = () => { $("#n-tretes").textContent = M.size; $("#tr-queda").disabled = $("#tr-fora").disabled = !M.size; };
+  botons();
+  $$("[data-treta]").forEach((x) => (x.onchange = () => { x.checked ? M.add(x.dataset.treta) : M.delete(x.dataset.treta); botons(); }));
+  lligaMarca("tretes", () => ll.map((t) => t.clau), M, pintaTretes);
+  $("#tr-queda").onclick = async () => { const n = M.size; await api().tretes_queda([...M]); toast(`${n === 1 ? "Te la quedes" : `Te'n quedes ${num(n)}`}: no t'ho torno a preguntar.`, "ok"); miraTretes(); };
+  $("#tr-fora").onclick = () => noMagrada(ll.filter((t) => M.has(t.clau)).map((t) => t.path), true);
 }
 
 // boto amb text que fa sonar una canco (marcaSonant el torna a pintar mentre sona: per aixo el data-text)

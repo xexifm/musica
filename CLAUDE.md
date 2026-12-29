@@ -766,6 +766,14 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - `connecta(scopes_necessaris=)` no mirava els permisos si ja hi havia un token: "Cancons que m'agraden" donava 403 "Insufficient client
      scope" i no demanava mai el permis. Llegir-la estalvia cerques: dona l'id exacte.
 
+74. **Les que treu d'Spotify i encara te** (demanat per l'usuari, 29/12/2026; `nucli/tretes.py`, proves a `test_tretes.py`): cada `compara()` mira el que hi
+   havia l'ultima vegada (`ultima_comparacio.json`) i ara no es a CAP llista marcada; i el que el programa havia posat a una llista DJ (`teves`) i ja no hi es
+   (abans l'hi tornava a posar sense dir res). S'avisa (Inici, xip de Llistes) i ell decideix a `pintaTretes`; res marcat, res s'esborra sol.
+   - Es compara per FITXER: canviar de llista o d'edicio no es treure-la. Una llista que no s'ha llegit sencera, o que ha desmarcat, no compta.
+   - Eliminar-la des d'aqui NO la posa a `ignorades.json` (si l'hi torna a posar es que la vol), menys si encara es a una llista que baixa (`cal_ignorar`).
+   - `S.tretes` son aquestes; les llistes acabades de desmarcar son `S.desmarcades`.
+   - L'usuari vol passar-ho tot a UNA llista d'entrada i que el programa reparteixi a les DJ. La d'entrada no s'ha de buidar mai (es la llista del que te).
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota

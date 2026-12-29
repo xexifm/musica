@@ -332,6 +332,15 @@ class Api:
         from nucli import llistes
         return llistes.ultima_comparacio()
 
+    def tretes(self):
+        """Les que has tret de les llistes d'Spotify i encara tens (regla 74)."""
+        from nucli import tretes
+        return tretes.pendents()
+
+    def tretes_queda(self, claus):
+        from nucli import tretes
+        return tretes.queda(claus)
+
     # ------------------------------------------------------------ fitxers
     def obre(self, path):
         return sistema.obre(path)

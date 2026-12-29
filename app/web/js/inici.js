@@ -58,6 +58,7 @@ async function carregaTauler(forca) {
   }
   if (S.vista !== "inici") return;
   S.nTriar = await api().n_per_triar();
+  await miraTretes();
   const comp = await api().ultima_comparacio();
   actualitzaXips();
   if (S.vista === "inici" && S.tauler) pintaTauler(comp);
@@ -95,7 +96,9 @@ function pintaTauler(comp) {
   const rev = perRevisar(), rb = S.ini.rekordbox && S.ini.rekordbox.ultim;
   // el que es pot arreglar de la col.leccio: tot es fa a la Posada a punt
   const millora = [[c.dubtoses, "de poca qualitat"], [c.sense_genere, "sense gènere"], [c.sense_energia, "sense energia"], [c.sense_caratula, "sense caràtula"]].filter((x) => x[0]);
+  const tr = (S.tretes || []).length;
   $("#tauler").innerHTML = `${queToca(falten)}
+    ${tr ? `<div class="targeta mb fila"><div class="ara-txt"><h2>Has tret ${tr === 1 ? "1 cançó" : `${num(tr)} cançons`} de les teves llistes d'Spotify</h2><p class="suau">Encara ${tr === 1 ? "la" : "les"} tens al PC. Tria si ${tr === 1 ? "la vols eliminar o te la quedes" : "les vols eliminar o te les quedes"}.</p></div><button class="btn" data-anar="llistes">Decidir-ho</button></div>` : ""}
     <div class="tres">
       ${n3(`data-anar="llistes"`, "Per baixar", falten == null ? "–" : num(falten), comp ? `mirat ${haFet(comp.quan)}` : "encara no ho has mirat")}
       ${n3(`data-anar="noves"`, "Per revisar", num(rev), rev ? `${num(t.n_llestes)} ja ho tenen tot` : "res pendent")}

@@ -885,3 +885,9 @@ th.ordena.on { color: var(--cia); }
 .avis-disc .suau { margin-top: 6px; overflow-wrap: anywhere; }
 @media (max-width: 1150px) { #reproductor { grid-template-columns: minmax(130px, 200px) minmax(0, 1fr) auto; gap: 12px; } #rp-vol { width: 60px; } }
 @media (max-width: 1150px) { .rp-mig { gap: 6px; } .rp-mig input[type="range"] { min-width: 0; } .rp-t { flex: none; } }
+
+/* Les tretes d'Spotify (regla 74): una llista llarga no empeny la resta de la pantalla */
+.tretes-t { max-height: 46vh; overflow-y: auto; }
+.tretes-t td:has(> .canco) .canco { width: auto; min-width: 0; }
+.treta-de.t { font-weight: 400; }
+.tretes-t td:has(> .canco) { max-width: none; width: auto; }

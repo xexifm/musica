@@ -7,7 +7,16 @@ function actualitzaXips() {
   $("#xip-config").hidden = !(S.ini.falta && S.ini.falta.length);
   const n = perRevisar();
   $("#xip-noves").hidden = !n; $("#xip-noves").textContent = num(n);
+  const tr = (S.tretes || []).length;
+  $("#xip-llistes").hidden = !tr; $("#xip-llistes").textContent = num(tr);
   xipsPunt();
+}
+/* Les que has tret de les llistes d'Spotify i encara tens (regla 74): Inici i el menú ho diuen, i es decideix a Llistes */
+async function miraTretes() {
+  S.tretes = await api().tretes();
+  actualitzaXips();
+  if (S.vista === "llistes") pintaTretes();
+  return S.tretes.length;
 }
 // tot el que espera que decideixis: les noves i les que tens per triar (Inici, el menu i Revisar diuen el mateix)
 function perRevisar() {
@@ -66,6 +75,7 @@ function acabaAlDia(e) {
   if (!teResultat(e)) return false;
   const r = e.resultat, n = (r.fets || []).length, t = (r.per_triar || []).length;
   S.tauler = null; S.comparacio = null; S.nov = null; S.moure = null;
+  miraTretes().then((k) => { if (k && S.vista !== "inici") toast(`Has tret ${k === 1 ? "1 cançó" : `${num(k)} cançons`} de les teves llistes d'Spotify. ${k === 1 ? "L'elimino" : "Les elimino"} també del PC?`, "avis", () => mostra("llistes")); });
   (r.no_llegides || []).forEach((l) => toast(`No he pogut llegir la llista <b>${h(l.nom)}</b>: ${h(l.error)}`, "avis"));
   if (e.estat !== "fet") return false;
   if (!n && !t) { toast((r.fallats || []).length ? `Cap de les ${num(r.fallats.length)} que falten no s'ha trobat ara. Torna-ho a provar al vespre.` : (r.no_llegides || []).length ? "De les llistes que he pogut llegir, no falta res." : "Ja ho tens tot: no falta res de les teves llistes.", "ok"); return false; }
@@ -92,6 +102,7 @@ async function arrenca() {
     segueixFeina({ id: ja.id, titol: ja.titol }, ja.tipus, { _titol: ja.titol }).then((e) => { if (ja.tipus === "al_dia") acabaAlDia(e); });
   }
   bucleNovetats();
+  miraTretes();
   if (S.ini.config.energia_per_migrar) migraEnergia();
   if ((S.ini.config.actualitzacions || {}).en_obrir !== false) setTimeout(miraActualitzacions, 4000);
 }

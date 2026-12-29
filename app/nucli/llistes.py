@@ -45,11 +45,12 @@ class Ignorades:
 
 def elimina(p):
     """El fitxer a la paperera i la canco apuntada perque no es torni a baixar. (Llanca l'error si no es pot treure.)"""
-    from . import sistema
+    from . import sistema, tretes
     art, tit = biblioteca.art_tit(p)
     sid = biblioteca.sid_de(p)
+    apunta = tretes.cal_ignorar(p)
     sistema.a_la_paperera(p)
-    if tit:
+    if tit and apunta:
         artistes = [a.strip() for a in art.split(",") if a.strip()]
         with config.canvia_json(config.ruta_dades("ignorades.json"), {}) as d:
             d[clau_canco(artistes, tit)] = {"artistes": artistes, "titol": tit, "id": sid, "eliminada": True,
@@ -236,6 +237,9 @@ def compara(f, ids):
     llegides = [l for l in out if not l["error"]]
     ara = {l["id"] for l in llegides}
     marcades = set(cfg["llistes"].get("seleccionades") or [])
+    from . import tretes
+    tretes.de_les_llistes(f, abans.get("llistes") or [], out, idx)       # abans de desar: compara amb l'ultima vegada
+    tretes.mira_dj(f, sp, idx)
     config.escriu_json(config.ruta_dades("ultima_comparacio.json"), {
         "quan": time.time(),
         "llistes": [{"id": l["id"], "nom": l["nom"], "total": l["total"], "tens": l["tens"],

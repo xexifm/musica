@@ -138,10 +138,13 @@
   // «Posa'm al dia»: el mateix que una baixada + el que s'ha demanat i les llistes que no s'han pogut llegir
   resultats.al_dia = { ...resultats.baixar, demanades: [...comp.llistes[0].falten.slice(0, 4), ...comp.llistes[2].falten], no_llegides: [{ nom: "DJ Chill", error: "Spotify no respon (502)" }],
     fets: resultats.baixar.fets.map((t, i) => (i === 1 ? { ...t, avis: "dura 5:30 i la d'Spotify 4:07" } : t)) };
+  let tretes = [["x1", "Mambo Nou", "Fisher", ["Estiu"], "Tech House", "+4", 214], ["x2", "Tornarem", "Els Exemples", ["DJ Català"], "Català", "+3", 188]].map(([clau, title, a, llistes, genere, energia, dur]) =>
+    ({ clau, title, artists: [a], llistes, genere, energia, dur, id: "", dj: llistes[0].startsWith("DJ"), nom: a + " - " + title + ".mp3", path: P + "2 Música\\" + a + " - " + title + ".mp3", lloc: "2 Música", quan: 1 }));
   let n = 0; const feines = {};
   const impl = {
     estat_inicial: () => ini, novetats: () => ({ missatges: [] }),
     ultima_comparacio: () => ({ quan: Date.now() / 1000 - 86400, n_falten: 9, llistes: comp.llistes.map((l) => ({ ...l, falten: l.falten.length })).concat([{ falten: 0 }, { falten: 0 }]) }),
+    tretes: () => tretes, tretes_queda: (claus) => { tretes = tretes.filter((t) => !claus.includes(t.clau)); return tretes.length; },
     comenca: (tipus, params) => { const id = tipus + ++n; const cua = !!(window.__CUA && tipus === "remixos"); feines[id] = { tipus, params, t: 0, cua }; return { id, en_cua: cua, davant: "Baixant 7 cançons" }; },
     buida_cua: () => 1, pausa: () => true, reprendre: () => true, elimina: () => true,
     cua: () => [...Object.entries(feines).filter(([, f]) => f.cua).map(([id, f]) => ({ id, tipus: f.tipus, titol: f.params._titol, estat: "en_cua", params: {} })),
