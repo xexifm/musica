@@ -66,6 +66,9 @@ El programa (aquesta carpeta) no ha d'estar dins de la carpeta de música.
 | `biblioteca.json` | La memòria de la col·lecció (per no tornar a llegir els fitxers que no han canviat, ni tornar a mesurar els kHz). |
 | `reports\` | Un report per feina (els 60 últims). |
 | `ignorades.json` | Les cançons que has dit que no et torni a proposar. |
+| `sets.json` | Els teus sets (*Punxar › Sets*). |
+| `bpm_rekordbox.json` | Els BPM, la tonalitat i les estrelles llegits del rekordbox. |
+| `practica.json` | El progrés, el pla i el diari de *Punxar › Practicar*. |
 
 ---
 
@@ -117,6 +120,8 @@ amb la col·lecció, a sota de *Biblioteca*. **← Enrere** (o Alt + ←, o el b
   d'un cop i posa al menú quantes coses ha trobat a cada eina), **Noms**, **Qualitat**, **Duplicats**, **Gènere i
   energia**, **Dades d'Spotify** i **Remixos**.
 - **Llistes**: les d'Spotify d'on baixes. A sota, les teves **DJ + gènere**.
+- **Punxar**: la guia per a la DDJ-FLX4. A sota: **Sets**, **Triar cançons**, **Mescles**, **Controls** i
+  **Practicar** (vegeu el punt 6).
 - **Cerca**, **Festa**, **Activitat** (què fa el programa i els reports) i **Configuració**.
 
 **El buscador de dalt** hi és sempre (o Ctrl+F): escrius i surten les cançons que **ja
@@ -448,7 +453,49 @@ hagi passat la mitjanit.
 
 ---
 
-## 6. Baixada programada
+## 6. Punxar
+
+### Sets
+1. Tria la **forma** (són a *Triar cançons*, amb el dibuix), la **durada**, quants minuts sona cada
+   tema i, si vols, els **gèneres**. Clica **Fer el set**. Les cançons són les de `2 Música`,
+   sense les de les festes.
+2. Retoca'l amb els botons de cada fila: **escoltar**, **canviar-la** (surten les que hi queden millor, i un
+   buscador), **fixar-la** (es queda encara que en facis un altre), **amunt**, **avall** i **treure-la**.
+   *Desfer* torna enrere. Les de **+1** només van al final: són les de tancar.
+3. Entre tema i tema surt **la mescla que toca** i per què. Clica-la per veure com es fa.
+4. Posa-li nom i **Desar el set**.
+
+**Per tenir-lo al rekordbox:** *rekordbox xml* › la fletxa rodona › *Musica › Sets* › clic dret a la llista ›
+*Importar*. Si després el canvies, l'has de **tornar a importar**. L'altra manera és *Desar com a .m3u8* i, al
+rekordbox, *File › Import › Import Playlist*.
+
+Si el programa canvia el nom d'un fitxer, el set el segueix. Si l'has eliminat, surt ratllat en
+vermell perquè en triïs un altre.
+
+**Els BPM i la tonalitat** només els sap el rekordbox. Sense, el set es fa amb l'energia i el
+gènere. Perquè els tingui en compte:
+1. Al rekordbox: *File › Export Collection in xml format*. Desa'l com a `bpm.xml` (no a sobre de
+   `rekordbox.xml`, que és el que escriu el programa).
+2. A *Sets*: **Llegir els BPM del rekordbox** i tria'l. Diu quantes cançons ha trobat i quantes no.
+
+No escriu res a les teves cançons. Torna-ho a fer quan tinguis música nova analitzada. Si al rekordbox poses
+4 o 5 estrelles a les que coneix tothom, la forma *Dues conegudes, una nova* les farà servir.
+
+### Triar cançons, Mescles i Controls
+- **Triar cançons**: deu formes de fer un set, cada una amb el seu dibuix i un botó per **fer-ne un amb la
+  teva música**. A sota, què preguntar-te abans de posar cada tema i si **dos temes lliguen**.
+- **Mescles**: quinze, de fàcil a difícil. *Veure-la* mou els comandaments, *Amb so* la fa sonar i
+  *Prova l'error* ensenya què passa si et deixes un pas. Pots clicar la línia de temps o un pas per anar-hi.
+- **Controls**: clica qualsevol part del dibuix de la FLX4. A sota, què fer amb cada tema nou i què fer quan
+  alguna cosa va malament.
+
+### Practicar
+A dalt, què **et toca practicar**. A sota apuntes el dia, els minuts, què i com ha anat; dius com
+portes cada mescla i marques les tasques del pla de quatre setmanes.
+
+---
+
+## 7. Baixada programada
 A Configuració › Baixada programada: hora i dies. Una tasca del Programador de
 tasques de Windows mira què falta de les llistes marcades (menys les
 ignorades), ho baixa a `1 Noves` i t'avisa amb una notificació. És el mateix que
@@ -465,7 +512,7 @@ servidor i si ha quedat algun `sockseek.exe` obert.
 
 ---
 
-## 7. Quan alguna cosa no va
+## 8. Quan alguna cosa no va
 
 | Què veus | Què passa |
 |---|---|

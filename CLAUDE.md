@@ -59,6 +59,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
 | `app/nucli/empremta.py` | L'empremta d'una gravacio (Haitsma-Kalker, numpy): diu si dos fitxers son el mateix so. A disc a `empremtes.db`, l'id a la memoria ("fp"). |
 | `app/nucli/sistema.py` | Windows: processos sense finestra, Mp3tag (opcional), tasca programada, toast, .lnk, identitat de la finestra a la barra, git. |
 | `app/web/js/taula.js`, `punt.js`, `cerca.js` | La taula de cancons (Revisar i Biblioteca), la Posada a punt (regla 68) i el buscador de dalt (regla 69). |
+| `app/nucli/sets.py`, `bpm_rekordbox.py`, `practica.py` | Punxar (regla 75): les cancons per als sets i els sets desats (`sets.json`); els BPM, el to i les estrelles de l'xml que exporta el rekordbox (`bpm_rekordbox.json`); progres i diari (`practica.json`). |
+| `app/web/js/punxar_*.js` | `dades` (TOT el text i les automatitzacions), `tria` (logica pura de triar cancons), `motor` (simulador WebAudio), `sets`, `mescles`, `guia` (Triar cancons i Controls), `practica`. |
 | `app/web/` | La finestra: `index.html`, `estil.css` i `js/` (vanilla, sense dependencies, un fitxer per pantalla; `base.js` primer i `arrencada.js` l'ultim, comparteixen l'ambit global). |
 
 ## Regles
@@ -774,6 +776,22 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
    - `S.tretes` son aquestes; les llistes acabades de desmarcar son `S.desmarcades`.
    - L'usuari vol passar-ho tot a UNA llista d'entrada i que el programa reparteixi a les DJ. La d'entrada no s'ha de buidar mai (es la llista del que te).
 
+75. **Punxar** (demanat per l'usuari, 30/12/2026: incloure-hi sencera la guia «Cabina FLX4», que abans era una pagina web i s'ha abandonat; proves a
+   `test_sets.py`, `test_punxar.py` + `prova_seleccio.js`, `test_practica.py`). Res de webs, iframes ni sincronitzacions: el programa n'es l'unica versio.
+   - **Sets**: `sets.pistes` = 2 Musica SENSE les copies de la festa, amb el genere i subgenere de la llista de l'usuari (`mapa_etiquetes`); com es mescla (llati, 4x4, pop) surt de
+     les seves FAMILIES (`_tipus`), mai de les paraules del nom.
+   - **+1 nomes a l'ultim lloc** (regla 65): ni el generador, ni les alternatives, ni el buscador, ni moure la poden posar enlloc mes. El generador tampoc no posa dues versions de
+     la mateixa canco (`c` = `clau_canco(versio=False)`); a ma, si que es pot.
+   - **BPM, to i estrelles**: NOMES de l'xml que exporta el rekordbox, a `bpm_rekordbox.json`, per ruta (`clau_ruta`: NFC, barres, minuscules) i, si no, pel nom del fitxer si es unic i
+     dura el mateix. Mai a les etiquetes (regla 4). El `rekordbox.xml` del programa es rebutja (per la ruta i per PRODUCT Name="Musica"). Sense BPM tot ha de funcionar igual.
+   - **Fitxers que canvien de lloc**: qui mou, reanomena o SUBSTITUEIX un fitxer ha de cridar `biblioteca.mou_fitxer`, `reanomena_prefix` o `segueix(vell, nou)`; `desa_cau` ho passa als sets i als
+     BPM (`sets.segueix_moguts`). Si s'ha mogut per fora es troba pel `sid` o pel nom (`_Busca`, mateixa versio). Si no hi es, `falta: True`: es diu i no falla. Amb el disc desconnectat, no es marca res.
+   - `rekordbox.xml`: carpeta "Sets", en l'ordre del set (`sets.per_rekordbox`). El rekordbox no el rellegeix sol: cal tornar a importar la llista (dit a la pantalla). Tambe `.m3u8`.
+   - **Simulador**: tot sintetitzat. `PxMotor.alSonar` pausa el reproductor, l'event `play` de l'`<audio>` atura el simulador, i `obrePantalla` crida `pxAturaMotor`.
+   - **Noms**: a js, tot es `px...`/`Px...`; a css, tot penja de `.px` (una prova ho mira). EXEMPLE nomes es per als dibuixos de Triar cancons. Els ids de `PLA` i `TECNIQUES` es desen: no els canviis.
+   - `mostra("mescles", id)` i `mostra("triar", forma)`; un boto amb `data-mescla`/`data-forma` hi porta. «Punxar» al menu obre Sets.
+   - El menu ja te 21 entrades: s'estreny sol per alcada (890 i 760 px). Si n'hi afegeixes una, comprova que a 700 px d'alcada hi caben totes.
+
 ## Coses externes que canvien
 
 - **Spotify, febrer 2026**: `/playlists/{id}/tracks` -> `/items` (items sota
@@ -808,6 +826,8 @@ NODE_PATH=$(npm root -g) node proves/ui/captures.js /tmp/cap   # captures de cad
   toast, la pregunta en tancar (`events.closing` retornant False) i el mode
   festa amb sockseek i Spotify de debo estan escrits pero no executats. La ronda 1 l'usuari la va provar: la
   finestra funcionava pero a la barra sortia el Python.
+- Punxar (regla 75), sense provar a Windows ni amb el rekordbox de debo: les rutes de l'xml que exporta el rekordbox 7, importar la carpeta "Sets",
+  la finestra de desar el `.m3u8` i el so del simulador dins del WebView2.
 - **Base compartida amb Fotos** (xexifm/fotos): aparcada per l'usuari (13/12/2026).
   Comparat: `feines.py` gairebe igual (Fotos no te les hores als reports), `instancia.py`
   nomes canvia el port, mig `sistema.py` i la part comuna de la finestra (Activitat,

@@ -10,7 +10,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "sets", "triar", "mescles", "controls", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
+const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "sets", "triar", "mescles", "controls", "practicar", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {

@@ -25,6 +25,7 @@ VISTES.mescles = (id = "") => {
       <p class="suau petit">${T.beats} beats, que són ${T.beats / 4} compassos. A ${T.bpm} BPM dura uns ${Math.round(T.beats * 60 / T.bpm)} segons.</p>
       <ol class="px-passos">${T.passos.map(([b, t], n) => `<li data-b="${b}" title="Anar-hi"><b>${n + 1}</b><span>${b >= T.beats ? "Al final" : "Compàs " + pxCompas(b)}</span><p>${h(t)}</p></li>`).join("")}</ol>
       <div class="px-dues"><div class="targeta"><h3>Truc</h3><p>${h(T.truc)}</p></div><div class="targeta"><h3>Per entrenar-la</h3><p>${h(T.entrena)}</p></div></div>
+      <div id="pm-graus"></div>
       ${seg ? `<button class="btn mt" data-mescla="${seg.id}">Següent: ${h(seg.nom)}</button>` : ""}
     </div></div>`;
   $("#pm-play").onclick = () => { M.viu ? M.atura() : M.engega(); pxBotoMotor(); };
@@ -37,7 +38,7 @@ VISTES.mescles = (id = "") => {
   };
   $("#pm-pos").oninput = (e) => M.ves(+e.target.value);
   $$(".px-passos li").forEach((li) => (li.onclick = () => M.ves(+li.dataset.b)));
-  pxBotoMotor(); pxLinia();
+  pxBotoMotor(); pxLinia(); pxPintaGraus();
 };
 function pxBotoMotor() {
   if (!$("#pm-play")) return;

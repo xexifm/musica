@@ -144,6 +144,9 @@
   const pxTema = (i, mes) => { const { p, t, a, g, d, e, b, k } = pxPistes[i]; return { p, t, a, g, d, e, b, k, ...mes }; };
   let pxSets = [{ id: "s1", nom: "Sopar de dissabte", forma: "arc", dur: 60, min: 4, gens: [], tanca: true, fixes: [], quan: Date.now() / 1000 - 9e4, llista: [3, 14, 25, 31, 47, 9].map((i) => pxTema(i)) },
     { id: "s2", nom: "Boda", forma: "tornada", dur: 90, min: 3, gens: ["Llatí/Reggaeton Llatí"], tanca: false, fixes: [], quan: Date.now() / 1000 - 9e5, llista: [2, 8, 20].map((i, j) => pxTema(i, j === 1 ? { p: "C:\\no\\hi es.mp3", falta: true } : {})) }], pxEsb = null;
+  const pxFa = (n) => { const d = new Date(Date.now() - n * 864e5); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
+  let pxPrac = { tec: { fosa: 3, greus: 2, filtre: 1, tall: 2 }, pla: { "c0-0": true, "c0-1": true, "c0-3": true, "c1-0": true },
+    diari: [{ id: "d1", dia: pxFa(0), min: 25, tec: "filtre", nota: "El CFX al centre just a l'1 encara costa. <i>Repetir-ho</i> amb dos temes de disco." }, { id: "d2", dia: pxFa(2), min: 40, tec: "set", nota: "" }, { id: "d3", dia: pxFa(12), min: 20, tec: "", nota: "Comptar frases." }] };
   resultats.sets_pistes = { pistes: pxPistes, tinc: "1", bpm: { quan: Date.now() / 1000 - 3e5, fitxer: "C:\\bpm.xml", n: window.__SENSEBPM ? 0 : 320 },
     generes: ["House", "Llatí", "Pop", "Disco", "Català"].map((nom, i, l) => ({ nom, propi: true, n: pxPistes.filter((p) => p.g === nom).length, veins: l.filter((x) => x !== nom), subs: [...new Set(pxPistes.filter((p) => p.g === nom).map((p) => p.s))].map((s) => ({ nom: s, n: pxPistes.filter((p) => p.s === s).length })) })) };
   resultats.bpm_rekordbox = { al_fitxer: 412, total: 400, trobades: 392, pel_nom: 3, sense: 8, sense_bpm: 1, exemples: ["Fisher - Losing It.mp3", "Els Pets - Bon Dia.mp3"] };
@@ -183,6 +186,8 @@
       peticions: [["Mau P", "Drugs From Amsterdam", "baixant", 2], ["Rosalía", "Despechá", "pendent", 6], ["Dua Lipa", "Houdini", "llesta", 1], ["Fisher", "Losing It", "ja_la_tens", 5], ["Txarango", "Tanca els ulls", "no_trobada", 3], ["Bad Bunny", "Tití Me Preguntó", "llesta", 7]]
         .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
     feina_actual: () => null, obre_spotify: () => true,
+    practica: () => pxPrac, practica_grau: (id, g) => (pxPrac = { ...pxPrac, tec: { ...pxPrac.tec, [id]: g } }), practica_tasca: (id, v) => (pxPrac = { ...pxPrac, pla: { ...pxPrac.pla, [id]: v } }),
+    practica_apunta: (e) => (pxPrac = { ...pxPrac, diari: [{ id: "d" + Math.random(), ...e }, ...pxPrac.diari].sort((a, b) => b.dia.localeCompare(a.dia)) }), practica_treu: (id) => (pxPrac = { ...pxPrac, diari: pxPrac.diari.filter((x) => x.id !== id) }),
     sets: () => ({ sets: pxSets, esborrany: pxEsb }), set_desa: (s) => { s = { ...s, id: s.id || "s" + (pxSets.length + 1), quan: Date.now() / 1000 }; pxSets = [...pxSets.filter((x) => x.id !== s.id), s]; return s; },
     set_esborra: (id) => { pxSets = pxSets.filter((x) => x.id !== id); return true; }, set_esborrany: (s) => { pxEsb = JSON.parse(JSON.stringify(s)); return true; },
     set_m3u8: (nom, l) => ({ ruta: "C:\\" + nom + ".m3u8", n: l.length, falten: 0 }), tria_fitxer: () => "C:\\bpm.xml",

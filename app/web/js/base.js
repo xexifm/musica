@@ -749,7 +749,7 @@ const LLOCS = {
   inici: ["Inici"], noves: ["Revisar"], moure: ["Biblioteca"],
   punt: ["Posada a punt", "moure"], noms: ["Noms", "moure"], qualitat: ["Qualitat", "moure"], duplicats: ["Duplicats", "moure"],
   generes: ["Gènere i energia", "moure"], etiquetes: ["Dades d'Spotify", "moure"], remixos: ["Remixos", "moure"],
-  punxar: ["Punxar"], sets: ["Sets", "punxar"], triar: ["Triar cançons", "punxar"], mescles: ["Mescles", "punxar"], controls: ["Controls", "punxar"],
+  punxar: ["Punxar"], sets: ["Sets", "punxar"], triar: ["Triar cançons", "punxar"], mescles: ["Mescles", "punxar"], controls: ["Controls", "punxar"], practicar: ["Practicar", "punxar"],
   llistes: ["Llistes"], dj: ["DJ + gènere", "llistes"], cerca: ["Cerca"], festa: ["Festa"], activitat: ["Activitat"], config: ["Configuració"],
 };
 S.lloc = null;           // {v: vista, a: que en concret (la pestanya, la seccio, el text buscat), nom: si no es el de LLOCS}

@@ -11,7 +11,7 @@ import os
 import threading
 import time
 
-from nucli import accions, biblioteca, bpm_rekordbox, classifica, config, energia, espectre, etiquetes, llistes_dj, noms, noves, organitza, reproductor, sets, sistema, spotify
+from nucli import accions, biblioteca, bpm_rekordbox, classifica, config, energia, espectre, etiquetes, llistes_dj, noms, noves, organitza, practica, reproductor, sets, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports, report_ara
 
 _IDS = {}       # artista|titol|fitxer -> (id d'Spotify, dubte), per no buscar-la cada cop. Nomes les trobades.
@@ -238,6 +238,21 @@ class Api:
         r = w.create_file_dialog(webview.FileDialog.SAVE, directory=config.carpetes()["base"] or "", save_filename=nom,
                                  file_types=("Llista (*.m3u8)", "Tots (*.*)"))
         return (r[0] if isinstance(r, (list, tuple)) else r) if r else ""
+
+    def practica(self):
+        return practica.tot()
+
+    def practica_grau(self, tec, g):
+        return practica.grau(tec, g)
+
+    def practica_tasca(self, id_, feta):
+        return practica.tasca(id_, feta)
+
+    def practica_apunta(self, e):
+        return practica.apunta(e)
+
+    def practica_treu(self, id_):
+        return practica.treu(id_)
 
     def spotify_desconnecta(self):
         spotify.Spotify().desconnecta()
