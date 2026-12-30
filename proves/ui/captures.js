@@ -1,5 +1,6 @@
 // Captures de la finestra amb una API simulada (sense Python ni Windows).
 //     node proves/ui/captures.js [carpeta_sortida]
+// PART=vistes o PART=passos en fa nomes la meitat: es poden fer totes dues alhora.
 // Serveix app/web, hi injecta mock_api.js i fa una captura de cada pantalla.
 // Si hi ha errors de JavaScript, els escriu i acaba amb codi 1.
 const { chromium } = require("playwright");
@@ -9,7 +10,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "sets", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
+const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "sets", "triar", "mescles", "controls", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -34,7 +35,8 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.goto(url);
   await pg.waitForTimeout(1200);
   const espera = (ms) => pg.waitForTimeout(ms);
-  for (const v of VISTES) {
+  const PART = process.env.PART || "", acaba = async () => { await b.close(); srv.close(); if (errors.length) { console.log("ERRORS JS:\n" + errors.join("\n")); process.exit(1); } console.log("Captures a", SORTIDA); };
+  for (const v of PART === "passos" ? VISTES.filter((x) => ["llistes", "cerca", "generes", "noves", "qualitat", "etiquetes", "duplicats"].includes(x)) : VISTES) {
     await pg.evaluate((v) => (v === "llistes-dj" ? mostra("llistes", "dj") : mostra(v)), v);
     await espera(900);
     if (v === "llistes") { await pg.click("#b-compara"); await espera(1200); }
@@ -52,6 +54,7 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
     await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
   }
+  if (PART === "vistes") return acaba();
   // Punxar > Sets: un set fet, canviant un tema, els BPM, i un de desat amb un fitxer que ja no hi es
   await pg.evaluate(() => mostra("sets"));
   await espera(500);
@@ -66,6 +69,14 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.click("#bp-fet");
   await pg.click('[data-obre="s2"]'); await espera(300);
   await pg.screenshot({ path: path.join(SORTIDA, "sets-falta.png") });
+  // Mescles: des d'un set, la fitxa de la mescla; el simulador (amb l'error) corre i s'atura en marxar; Enrere torna al set
+  await pg.click('[data-obre="s1"]'); await pg.click("#ps [data-mescla]"); await espera(300);
+  await pg.evaluate(() => { mostra("mescles", "greus"); $("#pm-mal").click(); $("#pm-play").click(); });
+  await espera(1200);
+  await pg.screenshot({ path: path.join(SORTIDA, "mescles-error.png") });
+  if (!(await pg.evaluate(() => PxMotor.viu && PxMotor.beat() > 0))) errors.push("El simulador no es mou");
+  await pg.evaluate(() => { tornaEnrere(); tornaEnrere(); });
+  if (!(await pg.evaluate(() => S.vista === "sets" && !PxMotor.viu))) errors.push("De la mescla no es torna al set, o el simulador segueix");
   // etiquetes mentre encara busca (les propostes surten a mesura)
   await pg.evaluate(() => { window.__LENT = true; mostra("etiquetes"); });
   await espera(600);
@@ -211,8 +222,5 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
   await pg.evaluate(() => mostra("config", "rekordbox"));
   await espera(1200);
   await pg.screenshot({ path: path.join(SORTIDA, "config-rekordbox.png") });
-  await b.close();
-  srv.close();
-  if (errors.length) { console.log("ERRORS JS:\n" + errors.join("\n")); process.exit(1); }
-  console.log("Captures a", SORTIDA);
+  await acaba();
 })();

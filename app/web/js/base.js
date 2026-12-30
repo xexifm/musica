@@ -749,7 +749,7 @@ const LLOCS = {
   inici: ["Inici"], noves: ["Revisar"], moure: ["Biblioteca"],
   punt: ["Posada a punt", "moure"], noms: ["Noms", "moure"], qualitat: ["Qualitat", "moure"], duplicats: ["Duplicats", "moure"],
   generes: ["Gènere i energia", "moure"], etiquetes: ["Dades d'Spotify", "moure"], remixos: ["Remixos", "moure"],
-  punxar: ["Punxar"], sets: ["Sets", "punxar"],
+  punxar: ["Punxar"], sets: ["Sets", "punxar"], triar: ["Triar cançons", "punxar"], mescles: ["Mescles", "punxar"], controls: ["Controls", "punxar"],
   llistes: ["Llistes"], dj: ["DJ + gènere", "llistes"], cerca: ["Cerca"], festa: ["Festa"], activitat: ["Activitat"], config: ["Configuració"],
 };
 S.lloc = null;           // {v: vista, a: que en concret (la pestanya, la seccio, el text buscat), nom: si no es el de LLOCS}
@@ -789,7 +789,8 @@ const mostra = (nom, ...args) => obrePantalla(VISTES[nom] ? nom : "inici", args,
 function obrePantalla(nom, args, torna) {
   const x = args[0];
   if (nom === "punxar") nom = "sets";                 // «Punxar» obre la primera de les seves
-  anotaLloc(nom, nom === "cerca" ? (x && x.text != null ? x.text : S.cercaMevaDe || "") : ["llistes", "config"].includes(nom) ? x || "" : "", "", torna);
+  pxAturaMotor();                                     // el simulador de les mescles calla en canviar de pantalla
+  anotaLloc(nom, nom === "cerca" ? (x && x.text != null ? x.text : S.cercaMevaDe || "") : ["llistes", "config", "triar", "mescles"].includes(nom) ? x || "" : "", "", torna);
   S.vista = nom; S.taula = null; if (nom !== "cerca" && $("#cd-text") !== document.activeElement) { $("#cd-text").value = ""; $("#cd-treu").hidden = true; } vista().classList.remove("nomes-resultat");
   vista().scrollTop = 0;
   if (nom === "punt" && torna) args = [];            // tornar-hi no ha de tornar a comencar res

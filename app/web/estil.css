@@ -893,7 +893,7 @@ th.ordena.on { color: var(--cia); }
 .tretes-t td:has(> .canco) { max-width: none; width: auto; }
 
 /* --- Punxar (regla 75): tot sota .px, que els noms no xoquin amb la resta ------------------------ */
-.px .targeta { margin-top: 0; } .px .targeta + .targeta, .px .px-avis + .targeta { margin-top: 16px; }
+.px .targeta { margin-top: 0; } .px .targeta.mt { margin-top: 16px; } .px .targeta + .targeta, .px .px-avis + .targeta { margin-top: 16px; }
 .px-desats:empty { display: none; }
 .px .pastilla { background: none; font: inherit; } .px .pastilla:hover { border-color: var(--lila); color: var(--text); } .px .pastilla small { opacity: .75; font-size: 12px; }
 .px .pastilla.on { background: rgba(155, 123, 255, .22); }
@@ -902,7 +902,7 @@ th.ordena.on { color: var(--cia); }
 .px-gens { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
 .px-gen { display: inline-flex; flex-wrap: wrap; gap: 4px; } .px-gen .px-sub { padding: 5px 9px; font-size: 12.5px; border-style: dashed; } .px-gen .px-sub.on { border-style: solid; }
 .px-bpm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.px-avis { margin: 12px 2px; color: var(--avis); font-size: 13.5px; }
+.px .px-avis { margin: 12px 2px; color: var(--avis); font-size: 13.5px; }
 .px-graf { margin-bottom: 18px; } .px-graf svg { display: block; width: 100%; } .px-graf p { margin: 6px 0 0; }
 .px-graf rect { fill: var(--mag); } .px-graf rect.sense { fill: var(--apagat); } .px-graf rect.tanca { fill: none; stroke: var(--mag); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .px-graf path.forma { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; } .px-graf path.bpm { fill: none; stroke: var(--cia); stroke-width: 2; } .px-graf circle.bpm { fill: var(--cia); }
@@ -921,3 +921,44 @@ th.ordena.on { color: var(--cia); }
 .px-nom { flex: 0 1 300px; } .px-nom input { width: 100%; }
 .px-ol { padding-left: 20px; } .px-ol li { margin: 8px 0; } .px-falten { max-height: 240px; overflow-y: auto; margin-top: 8px; font-size: 13px; }
 @media (max-width: 1150px) { .px-opc { grid-template-columns: 1fr 1fr; } }
+.px h2 { margin: 0 0 4px; } .px h3 { margin: 16px 0 6px; font-size: 14.5px; } .px p { margin: 0; line-height: 1.5; } .px ul { margin: 0; padding-left: 18px; } .px li { margin: 5px 0; line-height: 1.45; }
+.px-dues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin-top: 16px; } .px .px-dues > .targeta { margin-top: 0; } .px-dues > .targeta > h3:first-child, .px-dues > div > h3:first-child { margin-top: 0; }
+.px-pas button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lila); text-underline-offset: 3px; } .px-pas button:hover { color: var(--cia); }
+.px .btn[aria-pressed="true"] { background: rgba(155, 123, 255, .28); border-color: var(--lila); }
+/* Mescles */
+.px-mescles { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: start; }
+.px-index { position: sticky; top: 0; display: grid; } .px-index h3:first-child { margin-top: 0; }
+.px-index button { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--suau); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.px-index button:hover { color: var(--text); background: rgba(255, 255, 255, .05); } .px-index button.on { color: var(--text); background: rgba(155, 123, 255, .22); font-weight: 600; }
+.px-fitxa > h2 { font-size: 22px; } .px-fitxa > .targeta { margin: 16px 0 8px; }
+.px-compte { font-variant-numeric: tabular-nums; color: var(--suau); }
+.px-linia { margin-top: 14px; touch-action: pan-y; user-select: none; } .px-linia svg { display: block; width: 100%; cursor: pointer; } .px-linia text { font-size: 12px; fill: var(--suau); } .px-linia text.fort { fill: var(--text); } .px-linia text.pas { fill: #140d1f; font-weight: 700; } .px-linia circle { fill: var(--text); }
+.px-linia path { fill: none; stroke: var(--vora); } .px-linia path.fr { stroke: rgba(255, 255, 255, .42); } .px-linia path.eix { stroke: var(--vora2); } .px-linia path.marca { stroke: var(--text); stroke-width: 3; } .px-linia #pm-cap { stroke: #fff; stroke-width: 2.5; }
+.px-linia path.a { fill: var(--mag); stroke: none; } .px-linia path.b { fill: var(--cia); stroke: none; } .px-linia path.m { fill-opacity: .7; } .px-linia path.h { fill-opacity: .45; }
+.px #pm-pos { width: 100%; margin: 12px 0 14px; }
+.px-plats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.px-plat { display: flex; align-items: center; gap: 18px; padding: 14px; border-radius: 12px; background: var(--fons2); border: 1px solid var(--vora); color: var(--mag); } .px-plat.b { color: var(--cia); flex-direction: row-reverse; } .px-plat > div:nth-child(2) { flex: 1; min-width: 0; } .px-plat b { display: block; font-size: 13px; margin-bottom: 10px; }
+.px-disc { width: clamp(52px, 7vw, 84px); aspect-ratio: 1; flex: none; border-radius: 50%; position: relative; background: radial-gradient(circle, currentColor 0 13%, #0a0711 14% 30%, var(--sup3) 31% 33%, #0a0711 34% 60%, var(--sup3) 61% 63%, #0a0711 64%); }
+.px-disc::after { content: ""; position: absolute; left: 50%; top: 4%; width: 3px; height: 30%; margin-left: -1.5px; background: currentColor; border-radius: 2px; }
+.px-poms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 12px; color: var(--suau); }
+.px-pom { width: clamp(24px, 3vw, 36px); aspect-ratio: 1; margin: 0 auto 5px; border-radius: 50%; position: relative; background: var(--sup3); border: 1px solid var(--vora2); transform: rotate(var(--g, 0deg)); }
+.px-pom::after { content: ""; position: absolute; left: 50%; top: 8%; width: 3px; height: 42%; margin-left: -1.5px; background: var(--text); border-radius: 2px; }
+.px-fad { width: 24px; height: 78px; flex: none; position: relative; background: linear-gradient(var(--sup3), var(--sup3)) center / 4px 100% no-repeat; } .px-fad i { position: absolute; left: 0; width: 24px; height: 12px; border-radius: 3px; background: currentColor; bottom: calc(var(--v, 0) * (100% - 12px)); }
+.px-passos { list-style: none; margin: 18px 0; padding: 0; } .px .px-passos li { display: grid; grid-template-columns: 26px 88px minmax(0, 1fr); gap: 10px; margin: 0; padding: 11px 10px; border-top: 1px solid var(--vora); cursor: pointer; } .px-passos li:hover { background: rgba(255, 255, 255, .03); }
+.px-passos li > b { color: var(--mag); } .px-passos li > span { color: var(--suau); } .px-passos li.ara { background: rgba(155, 123, 255, .14); border-radius: 8px; } .px-passos li.ara p { font-weight: 600; }
+/* Triar cancons */
+.px-formes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.px-formes button { display: grid; align-content: start; gap: 3px; padding: 12px; border: 1px solid var(--vora2); border-radius: 12px; background: rgba(26, 21, 38, .82); color: var(--text); font: inherit; text-align: left; cursor: pointer; } .px-formes button:hover { border-color: var(--lila); } .px-formes button.on { border-color: var(--mag); background: rgba(255, 79, 216, .1); }
+.px-formes svg { width: 100%; height: 40px; margin-bottom: 6px; color: var(--mag); } .px-formes path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; } .px-formes path.ple { fill: currentColor; fill-opacity: .2; stroke: none; } .px-formes small { color: var(--suau); line-height: 1.35; }
+.px-idea { font-size: 16px; } .px-num-l { list-style: none; counter-reset: n; margin: 10px 0 0; padding: 0; } .px .px-num-l li { counter-increment: n; display: grid; grid-template-columns: 30px minmax(0, 1fr); margin: 0; padding: 10px 0; border-top: 1px solid var(--vora); } .px-num-l li::before { content: counter(n); color: var(--mag); font-weight: 700; } .px-num-l p { color: var(--suau); }
+.px-lliguen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } .px-lliguen > div { display: grid; gap: 10px; } .px-lliguen input { width: 100%; } .px #pt-lliguen h3 { margin: 0 0 4px; font-size: 16px; } #pt-lliguen p + p { margin-top: 6px; }
+.px-etiquetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 28px; } .px-cond { display: block; font-size: 13.5px; color: var(--cia); font-weight: 600; margin-bottom: 3px; }
+/* Controls: el dibuix de la FLX4 */
+.px-taula svg { display: block; width: 100%; max-width: 1150px; margin: 0 auto; height: auto; } .px-taula text { font-size: 12.5px; font-weight: 600; fill: var(--suau); text-anchor: middle; pointer-events: none; }
+.px-taula .cos { fill: var(--sup); stroke: var(--vora2); } .px-taula .mig { fill: var(--sup2); } .px-taula .a { color: var(--mag); } .px-taula .b { color: var(--cia); }
+.px-taula .c { cursor: pointer; outline: none; } .px-taula .t { fill: #3b3258; stroke: #5d5284; stroke-width: 1.5; } .px-taula .n { fill: #0a0711; } .px-taula .r { stroke: var(--text); stroke-width: 3; stroke-linecap: round; fill: none; }
+.px-taula .vora { fill: var(--sup3); stroke: #5d5284; stroke-width: 2; } .px-taula .solc { fill: none; stroke: var(--sup3); stroke-width: 2; } .px-taula .col { fill: currentColor; } .px-taula .agulla { stroke: currentColor; stroke-width: 5; stroke-linecap: round; } .px-taula .play { stroke: currentColor; stroke-width: 2.5; } .px-taula .fx { stroke: var(--mag); stroke-width: 3; } .px-taula .led { fill: var(--ok); } .px-taula .off { fill: var(--sup3); }
+.px-taula .z { fill: transparent; stroke: transparent; stroke-width: 2.5; } .px-taula .c:hover .z { stroke: rgba(255, 255, 255, .4); } .px-taula .c.on .z { stroke: var(--text); fill: rgba(255, 255, 255, .07); } .px-taula .c:focus-visible .z { stroke: var(--cia); }
+.px-peces { margin-top: 14px; gap: 7px; justify-content: center; } .px #pc-det .px-dues { margin-top: 0; }
+.px-rescat { margin: 10px 0 0; } .px-rescat dt { font-weight: 600; padding-top: 10px; border-top: 1px solid var(--vora); } .px-rescat dd { margin: 3px 0 10px; color: var(--suau); line-height: 1.5; }
+@media (max-width: 1150px) { .px-mescles { grid-template-columns: 170px minmax(0, 1fr); gap: 18px; } .px-plat { gap: 10px; padding: 10px; } .px-formes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

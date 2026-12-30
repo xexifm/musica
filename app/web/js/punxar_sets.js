@@ -41,7 +41,7 @@ async function carregaSets() {
     PxS.desat = o ? pxFirma(o) : "";
   } else PxS.st.llista = PxS.st.llista.map(pxViu);
   if (S.vista === "sets" && PxS.obert < 0 && !$("#ps :focus")) pintaSets();
-  if (S.pxForma) { const f = S.pxForma; S.pxForma = null; canviaSet({ forma: f }); fesElSet(true); }
+  if (S.pxForma) { const f = S.pxForma; S.pxForma = null; if (PxS.dades.pistes.length) fesElSet(true, { forma: f, gens: [], auto: false }); }      // ve de Triar cançons
 }
 const posaSets = (l) => (PxS.sets = l.map((s) => ({ ...pxNou(), ...s, llista: s.llista.map(pxViu) })));
 
@@ -52,15 +52,15 @@ function canviaSet(canvi, desfer = false) {
   clearTimeout(PxS.tDesa);
   PxS.tDesa = setTimeout(() => api().set_esborrany(PxS.st), 250);
 }
-function fesElSet(nou = false) {
-  const st = PxS.st, D = PxS.dades, F = pxForma(st.forma), n = Math.max(4, Math.round(st.dur / st.min)), fixes = {};
+function fesElSet(nou = false, canvi = {}) {
+  const st = { ...PxS.st, ...canvi }, D = PxS.dades, F = pxForma(st.forma), n = Math.max(4, Math.round(st.dur / st.min)), fixes = {};
   let { gens, auto } = st;
   if (auto) { gens = []; auto = false; }
   if (F.gen === 1 && !gens.length) { gens = PxTria.unGenere(D.pistes, D.generes, n); auto = true; }
   if (!nou) st.llista.forEach((p, i) => { if (st.fixes.includes(p.p) && !p.falta) fixes[i] = p; });
   const llista = PxTria.fesSet(D.pistes, F, n, { gens, fixes, llavor: Date.now() % 1e9, tanca: st.tanca });
   PxS.obert = -1;
-  canviaSet({ gens, auto, llista, fixes: Object.values(fixes).map((p) => p.p), ...(nou ? { id: "", nom: "" } : {}) }, true);
+  canviaSet({ ...canvi, gens, auto, llista, fixes: Object.values(fixes).map((p) => p.p), ...(nou ? { id: "", nom: "" } : {}) }, true);
   if (nou) PxS.desat = "";
   if (S.vista === "sets") pintaSets();
   if (llista.length < n) toast(llista.length ? `Amb aquests gèneres només hi ha ${num(llista.length)} temes per posar-hi.` : "Amb aquests gèneres no hi ha cap tema.", "avis");
@@ -136,7 +136,7 @@ function pxFila(x, i, l) {
     <tr class="det"><td></td><td colspan="5">${x.falta ? `<div class="dl"><span class="dl-t">Aquest fitxer ja no hi és: l'has eliminat o és en una altra carpeta.</span><button class="btn petit" data-px="canvia">Triar-ne una altra</button><button class="btn petit" data-px="treu">Treure-la</button></div>` : ""}
       ${PxS.obert === i ? pxCanvia() : ""}${m ? `<div class="px-pas">${pxMescla(m.id)}<span>${m.txt ? h(m.txt) + ". " : ""}${h(m.per)}.</span></div>` : ""}</td></tr>`;
 }
-const pxMescla = (id) => `<b>${h(pxTecnica(id).nom)}</b>`;
+const pxMescla = (id) => `<button data-mescla="${id}" title="Veure com es fa">${h(pxTecnica(id).nom)}</button>`;
 const pxCanvia = () => `<div class="px-alt"><input type="search" id="ps-q" placeholder="Busca a la teva música" aria-label="Busca a la teva música"><div id="ps-alt"></div></div>`;
 function pintaAlternatives(text) {
   const st = PxS.st, l = st.llista, D = PxS.dades, F = pxForma(st.forma), i = PxS.obert, nou = i === l.length, ultim = l[l.length - 1], tanca = ultim && ultim.e === 1;

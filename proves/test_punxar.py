@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Punxar (regla 75): la part de la finestra que es pot provar sola (proves/prova_seleccio.js, amb node)."""
 import os
+import re
 import shutil
 import subprocess
 
@@ -23,3 +24,12 @@ def test_res_de_fora():
             s = open(os.path.join(WEB, "js", f), encoding="utf-8").read()
             for x in ("http://", "https://", "iframe", "localStorage", "claude", "fonts.g"):
                 assert x not in s.replace("http://www.w3.org/1999/xhtml", ""), "%s: %s" % (f, x)
+
+
+def test_tot_sota_una_classe_arrel():
+    """Els noms de Punxar no xoquen amb els de la resta: al css, tot porta px (o penja de .px)."""
+    s = open(os.path.join(WEB, "estil.css"), encoding="utf-8").read().split("/* --- Punxar", 1)[1].split("*/", 1)[1]
+    for regla in re.sub(r"/\*.*?\*/|@media[^{]*\{", "", s, flags=re.S).split("}"):
+        for sel in regla.split("{")[0].split(","):
+            sel = re.sub(r"\([^)]*\)?", "", sel).strip()
+            assert not sel or ".px" in sel or sel.startswith("#p") or sel.endswith(")"), sel
