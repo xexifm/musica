@@ -313,6 +313,7 @@ def resol(f, conserva, treu):
         _hereta(conserva, treu)
         sistema.a_la_paperera(treu)
         biblioteca.oblida(treu)
+        biblioteca.segueix(treu, conserva)           # si era a un set, ara hi va la que es queda
         f.say("   %s: es queda. A la paperera: %s" % (os.path.basename(conserva), os.path.basename(treu)))
     biblioteca.desa_cau()
     _posa_al_dia(f, [treu] if a_col else [])
@@ -402,6 +403,7 @@ def duplicats_aplica(f, quina, decisions):
                 _hereta(d["conserva"], s)
                 sistema.a_la_paperera(s)
                 biblioteca.oblida(s)
+                biblioteca.segueix(s, d["conserva"])
                 trets.append(s)
                 moguts.append((os.path.basename(s), os.path.basename(d.get("conserva", ""))))
                 f.say("   %s  -> paperera" % os.path.basename(s))

@@ -53,7 +53,14 @@ def prepara(sim, buit=False, cataleg=None, audio=None):
                                "spotify": {"client_id": "cid", "client_secret": "sec", "refresh_token": "ref", "scopes": net.scopes},
                                "actualitzacions": {"en_obrir": False}, "fonts": {"soundcloud": False}})
     import api
-    return api.Api(), net
+    API = api.Api()
+
+    def tria_fitxer(*a):                    # les finestres de Windows de triar i desar: el fitxer "tria" diu quin
+        p = os.path.join(sim, "tria")
+        return open(p, encoding="utf-8").read().strip() if os.path.exists(p) else ""
+    API.tria_fitxer = tria_fitxer
+    API._on_desar = lambda nom: os.path.join(sim, nom)
+    return API, net
 
 
 def serveix(API, net, port=0):

@@ -136,6 +136,17 @@
     cerca_soulseek: { query: "fisher losing it", resultats: [{ usuari: "djmaster", fitxer: "Music\\Fisher\\Fisher - Losing It.mp3", nom: "Fisher - Losing It.mp3", mida: 9.8e6, bitrate: 320, durada: 247, velocitat: 2.4, lliure: true, link: "slsk://x" }, { usuari: "housefan", fitxer: "a\\Losing It (Original Mix).mp3", nom: "Losing It (Original Mix).mp3", mida: 14e6, bitrate: 320, durada: 370, velocitat: 0.6, lliure: false, link: "slsk://y" }] },
   };
   // «Posa'm al dia»: el mateix que una baixada + el que s'ha demanat i les llistes que no s'han pogut llegir
+  // --- Punxar: una col·leccio de 400 cancons (mig amb BPM) i dos sets desats, un amb un tema que ja no hi es
+  const PX_G = [["House", "Tech House", "quatre"], ["House", "Deep House", "quatre"], ["Llatí", "Reggaeton Llatí", "llati"], ["Pop", "Pop", "pop"], ["Disco", "Disco", "quatre"], ["Català", "Català", ""]];
+  const PX_T = ["Losing It", "Gasolina", "Bon Dia", "Finally", "Levitating", "Coti x Coti", "Freed from Desire", "Titi Me Preguntó", "One More Time", "Un títol llarguíssim per veure què fa la taula amb els noms que no hi caben", "Rock & <b>Roll</b>"], PX_A = ["Fisher", "Daddy Yankee", "Els Pets", "CeCe Peniston", "Dua Lipa", "The Tyets", "Gala", "Bad Bunny", "Daft Punk", "Txarango, Oques Grasses"];
+  const pxPistes = Array.from({ length: 400 }, (_, i) => { const [g, s, f] = PX_G[i % 6]; return { p: P + "2 Música\\" + i + ".mp3", t: PX_T[i % 11] + (i > 10 ? " " + i : ""), a: PX_A[(i * 7) % 10], g, s, f, e: i % 9 === 0 ? 1 : 2 + (i * 3) % 4, y: 1978 + i % 46, d: 190 + i % 90, x: i % 4 === 0 ? 1 : 0,
+    b: window.__SENSEBPM || i % 5 === 0 ? 0 : [124, 121.5, 95, 118, 116, 104][i % 6] + i % 7, k: window.__SENSEBPM || i % 5 === 0 ? "" : ["Am", "8B", "F#m", "9A", "Db"][i % 5], r: i % 6 === 0 ? 5 : 0, c: "c" + i }; });
+  const pxTema = (i, mes) => { const { p, t, a, g, d, e, b, k } = pxPistes[i]; return { p, t, a, g, d, e, b, k, ...mes }; };
+  let pxSets = [{ id: "s1", nom: "Sopar de dissabte", forma: "arc", dur: 60, min: 4, gens: [], tanca: true, fixes: [], quan: Date.now() / 1000 - 9e4, llista: [3, 14, 25, 31, 47, 9].map((i) => pxTema(i)) },
+    { id: "s2", nom: "Boda", forma: "tornada", dur: 90, min: 3, gens: ["Llatí/Reggaeton Llatí"], tanca: false, fixes: [], quan: Date.now() / 1000 - 9e5, llista: [2, 8, 20].map((i, j) => pxTema(i, j === 1 ? { p: "C:\\no\\hi es.mp3", falta: true } : {})) }], pxEsb = null;
+  resultats.sets_pistes = { pistes: pxPistes, tinc: "1", bpm: { quan: Date.now() / 1000 - 3e5, fitxer: "C:\\bpm.xml", n: window.__SENSEBPM ? 0 : 320 },
+    generes: ["House", "Llatí", "Pop", "Disco", "Català"].map((nom, i, l) => ({ nom, propi: true, n: pxPistes.filter((p) => p.g === nom).length, veins: l.filter((x) => x !== nom), subs: [...new Set(pxPistes.filter((p) => p.g === nom).map((p) => p.s))].map((s) => ({ nom: s, n: pxPistes.filter((p) => p.s === s).length })) })) };
+  resultats.bpm_rekordbox = { al_fitxer: 412, total: 400, trobades: 392, pel_nom: 3, sense: 8, sense_bpm: 1, exemples: ["Fisher - Losing It.mp3", "Els Pets - Bon Dia.mp3"] };
   resultats.al_dia = { ...resultats.baixar, demanades: [...comp.llistes[0].falten.slice(0, 4), ...comp.llistes[2].falten], no_llegides: [{ nom: "DJ Chill", error: "Spotify no respon (502)" }],
     fets: resultats.baixar.fets.map((t, i) => (i === 1 ? { ...t, avis: "dura 5:30 i la d'Spotify 4:07" } : t)) };
   let tretes = [["x1", "Mambo Nou", "Fisher", ["Estiu"], "Tech House", "+4", 214], ["x2", "Tornarem", "Els Exemples", ["DJ Català"], "Català", "+3", 188]].map(([clau, title, a, llistes, genere, energia, dur]) =>
@@ -172,6 +183,9 @@
       peticions: [["Mau P", "Drugs From Amsterdam", "baixant", 2], ["Rosalía", "Despechá", "pendent", 6], ["Dua Lipa", "Houdini", "llesta", 1], ["Fisher", "Losing It", "ja_la_tens", 5], ["Txarango", "Tanca els ulls", "no_trobada", 3], ["Bad Bunny", "Tití Me Preguntó", "llesta", 7]]
         .map(([a, t, e, i], k) => ({ clau: a + t, title: t, artists: [a], estat: e, intents: 2, cover_petita: C(i), path: e === "llesta" || e === "ja_la_tens" ? P + a + ".mp3" : "", quan: Date.now() / 1000 - 600 * k, llesta: e === "llesta" ? Date.now() / 1000 - 300 * k : 0 })) }) : null,
     feina_actual: () => null, obre_spotify: () => true,
+    sets: () => ({ sets: pxSets, esborrany: pxEsb }), set_desa: (s) => { s = { ...s, id: s.id || "s" + (pxSets.length + 1), quan: Date.now() / 1000 }; pxSets = [...pxSets.filter((x) => x.id !== s.id), s]; return s; },
+    set_esborra: (id) => { pxSets = pxSets.filter((x) => x.id !== id); return true; }, set_esborrany: (s) => { pxEsb = JSON.parse(JSON.stringify(s)); return true; },
+    set_m3u8: (nom, l) => ({ ruta: "C:\\" + nom + ".m3u8", n: l.length, falten: 0 }), tria_fitxer: () => "C:\\bpm.xml",
     dj_toca: () => false, dj_confirma: () => true, duplicats_descarta: () => true, spotify_id: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq" }), khz: () => 20.3,
     spotify_tros: () => ({ id: "4yQw9yZ7J8u8M1cWkTn6Bq", url: "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=", titol: "Losing It", artistes: ["Fisher"], caratula: "" }), spotify_sona: () => ({ ok: true, motiu: "" }),
     cerca_meva: (text, maxim = 60) => {

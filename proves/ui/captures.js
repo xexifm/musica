@@ -9,7 +9,7 @@ const path = require("path");
 
 const WEB = path.join(__dirname, "..", "..", "app", "web");
 const SORTIDA = process.argv[2] || path.join(__dirname, "captures");
-const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
+const VISTES = ["inici", "llistes", "llistes-dj", "cerca", "activitat", "remixos", "festa", "sets", "qualitat", "etiquetes", "generes", "noves", "moure", "duplicats", "noms", "config"];
 const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 (async () => {
@@ -52,6 +52,20 @@ const TIPUS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
     if (v === "activitat") { await pg.evaluate(() => feina("baixar", { tracks: [], _titol: "Baixant 7 cançons" })); await espera(1500); await pg.evaluate(() => mostra("activitat")); await espera(600); }
     await pg.screenshot({ path: path.join(SORTIDA, v + ".png") });
   }
+  // Punxar > Sets: un set fet, canviant un tema, els BPM, i un de desat amb un fitxer que ja no hi es
+  await pg.evaluate(() => mostra("sets"));
+  await espera(500);
+  await pg.click("#ps-fes"); await espera(300);
+  await pg.click('#ps tr[data-i="2"] [data-px="canvia"]'); await espera(200);
+  await pg.evaluate(() => (vista().scrollTop = 420));
+  await pg.screenshot({ path: path.join(SORTIDA, "sets-canviant.png") });
+  await pg.click("#ps-xml"); await espera(200);
+  await pg.screenshot({ path: path.join(SORTIDA, "sets-bpm.png") });
+  await pg.click("#bp-si"); await espera(800);
+  await pg.screenshot({ path: path.join(SORTIDA, "sets-bpm-fet.png") });
+  await pg.click("#bp-fet");
+  await pg.click('[data-obre="s2"]'); await espera(300);
+  await pg.screenshot({ path: path.join(SORTIDA, "sets-falta.png") });
   // etiquetes mentre encara busca (les propostes surten a mesura)
   await pg.evaluate(() => { window.__LENT = true; mostra("etiquetes"); });
   await espera(600);

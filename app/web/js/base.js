@@ -68,7 +68,7 @@ function pregunta(titol, text, botons) {
 const confirma = (titol, text, ok = "D'acord") => pregunta(titol, text, [{ text: "Cancel·lar", valor: false, cls: "fantasma" }, { text: ok, valor: true, cls: "prim" }]);
 
 /* ------------------------------------------------------------------ feines */
-const LLEUGERES = ["no_magrada", "noves", "noves_dup", "festa_fitxers", "etiquetar_aplica", "classifica_aplica", "generes_reanomena", "generes_al_dia", "substitueix", "tria_opcio", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
+const LLEUGERES = ["sets_pistes", "bpm_rekordbox", "no_magrada", "noves", "noves_dup", "festa_fitxers", "etiquetar_aplica", "classifica_aplica", "generes_reanomena", "generes_al_dia", "substitueix", "tria_opcio", "llistes", "tauler", "candidates_remix", "cerca_spotify", "compara", "per_moure", "rekordbox", "connecta_spotify", "diagnostic"];
 
 // Una feina que ha acabat, o que s'ha aturat o ha fallat pero porta el que havia fet fins aleshores
 const teResultat = (e) => !!(e && e.resultat && ["fet", "aturada", "error"].includes(e.estat));
@@ -749,6 +749,7 @@ const LLOCS = {
   inici: ["Inici"], noves: ["Revisar"], moure: ["Biblioteca"],
   punt: ["Posada a punt", "moure"], noms: ["Noms", "moure"], qualitat: ["Qualitat", "moure"], duplicats: ["Duplicats", "moure"],
   generes: ["Gènere i energia", "moure"], etiquetes: ["Dades d'Spotify", "moure"], remixos: ["Remixos", "moure"],
+  punxar: ["Punxar"], sets: ["Sets", "punxar"],
   llistes: ["Llistes"], dj: ["DJ + gènere", "llistes"], cerca: ["Cerca"], festa: ["Festa"], activitat: ["Activitat"], config: ["Configuració"],
 };
 S.lloc = null;           // {v: vista, a: que en concret (la pestanya, la seccio, el text buscat), nom: si no es el de LLOCS}
@@ -787,6 +788,7 @@ const obreLloc = (l) => obrePantalla(l.v, [l.v === "cerca" ? { text: l.a } : l.a
 const mostra = (nom, ...args) => obrePantalla(VISTES[nom] ? nom : "inici", args, false);
 function obrePantalla(nom, args, torna) {
   const x = args[0];
+  if (nom === "punxar") nom = "sets";                 // «Punxar» obre la primera de les seves
   anotaLloc(nom, nom === "cerca" ? (x && x.text != null ? x.text : S.cercaMevaDe || "") : ["llistes", "config"].includes(nom) ? x || "" : "", "", torna);
   S.vista = nom; S.taula = null; if (nom !== "cerca" && $("#cd-text") !== document.activeElement) { $("#cd-text").value = ""; $("#cd-treu").hidden = true; } vista().classList.remove("nomes-resultat");
   vista().scrollTop = 0;

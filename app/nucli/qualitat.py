@@ -271,6 +271,7 @@ def substitueix(f, parelles):
         posa_al_lloc(nou, desti, vell=orig)
         biblioteca.oblida(orig)
         biblioteca.oblida(desti, so_nou=True)
+        biblioteca.segueix(orig, desti)
         biblioteca.desa_sid(desti, sid)
         if khz is not None:
             biblioteca.desa_khz(desti, khz)

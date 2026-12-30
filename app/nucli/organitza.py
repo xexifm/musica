@@ -489,8 +489,11 @@ def exporta_rekordbox(f):
     rb = cfg["rekordbox"]
     items = [(p, e) for p, e in biblioteca.escaneja([k["coleccio"]], f) if p.lower().endswith(EXT_AUDIO)]
     festes = _llistes_festa(cfg, k)
+    from . import sets
+    norm = {os.path.normcase(p): p for p, _e in items}
+    els_sets = [(n, [norm.get(os.path.normcase(p), p) for p in ps]) for n, ps in sets.per_rekordbox()]
     dins = {p for p, _e in items}
-    for _n, ps in festes:                # peticions que ja tenies fora de la col.leccio (a 1 Noves)
+    for _n, ps in festes + els_sets:                # peticions que ja tenies fora de la col.leccio (a 1 Noves)
         for p in ps:
             if p not in dins and os.path.isfile(p):
                 e = biblioteca.info(p)
@@ -526,6 +529,7 @@ def exporta_rekordbox(f):
         carpetes.append(nom)
 
     carpeta("Festes", festes)
+    carpeta("Sets", els_sets)            # en l'ordre del set (regla 75)
     if rb.get("per_genere", True):
         g = defaultdict(list)
         cl = cfg.get("classificacio") or {}

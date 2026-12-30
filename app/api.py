@@ -11,7 +11,7 @@ import os
 import threading
 import time
 
-from nucli import accions, biblioteca, classifica, config, energia, espectre, etiquetes, llistes_dj, noms, noves, organitza, reproductor, sistema, spotify
+from nucli import accions, biblioteca, bpm_rekordbox, classifica, config, energia, espectre, etiquetes, llistes_dj, noms, noves, organitza, reproductor, sets, sistema, spotify
 from nucli.feines import GESTOR, escriu_report, llista_reports, report_ara
 
 _IDS = {}       # artista|titol|fitxer -> (id d'Spotify, dubte), per no buscar-la cada cop. Nomes les trobades.
@@ -58,6 +58,8 @@ FEINES = {
     "noms_aplica": ("Arreglant els noms", noms.aplica, True),
     "no_magrada": ("Eliminant les que no t'agraden", accions.no_magrada, False),
     "reorganitza": ("Reorganitzant les carpetes", organitza.reorganitza, True),
+    "sets_pistes": ("Llegint la musica per als sets", sets.pistes, False),
+    "bpm_rekordbox": ("Llegint els BPM del rekordbox", bpm_rekordbox.importa, False),
     "rekordbox": ("Escrivint el rekordbox.xml", organitza.exporta_rekordbox, False),
     "tauler": ("Llegint la col.leccio", lambda f: dict(biblioteca.estadistiques(f), rekordbox=organitza.estat_rekordbox()), False),
     "diagnostic": ("Diagnostic", accions.diagnostic, False),
@@ -204,6 +206,37 @@ class Api:
         w = self._finestra or webview.windows[0]
         d = os.path.dirname(actual) if actual else ""
         r = w.create_file_dialog(webview.FileDialog.OPEN, directory=d, file_types=(filtre, "Tots (*.*)"))
+        return (r[0] if isinstance(r, (list, tuple)) else r) if r else ""
+
+    # ------------------------------------------------------------ punxar (regla 75)
+    def sets(self):
+        """Els sets desats i el que hi ha a mig fer, amb els fitxers on son ara."""
+        return sets.tots()
+
+    def set_desa(self, s):
+        return sets.desa(s)
+
+    def set_esborra(self, sid):
+        return sets.esborra(sid)
+
+    def set_esborrany(self, s):
+        return sets.desa_esborrany(s)
+
+    def set_m3u8(self, nom, llista):
+        """Pregunta on i desa la llista. Torna {ruta, n, falten}, {error} o None si s'ha cancel.lat."""
+        ruta = self._on_desar(sets.nom_fitxer(nom) + ".m3u8")
+        if not ruta:
+            return None
+        try:
+            return sets.m3u8(ruta, llista)
+        except (RuntimeError, OSError) as e:
+            return {"error": str(e)}
+
+    def _on_desar(self, nom):
+        import webview
+        w = self._finestra or webview.windows[0]
+        r = w.create_file_dialog(webview.FileDialog.SAVE, directory=config.carpetes()["base"] or "", save_filename=nom,
+                                 file_types=("Llista (*.m3u8)", "Tots (*.*)"))
         return (r[0] if isinstance(r, (list, tuple)) else r) if r else ""
 
     def spotify_desconnecta(self):

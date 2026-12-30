@@ -497,6 +497,7 @@ def _substitueix(f, g, path):
     posa_al_lloc(path, desti, vell=orig)
     biblioteca.oblida(orig)
     biblioteca.oblida(desti, so_nou=True)
+    biblioteca.segueix(orig, desti)
     biblioteca.desa_sid(desti, sid)              # segueix sent la mateixa canco d'Spotify
     if o.get("khz") is not None:
         biblioteca.desa_khz(desti, o["khz"])

@@ -49,6 +49,26 @@ def desa_cau():
     with _bloq:
         if _cau is not None:
             config.escriu_json(_ruta_cau(), dict(_cau))
+    aplica_moguts()
+
+
+# Fitxers que ara son en un altre lloc (moguts, amb un altre nom o substituits per una copia millor): els
+# sets desats i els BPM del rekordbox, que es guarden a part, els segueixen (sets.segueix_moguts).
+_moguts = []
+
+
+def segueix(vell, nou):
+    if vell and nou and vell != nou:
+        _moguts.append((vell, nou))
+
+
+def aplica_moguts():
+    if not _moguts:
+        return
+    with _bloq:
+        ara, _moguts[:] = list(_moguts), []
+    from . import sets
+    sets.segueix_moguts(ara)
 
 
 def _llegeix_fitxer(p):
@@ -181,7 +201,9 @@ def reanomena_prefix(vell, nou):
     with _bloq:
         for p in list(cau):
             if os.path.normcase(p).startswith(v):
-                cau[os.path.join(nou, p[len(v):])] = cau.pop(p)
+                desti = os.path.join(nou, p[len(v):])
+                cau[desti] = cau.pop(p)
+                segueix(p, desti)
                 n += 1
     desa_cau()
     return n
@@ -192,6 +214,7 @@ def mou_fitxer(vell, nou):
     cau = _carrega_cau()
     if vell in cau:
         cau[nou] = cau.pop(vell)
+    segueix(vell, nou)
 
 
 def desa_sid(p, sid):
@@ -305,6 +328,7 @@ def escaneja(arrels, feina=None):
                 continue
             if vell and vell in cau:
                 cau[p] = cau.pop(vell)
+                segueix(vell, p)
     for i, p in enumerate(fitxers, 1):
         if feina is not None:
             if i % 50 == 0:

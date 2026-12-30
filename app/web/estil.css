@@ -891,3 +891,33 @@ th.ordena.on { color: var(--cia); }
 .tretes-t td:has(> .canco) .canco { width: auto; min-width: 0; }
 .treta-de.t { font-weight: 400; }
 .tretes-t td:has(> .canco) { max-width: none; width: auto; }
+
+/* --- Punxar (regla 75): tot sota .px, que els noms no xoquin amb la resta ------------------------ */
+.px .targeta { margin-top: 0; } .px .targeta + .targeta, .px .px-avis + .targeta { margin-top: 16px; }
+.px-desats:empty { display: none; }
+.px .pastilla { background: none; font: inherit; } .px .pastilla:hover { border-color: var(--lila); color: var(--text); } .px .pastilla small { opacity: .75; font-size: 12px; }
+.px .pastilla.on { background: rgba(155, 123, 255, .22); }
+.px-opc { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(110px, 1fr) minmax(110px, 1fr) auto; gap: 14px; align-items: end; }
+.px-tanca { min-height: 38px; cursor: pointer; }
+.px-gens { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.px-gen { display: inline-flex; flex-wrap: wrap; gap: 4px; } .px-gen .px-sub { padding: 5px 9px; font-size: 12.5px; border-style: dashed; } .px-gen .px-sub.on { border-style: solid; }
+.px-bpm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.px-avis { margin: 12px 2px; color: var(--avis); font-size: 13.5px; }
+.px-graf { margin-bottom: 18px; } .px-graf svg { display: block; width: 100%; } .px-graf p { margin: 6px 0 0; }
+.px-graf rect { fill: var(--mag); } .px-graf rect.sense { fill: var(--apagat); } .px-graf rect.tanca { fill: none; stroke: var(--mag); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.px-graf path.forma { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; } .px-graf path.bpm { fill: none; stroke: var(--cia); stroke-width: 2; } .px-graf circle.bpm { fill: var(--cia); }
+.px-graf text { font-size: 12px; fill: var(--suau); } .px-ge { font-size: 12px; line-height: 1.25; color: var(--suau); overflow: hidden; max-height: 32px; overflow-wrap: anywhere; }
+.px-set { table-layout: fixed; } .px-set th { top: -20px; } .px-set td { padding: 6px 8px; }
+.px-set tr[data-i] > td { border-bottom: 0; } .px-set tr.det > td { padding: 0 8px 7px; } .px-set tr.det:hover td { background: none; }
+.px-n { text-align: center; font-weight: 700; color: var(--mag); font-variant-numeric: tabular-nums; }
+.px-t { display: grid; min-width: 0; } .px-t b, .px-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .px-t b { font-weight: 600; } .px-t small { color: var(--suau); font-size: 12.5px; }
+.px-falta .px-t b { color: var(--err); text-decoration: line-through; } .px-mal { color: var(--avis); }
+.px-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.px-en { display: inline-flex; align-items: flex-end; gap: 3px; height: 20px; } .px-en i { width: 6px; border-radius: 1px; background: var(--sup3); } .px-en i.p { background: var(--mag); } .px-en b { margin-left: 5px; line-height: 1; font-weight: 650; } .px-en small { margin-left: 5px; line-height: 1; color: var(--suau); }
+.px-set .bots { grid-auto-columns: 30px; } .px-set .bots .ico[disabled] { visibility: hidden; } .px .ico.on { color: var(--mag); background: rgba(255, 79, 216, .12); }
+.px-pas { display: flex; flex-wrap: wrap; gap: 2px 9px; align-items: baseline; padding: 3px 0 3px 12px; border-left: 2px solid var(--lila); font-size: 13px; color: var(--suau); } .px-pas b { color: var(--text); font-weight: 600; }
+.px-alt { margin: 6px 0 10px; padding: 10px; border-radius: 10px; border: 1px solid rgba(155, 123, 255, .35); background: rgba(155, 123, 255, .06); } .px-alt > input { width: 100%; } .px-alt p { margin: 8px 4px 2px; }
+.px-af { display: grid; grid-template-columns: 30px minmax(0, 1fr) 84px 84px 40px auto; gap: 10px; align-items: center; padding: 5px 4px; border-radius: 8px; } .px-af:hover { background: rgba(255, 255, 255, .04); } .px-af:has([data-play].actual) { background: rgba(255, 79, 216, .08); }
+.px-nom { flex: 0 1 300px; } .px-nom input { width: 100%; }
+.px-ol { padding-left: 20px; } .px-ol li { margin: 8px 0; } .px-falten { max-height: 240px; overflow-y: auto; margin-top: 8px; font-size: 13px; }
+@media (max-width: 1150px) { .px-opc { grid-template-columns: 1fr 1fr; } }

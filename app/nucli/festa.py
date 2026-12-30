@@ -431,6 +431,7 @@ def rellevada(f, vella, nova):
         f.say("   !! La de la festa s'ha quedat on era (%s): %s" % (os.path.basename(vella), ex))
         return
     biblioteca.oblida(vella)
+    biblioteca.segueix(vella, nova)
     _canvia_path(vella, nova)
     _carpeta_fora(vella)
 
